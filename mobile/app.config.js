@@ -89,6 +89,9 @@ module.exports = {
       typedRoutes: true,
     },
     extra: {
+      eas: {
+        projectId: '1474b1e0-e9bd-4b93-8886-7162930d5f5c',
+      },
       router: {
         asyncRoutes: {
           web: true,
