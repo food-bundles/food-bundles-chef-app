@@ -1,6 +1,13 @@
 import { FEATURES } from '@/constants/features';
 import { useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -47,16 +54,13 @@ export default function HomeScreen() {
     }
   };
 
+  // No longer show "add kitchen" empty state - AppLayout handles navigation to create
   if (!kitchen) {
     return (
       <View style={[styles.root, { backgroundColor: tk.surface, paddingTop: insets.top }]}>
-        <EmptyState
-          Icon={ChefHat}
-          title={t('home.noKitchenTitle')}
-          description={t('home.noKitchenBody')}
-          actionLabel={t('home.addKitchen')}
-          onAction={() => router.push('/(app)/kitchens/create')}
-        />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={tk.primary} />
+        </View>
       </View>
     );
   }

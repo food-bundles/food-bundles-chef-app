@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Kitchen } from '@/domain/models/kitchen';
 import type { KitchenDto } from '@/api/kitchens-api';
 
@@ -29,24 +31,44 @@ function dtoToKitchen(dto: KitchenDto): Kitchen {
 interface KitchenState {
   kitchens: Kitchen[];
   activeKitchen: Kitchen | null;
+  _hydrated: boolean;
   setKitchens: (dtos: KitchenDto[]) => void;
   setActiveKitchen: (kitchen: Kitchen) => void;
+  setHydrated: () => void;
 }
 
-export const useKitchenStore = create<KitchenState>()((set) => ({
-  kitchens: [],
-  activeKitchen: null,
+export const useKitchenStore = create<KitchenState>()(
+  persist(
+    (set) => ({
+      kitchens: [],
+      activeKitchen: null,
+      _hydrated: false,
 
-  setKitchens: (dtos) => {
-    const kitchens = dtos.map(dtoToKitchen);
-    const active = kitchens.find((k) => !k.isArchived) ?? null;
-    set((state) => ({
-      kitchens,
-      activeKitchen: state.activeKitchen
-        ? (kitchens.find((k) => k.id === state.activeKitchen!.id) ?? active)
-        : active,
-    }));
-  },
+      setKitchens: (dtos) => {
+        const kitchens = dtos.map(dtoToKitchen);
+        const active = kitchens.find((k) => !k.isArchived) ?? null;
+        set((state) => ({
+          kitchens,
+          activeKitchen: state.activeKitchen
+            ? (kitchens.find((k) => k.id === state.activeKitchen!.id) ?? active)
+            : active,
+        }));
+      },
 
-  setActiveKitchen: (kitchen) => set({ activeKitchen: kitchen }),
-}));
+      setActiveKitchen: (kitchen) => set({ activeKitchen: kitchen }),
+
+      setHydrated: () => set({ _hydrated: true }),
+    }),
+    {
+      name: 'fb.chef.kitchens',
+      storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        state?.setHydrated();
+      },
+      partialize: (state) => ({
+        kitchens: state.kitchens,
+        activeKitchen: state.activeKitchen,
+      }),
+    },
+  ),
+);
