@@ -17,6 +17,7 @@ import {
   Moon,
   RefreshCw,
   Shield,
+  Sliders,
   Smartphone,
   Sun,
   Trash2,
@@ -30,8 +31,20 @@ import { useSessionStore } from '@/store/session-store';
 import { useThemePreference, useTheme } from '@/providers/ThemeProvider';
 import type { ThemePreference } from '@/lib/theme-preference';
 import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
-import { currentLanguage, LANGUAGE_NAMES, setAppLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/i18n/language';
-import { getSpokenReplies, hasAiConsent, privacyPolicyUrl, revokeAiConsent, setSpokenReplies } from '@/features/ai/consent';
+import {
+  currentLanguage,
+  LANGUAGE_NAMES,
+  setAppLanguage,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '@/i18n/language';
+import {
+  getSpokenReplies,
+  hasAiConsent,
+  privacyPolicyUrl,
+  revokeAiConsent,
+  setSpokenReplies,
+} from '@/features/ai/consent';
 import {
   cancelDailyLowStockReminder,
   getNotificationPermissionStatus,
@@ -151,10 +164,17 @@ export default function SettingsScreen() {
     ]);
 
   const explainDeleteAccount = () =>
-    Alert.alert(t('settings.deleteAccount'), t('settings.deleteAccountBody', { email: SUPPORT_EMAIL }), [
-      { text: t('common.close'), style: 'cancel' },
-      { text: t('settings.contactSupport'), onPress: () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`) },
-    ]);
+    Alert.alert(
+      t('settings.deleteAccount'),
+      t('settings.deleteAccountBody', { email: SUPPORT_EMAIL }),
+      [
+        { text: t('common.close'), style: 'cancel' },
+        {
+          text: t('settings.contactSupport'),
+          onPress: () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`),
+        },
+      ],
+    );
 
   const themeOptions: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
     { value: 'light', label: t('settings.themeLight'), Icon: Sun },
@@ -164,7 +184,12 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: tokens.surface, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: tokens.border, backgroundColor: tokens.surfaceRaised }]}>
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: tokens.border, backgroundColor: tokens.surfaceRaised },
+        ]}
+      >
         <AppPressable
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -178,11 +203,20 @@ export default function SettingsScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Notifications */}
         <Section title={t('settings.sectionNotifications')}>
           <ListRow
-            icon={permStatus === 'granted' ? <Bell size={18} color={tokens.link} /> : <BellOff size={18} color={tokens.textMuted} />}
+            icon={
+              permStatus === 'granted' ? (
+                <Bell size={18} color={tokens.link} />
+              ) : (
+                <BellOff size={18} color={tokens.textMuted} />
+              )
+            }
             iconBg={tokens.primaryTint}
             title={t('settings.pushNotifications')}
             subtitle={
@@ -195,7 +229,11 @@ export default function SettingsScreen() {
             trailing={
               permStatus === 'undetermined' ? (
                 <View style={styles.inlineButton}>
-                  <AppButton label={t('settings.enableNotifications')} onPress={() => void requestPermission()} loading={requesting} />
+                  <AppButton
+                    label={t('settings.enableNotifications')}
+                    onPress={() => void requestPermission()}
+                    loading={requesting}
+                  />
                 </View>
               ) : undefined
             }
@@ -221,14 +259,29 @@ export default function SettingsScreen() {
         </Section>
         {permStatus === 'denied' ? (
           <View style={[styles.banner, { backgroundColor: tokens.warningTint }]}>
-            <Text style={[styles.bannerTitle, { color: tokens.warningText }]}>{t('settings.notificationsBlocked')}</Text>
-            <Text style={[styles.bannerBody, { color: tokens.text }]}>{t('settings.notificationsBlockedBody')}</Text>
-            <AppButton label={t('settings.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
+            <Text style={[styles.bannerTitle, { color: tokens.warningText }]}>
+              {t('settings.notificationsBlocked')}
+            </Text>
+            <Text style={[styles.bannerBody, { color: tokens.text }]}>
+              {t('settings.notificationsBlockedBody')}
+            </Text>
+            <AppButton
+              label={t('settings.openSettings')}
+              variant="secondary"
+              onPress={() => void Linking.openSettings()}
+            />
           </View>
         ) : null}
 
         {/* Kitchen */}
         <Section title={t('settings.sectionKitchen')}>
+          <ListRow
+            icon={<Sliders size={18} color={tokens.link} />}
+            iconBg={tokens.primaryTint}
+            title={t('settings.features.title', 'Features')}
+            subtitle={t('settings.features.subtitle', 'Enable or disable features')}
+            onPress={() => router.push('/(app)/settings/features' as any)}
+          />
           <ListRow
             icon={<Globe size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
@@ -264,12 +317,22 @@ export default function SettingsScreen() {
                     accessibilityState={{ checked: active }}
                     style={({ pressed }) => [
                       styles.segmentItem,
-                      { borderColor: active ? tokens.primary : tokens.border, backgroundColor: active ? tokens.primary : 'transparent' },
+                      {
+                        borderColor: active ? tokens.primary : tokens.border,
+                        backgroundColor: active ? tokens.primary : 'transparent',
+                      },
                       pressed && styles.pressed,
                     ]}
                   >
                     <Icon size={16} color={active ? tokens.onPrimary : tokens.text} />
-                    <Text style={[styles.segmentText, { color: active ? tokens.onPrimary : tokens.text }]}>{label}</Text>
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        { color: active ? tokens.onPrimary : tokens.text },
+                      ]}
+                    >
+                      {label}
+                    </Text>
                   </AppPressable>
                 );
               })}
@@ -300,7 +363,11 @@ export default function SettingsScreen() {
             icon={<Volume2 size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('settings.ai.spokenReplies')}
-            subtitle={language === 'rw' ? t('settings.ai.spokenRepliesNoRw') : t('settings.ai.spokenRepliesSub')}
+            subtitle={
+              language === 'rw'
+                ? t('settings.ai.spokenRepliesNoRw')
+                : t('settings.ai.spokenRepliesSub')
+            }
             trailing={
               <Switch
                 value={spoken}
@@ -386,9 +453,13 @@ export default function SettingsScreen() {
             accessibilityHint={__DEV__ ? t('settings.galleryHint') : undefined}
             hitSlop={{ top: 12, bottom: 12, left: 32, right: 32 }}
           >
-            <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>{t('settings.version', { version })}</Text>
+            <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>
+              {t('settings.version', { version })}
+            </Text>
           </AppPressable>
-          <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>{t('profile.footerTagline')}</Text>
+          <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>
+            {t('profile.footerTagline')}
+          </Text>
         </View>
       </ScrollView>
 
@@ -404,7 +475,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Text style={[styles.sectionTitle, { color: tokens.textMuted }]} accessibilityRole="header">
         {title}
       </Text>
-      <View style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}>{children}</View>
+      <View
+        style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}
+      >
+        {children}
+      </View>
     </View>
   );
 }
@@ -452,6 +527,11 @@ const styles = StyleSheet.create({
   },
   segmentText: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   footer: { alignItems: 'center', gap: 4, paddingTop: spacing.sm },
-  footerName: { fontSize: fontSize.xs, fontWeight: fontWeight.bold, textTransform: 'uppercase', letterSpacing: 1.5 },
+  footerName: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+  },
   footerMuted: { fontSize: fontSize.xs },
 });
