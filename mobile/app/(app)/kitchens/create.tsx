@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
@@ -8,36 +8,49 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { useCreateKitchen } from '@/features/kitchens/useKitchens';
+import { useLocaleDefaults } from '@/features/authentication/useLocaleDefaults';
 import { kitchenSchema, type KitchenFormValues } from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize } from '@/lib/theme';
-import { deviceRegionDefaults } from '@/lib/regions';
 
 export default function CreateKitchenScreen() {
   const { t } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
   const createKitchen = useCreateKitchen();
+  const { data: localeDefaults } = useLocaleDefaults();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
-  // Device suggestions; the chef confirms or changes them. Nothing defaults to one country.
-  const [region] = useState(deviceRegionDefaults);
 
-  const { control, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<KitchenFormValues>({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<KitchenFormValues>({
     resolver: zodResolver(kitchenSchema),
     defaultValues: {
       name: '',
       address: '',
       cuisineType: '',
       seatingCapacity: '',
-      country: region.country ?? '',
-      currency: region.currency ?? '',
-      timezone: region.timezone ?? '',
+      country: '',
+      currency: '',
+      timezone: '',
       openingTime: DEFAULT_OPENING_TIME,
       closingTime: DEFAULT_CLOSING_TIME,
     },
   });
+
+  // Apply locale defaults when they load (Phase 3)
+  useEffect(() => {
+    if (localeDefaults) {
+      setValue('country', localeDefaults.country);
+      setValue('currency', localeDefaults.currency);
+      setValue('timezone', localeDefaults.timezone);
+    }
+  }, [localeDefaults, setValue]);
 
   const pickPhoto = async (fromCamera: boolean) => {
     const perm = fromCamera
@@ -47,8 +60,14 @@ export default function CreateKitchenScreen() {
       Alert.alert(t('kitchens.photoPermissionTitle'), t('kitchens.photoPermissionBody'));
       return;
     }
-    const options: ImagePicker.ImagePickerOptions = { allowsEditing: true, aspect: [1, 1], quality: 0.8 };
-    const result = fromCamera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    const options: ImagePicker.ImagePickerOptions = {
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    };
+    const result = fromCamera
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options);
     const asset = result.canceled ? undefined : result.assets[0];
     if (asset) setPhotoUri(asset.uri);
   };
@@ -104,10 +123,21 @@ export default function CreateKitchenScreen() {
         photoLabel={t('kitchens.addPhotoLabel')}
         autoFocusName
         setValue={setValue}
-        regionSuggestions={region}
+        regionSuggestions={
+          localeDefaults
+            ? {
+                country: localeDefaults.country,
+                currency: localeDefaults.currency,
+                timezone: localeDefaults.timezone,
+              }
+            : undefined
+        }
       >
         {createKitchen.isError ? (
-          <Text style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }} accessibilityRole="alert">
+          <Text
+            style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }}
+            accessibilityRole="alert"
+          >
             {t('kitchens.createError')}
           </Text>
         ) : null}

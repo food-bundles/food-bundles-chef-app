@@ -57,6 +57,13 @@ export interface ProfileUpdateBody {
   onboarding_completed_at?: string | null;
 }
 
+export interface LocaleDefaultsResponse {
+  country: string;
+  currency: string;
+  timezone: string;
+  needs_timezone_confirmation: boolean;
+}
+
 // ── API calls ───────────────────────────────────────────────────────────────
 
 /**
@@ -133,4 +140,12 @@ export function updateProfile(body: ProfileUpdateBody): Promise<ChefProfile> {
     method: 'PATCH',
     body,
   });
+}
+
+/**
+ * Get suggested country, currency and timezone from the chef's phone number (Phase 3).
+ * Returns null if the country is not supported.
+ */
+export function getLocaleDefaults(): Promise<LocaleDefaultsResponse | null> {
+  return request<LocaleDefaultsResponse | null>('/auth/me/locale-defaults');
 }
