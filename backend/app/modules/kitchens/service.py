@@ -16,6 +16,7 @@ from app.modules.kitchens.models import Kitchen
 from app.modules.kitchens.repository import KitchenRepository
 from app.modules.kitchens.schemas import (
     KitchenCreateRequest,
+    KitchenFeaturesUpdateRequest,
     KitchenUpdateRequest,
     check_service_hours,
 )
@@ -102,3 +103,29 @@ class KitchenService:
                 raise NotFoundError("Kitchen not found.")
             raise KitchenAccessDeniedError()
         return kitchen
+
+    async def update_kitchen_features(
+        self, chef: Chef, kitchen_id: uuid.UUID, data: KitchenFeaturesUpdateRequest
+    ) -> Kitchen:
+        """Update one or more feature flags for a kitchen."""
+        kitchen = await self._require_owned(chef, kitchen_id)
+        
+        # Get current features or start with defaults
+        features = kitchen.features or {}
+        
+        # Update only provided fields
+        if data.stock is not None:
+            features['stock'] = data.stock
+        if data.requisition is not None:
+            features['requisition'] = data.requisition
+        if data.commands is not None:
+            features['commands'] = data.commands
+        if data.menu is not None:
+            features['menu'] = data.menu
+        if data.receiving is not None:
+            features['receiving'] = data.receiving
+        if data.assistant is not None:
+            features['assistant'] = data.assistant
+        
+        kitchen.features = features
+        return await self._repo.update(kitchen)

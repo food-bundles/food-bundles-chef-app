@@ -45,6 +45,8 @@ export interface KitchenDto {
   currency: string;
   timezone: string;
   country: string | null;
+  latitude: string | null;
+  longitude: string | null;
   /** Food Bundles catalogue and catalogue requisitions are offered to this kitchen. */
   catalog_available: boolean;
   /** Currency conversion offered (CURRENCY_CONVERSION_ENABLED_COUNTRIES); older servers omit it. */
@@ -54,10 +56,32 @@ export interface KitchenDto {
   /** "HH:MM:SS"; older servers omit them (the app then uses 11:00–22:00). */
   opening_time?: string;
   closing_time?: string;
+  /** Feature flags (Phase 2) */
+  features?: Record<string, boolean>;
   status: 'active' | 'archived';
   created_at: string;
   updated_at: string;
   archived_at: string | null;
+}
+
+// ── Feature Flags (Phase 2) ───────────────────────────────────────────────────
+
+export interface KitchenFeaturesDto {
+  stock: boolean;
+  requisition: boolean;
+  commands: boolean;
+  menu: boolean;
+  receiving: boolean;
+  assistant: boolean;
+}
+
+export interface KitchenFeaturesUpdateBody {
+  stock?: boolean;
+  requisition?: boolean;
+  commands?: boolean;
+  menu?: boolean;
+  receiving?: boolean;
+  assistant?: boolean;
 }
 
 // ── Currency change (convert / relabel) and exchange rates ───────────────────
@@ -90,7 +114,13 @@ export interface CurrencyChangePreviewDto {
   mode: CurrencyChangeMode;
   rate: RateDto | null;
   rate_unavailable: boolean;
-  history: { sales: number; orders: number; stock_entries: number; deliveries: number; has_history: boolean };
+  history: {
+    sales: number;
+    orders: number;
+    stock_entries: number;
+    deliveries: number;
+    has_history: boolean;
+  };
   prices: PriceChangeDto[];
   can_apply: boolean;
   blocked_reason: string | null;
@@ -130,11 +160,21 @@ export function previewCurrencyChange(
 }
 
 /** Online only: never queued offline (it rewrites every price at once). */
-export function applyCurrencyChange(kitchenId: string, body: CurrencyChangeBody): Promise<CurrencyChangeResultDto> {
-  return request<CurrencyChangeResultDto>(`/kitchens/${kitchenId}/currency-change`, { method: 'POST', body });
+export function applyCurrencyChange(
+  kitchenId: string,
+  body: CurrencyChangeBody,
+): Promise<CurrencyChangeResultDto> {
+  return request<CurrencyChangeResultDto>(`/kitchens/${kitchenId}/currency-change`, {
+    method: 'POST',
+    body,
+  });
 }
 
-export function getExchangeRate(kitchenId: string, base: string, quote?: string): Promise<RateLookupDto> {
+export function getExchangeRate(
+  kitchenId: string,
+  base: string,
+  quote?: string,
+): Promise<RateLookupDto> {
   const params = new URLSearchParams({ base });
   if (quote) params.set('quote', quote);
   return request<RateLookupDto>(`/kitchens/${kitchenId}/exchange-rates?${params.toString()}`);
@@ -158,4 +198,20 @@ export function updateKitchen(kitchenId: string, body: KitchenUpdateBody): Promi
 
 export function archiveKitchen(kitchenId: string): Promise<KitchenDto> {
   return request<KitchenDto>(`/kitchens/${kitchenId}/archive`, { method: 'POST' });
+}
+
+// ── Feature Flags (Phase 2) ───────────────────────────────────────────────────
+
+export function getKitchenFeatures(kitchenId: string): Promise<KitchenFeaturesDto> {
+  return request<KitchenFeaturesDto>(`/kitchens/${kitchenId}/features`);
+}
+
+export function updateKitchenFeatures(
+  kitchenId: string,
+  body: KitchenFeaturesUpdateBody,
+): Promise<KitchenFeaturesDto> {
+  return request<KitchenFeaturesDto>(`/kitchens/${kitchenId}/features`, {
+    method: 'PUT',
+    body,
+  });
 }

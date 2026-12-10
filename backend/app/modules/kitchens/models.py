@@ -3,16 +3,17 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, time
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import DateTime, ForeignKey, Numeric, String, Time
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.shared.enums import KitchenStatus
 
 if TYPE_CHECKING:
+    from app.modules.catalog.models import CustomItemRequest
     from app.modules.chefs.models import Chef
 
 
@@ -33,6 +34,9 @@ class Kitchen(Base):
     timezone: Mapped[str] = mapped_column(String(50))
     # ISO 3166-1 alpha-2. Decides catalogue availability (FOOD_BUNDLES_COUNTRIES).
     country: Mapped[str | None] = mapped_column(String(2))
+    # Optional latitude/longitude for transport fee calculation (Phase 6)
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7))
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7))
     # Step for suggested selling prices, in major units; null = the currency's default.
     price_step: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     # Service hours in the kitchen's own time zone (Home's state: before service, service,
@@ -42,6 +46,11 @@ class Kitchen(Base):
     )
     closing_time: Mapped[time] = mapped_column(
         Time, nullable=False, default=time(22, 0), server_default="22:00"
+    )
+    # Feature flags (Phase 2): JSON object with per-feature boolean flags
+    # Default: stock=true, requisition=true, rest=false
+    features: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
     )
     status: Mapped[str] = mapped_column(String(20), default=KitchenStatus.ACTIVE)
     created_at: Mapped[datetime] = mapped_column(
@@ -71,3 +80,6 @@ class Kitchen(Base):
         return bool(self.country) and self.country in settings.CURRENCY_CONVERSION_ENABLED_COUNTRIES
 
     chef: Mapped[Chef] = relationship("Chef", back_populates="kitchens", lazy="noload")
+    custom_item_requests: Mapped[list[CustomItemRequest]] = relationship(
+        "CustomItemRequest", back_populates="kitchen", lazy="noload"
+    )

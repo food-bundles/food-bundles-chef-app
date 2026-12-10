@@ -21,6 +21,17 @@ from app.modules.chefs.schemas import (
     ChefProfileUpdateRequest,
     PushTokenRequest,
 )
+from app.shared.locale_defaults import get_locale_defaults_from_phone
+from pydantic import BaseModel
+
+
+class LocaleDefaultsResponse(BaseModel):
+    """Auto-detected locale defaults from phone country code (Phase 3)."""
+    
+    country: str
+    currency: str
+    timezone: str
+    needs_timezone_confirmation: bool
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -104,3 +115,26 @@ async def register_push_token(
     repo = ChefRepository(db)
     await repo.update(current_chef)
     return {"message": "Push token registered."}
+
+
+@router.get("/me/locale-defaults", response_model=LocaleDefaultsResponse | None)
+async def get_my_locale_defaults(
+    current_chef: Chef = Depends(get_current_chef),
+) -> LocaleDefaultsResponse | None:
+    """
+    Get suggested country, currency and timezone from the chef's phone number (Phase 3).
+    Returns null if the country is not supported or phone number is invalid.
+    """
+    if not current_chef.phone_number:
+        return None
+    
+    defaults = get_locale_defaults_from_phone(current_chef.phone_number)
+    if not defaults:
+        return None
+    
+    return LocaleDefaultsResponse(
+        country=defaults.country,
+        currency=defaults.currency,
+        timezone=defaults.timezone,
+        needs_timezone_confirmation=defaults.needs_timezone_confirmation,
+    )

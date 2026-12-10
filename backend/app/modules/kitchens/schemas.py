@@ -107,12 +107,39 @@ class KitchenResponse(BaseModel):
     currency: str
     timezone: str
     country: str | None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     catalog_available: bool
     conversion_enabled: bool = False
     price_step: Decimal | None = None
     opening_time: time
     closing_time: time
+    features: dict[str, bool] = Field(default_factory=dict)
     status: KitchenStatus
     created_at: datetime
     updated_at: datetime
     archived_at: datetime | None
+
+
+class KitchenFeaturesResponse(BaseModel):
+    """Feature flags for a kitchen. All features default to false except stock and requisition."""
+    
+    model_config = ConfigDict(from_attributes=True)
+    
+    stock: bool = True
+    requisition: bool = True
+    commands: bool = False
+    menu: bool = False
+    receiving: bool = False
+    assistant: bool = True
+    
+
+class KitchenFeaturesUpdateRequest(BaseModel):
+    """Update one or more feature flags."""
+    
+    stock: bool | None = None
+    requisition: bool | None = None
+    commands: bool | None = None
+    menu: bool | None = None
+    receiving: bool | None = None
+    assistant: bool | None = None

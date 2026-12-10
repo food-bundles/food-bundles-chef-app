@@ -19,8 +19,9 @@ export const queryKeys = {
     /** All kitchens belonging to this chef */
     list: (chefId: string) => ['kitchens', chefId] as const,
     /** Single kitchen detail */
-    detail: (chefId: string, kitchenId: string) =>
-      ['kitchens', chefId, kitchenId] as const,
+    detail: (chefId: string, kitchenId: string) => ['kitchens', chefId, kitchenId] as const,
+    /** Feature flags for a kitchen (Phase 2) */
+    features: (kitchenId: string) => ['kitchens', 'features', kitchenId] as const,
   },
 
   catalog: {
@@ -34,8 +35,7 @@ export const queryKeys = {
 
   menu: {
     /** Menu items for a kitchen */
-    items: (chefId: string, kitchenId: string) =>
-      ['menu', 'items', chefId, kitchenId] as const,
+    items: (chefId: string, kitchenId: string) => ['menu', 'items', chefId, kitchenId] as const,
     /** Single menu item */
     item: (chefId: string, kitchenId: string, itemId: string) =>
       ['menu', 'items', chefId, kitchenId, itemId] as const,
@@ -46,8 +46,7 @@ export const queryKeys = {
 
   sales: {
     /** Daily sale records for a kitchen */
-    records: (chefId: string, kitchenId: string) =>
-      ['sales', chefId, kitchenId] as const,
+    records: (chefId: string, kitchenId: string) => ['sales', chefId, kitchenId] as const,
     /** Same-day portions and revenue (dashboard) — nested under records so one invalidation covers both */
     daily: (chefId: string, kitchenId: string, day: string) =>
       ['sales', chefId, kitchenId, 'daily', day] as const,
@@ -55,8 +54,7 @@ export const queryKeys = {
 
   orders: {
     /** Order list for a kitchen */
-    list: (chefId: string, kitchenId: string) =>
-      ['orders', chefId, kitchenId] as const,
+    list: (chefId: string, kitchenId: string) => ['orders', chefId, kitchenId] as const,
     /** Single order detail */
     detail: (chefId: string, kitchenId: string, orderId: string) =>
       ['orders', chefId, kitchenId, orderId] as const,
@@ -70,8 +68,7 @@ export const queryKeys = {
 
   deliveries: {
     /** Delivery list for a kitchen */
-    list: (chefId: string, kitchenId: string) =>
-      ['deliveries', chefId, kitchenId] as const,
+    list: (chefId: string, kitchenId: string) => ['deliveries', chefId, kitchenId] as const,
     /** Single delivery detail */
     detail: (chefId: string, kitchenId: string, deliveryId: string) =>
       ['deliveries', chefId, kitchenId, deliveryId] as const,

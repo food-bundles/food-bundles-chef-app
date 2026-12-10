@@ -18,6 +18,8 @@ from app.modules.kitchens.currency_schemas import (
 )
 from app.modules.kitchens.schemas import (
     KitchenCreateRequest,
+    KitchenFeaturesResponse,
+    KitchenFeaturesUpdateRequest,
     KitchenResponse,
     KitchenUpdateRequest,
 )
@@ -115,3 +117,43 @@ async def archive_kitchen(
     service: KitchenService = Depends(_get_service),
 ) -> None:
     await service.archive_kitchen(current_chef, kitchen_id)
+
+
+@router.get("/{kitchen_id}/features", response_model=KitchenFeaturesResponse)
+async def get_kitchen_features(
+    kitchen_id: uuid.UUID,
+    current_chef: Chef = Depends(get_current_chef),
+    service: KitchenService = Depends(_get_service),
+) -> KitchenFeaturesResponse:
+    """Get feature flags for a kitchen."""
+    kitchen = await service.get_kitchen(current_chef, kitchen_id)
+    # Return features with defaults for any missing keys
+    features = kitchen.features or {}
+    return KitchenFeaturesResponse(
+        stock=features.get('stock', True),
+        requisition=features.get('requisition', True),
+        commands=features.get('commands', False),
+        menu=features.get('menu', False),
+        receiving=features.get('receiving', False),
+        assistant=features.get('assistant', True),
+    )
+
+
+@router.put("/{kitchen_id}/features", response_model=KitchenFeaturesResponse)
+async def update_kitchen_features(
+    kitchen_id: uuid.UUID,
+    body: KitchenFeaturesUpdateRequest,
+    current_chef: Chef = Depends(get_current_chef),
+    service: KitchenService = Depends(_get_service),
+) -> KitchenFeaturesResponse:
+    """Update one or more feature flags for a kitchen."""
+    kitchen = await service.update_kitchen_features(current_chef, kitchen_id, body)
+    features = kitchen.features or {}
+    return KitchenFeaturesResponse(
+        stock=features.get('stock', True),
+        requisition=features.get('requisition', True),
+        commands=features.get('commands', False),
+        menu=features.get('menu', False),
+        receiving=features.get('receiving', False),
+        assistant=features.get('assistant', True),
+    )

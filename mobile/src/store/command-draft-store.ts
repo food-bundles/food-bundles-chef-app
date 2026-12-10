@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CommandType, StaffRole } from '@/domain/rules/commands';
 
 export interface CommandDraftRecorder {
@@ -42,28 +44,39 @@ interface CommandDraftState {
   clearAll(): void;
 }
 
-export const useCommandDraftStore = create<CommandDraftState>()((set, get) => ({
-  draft: null,
+export const useCommandDraftStore = create<CommandDraftState>()(
+  persist(
+    (set, get) => ({
+      draft: null,
 
-  saveDraft(draft) {
-    set({ draft: { ...draft, createdAt: Date.now() } });
-  },
+      saveDraft(draft) {
+        set({ draft: { ...draft, createdAt: Date.now() } });
+      },
 
-  getDraft(kitchenId, serviceDate) {
-    const { draft } = get();
-    if (!draft) return null;
-    if (draft.kitchenId !== kitchenId || draft.serviceDate !== serviceDate) {
-      // Draft is for different kitchen or day — ignore it
-      return null;
-    }
-    return draft;
-  },
+      getDraft(kitchenId, serviceDate) {
+        const { draft } = get();
+        if (!draft) return null;
+        if (draft.kitchenId !== kitchenId || draft.serviceDate !== serviceDate) {
+          // Draft is for different kitchen or day — ignore it
+          return null;
+        }
+        return draft;
+      },
 
-  clearDraft() {
-    set({ draft: null });
-  },
+      clearDraft() {
+        set({ draft: null });
+      },
 
-  clearAll() {
-    set({ draft: null });
-  },
-}));
+      clearAll() {
+        set({ draft: null });
+      },
+    }),
+    {
+      name: 'fb.chef.command-draft',
+      storage: createJSONStorage(() => AsyncStorage),
+    },
+  ),
+);
+
+// Export for session-store to call on sign-out
+export const clearAll = () => useCommandDraftStore.getState().clearAll();
