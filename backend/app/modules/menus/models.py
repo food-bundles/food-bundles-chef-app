@@ -82,8 +82,8 @@ class MenuItem(Base):
     description: Mapped[str | None] = mapped_column(Text)
     # Menu section used for filtering: main | side | drink | dessert (null = uncategorised)
     category: Mapped[str | None] = mapped_column(String(20))
-    # selling_price: price charged to the customer in kitchen currency
-    selling_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # selling_price: price charged to the customer in kitchen currency (Phase 4: now optional)
+    selling_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     # Money (Step 2a): exact minor units + ISO 4217. `selling_price` is kept (dual-write)
     # for one release so older clients keep working.
     selling_price_minor: Mapped[int | None] = mapped_column(BigInteger)
