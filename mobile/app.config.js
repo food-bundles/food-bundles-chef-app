@@ -61,8 +61,7 @@ module.exports = {
       [
         'expo-image-picker',
         {
-          photosPermission:
-            'Allow Food Bundles Chef to access your photos to set a kitchen photo.',
+          photosPermission: 'Allow Food Bundles Chef to access your photos to set a kitchen photo.',
           cameraPermission: 'Allow Food Bundles Chef to take a kitchen photo.',
         },
       ],
@@ -95,14 +94,11 @@ module.exports = {
           web: true,
         },
       },
-      eas: {
-        projectId: '3ca32611-ff5e-4de8-880a-9997eed4d3a3',
-      },
       // Injected from EXPO_PUBLIC_API_BASE_URL at build time — never hardcode a URL here.
       apiBaseUrl,
       // Shown in the one-time AI privacy notice; the link is hidden when empty.
       privacyPolicyUrl: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? '',
     },
-    owner: 'aguramarket',
+    owner: 'devapp12',
   },
 };
