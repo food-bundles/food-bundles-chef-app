@@ -30,7 +30,6 @@ import { FloatingAIButton } from '@/components/ui/FloatingAIButton';
 import { formatDayShort } from '@/lib/format';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, spacing } from '@/lib/theme';
-import type { TimeTab } from '@/domain/rules/time-sensitive-tabs';
 
 /**
  * Home: one job at a time (spec screens 01–03). The state is calculated from the time, the
@@ -73,16 +72,6 @@ export default function HomeScreen() {
         : t('home.openUntil', { time: home.closingTime });
   const dateLine = [formatDayShort(home.today, i18n.language), home.clock, timeNote].join(' · ');
 
-  const handleTabPress = (tab: TimeTab) => {
-    if (tab === 'receive') {
-      router.push('/(app)/(tabs)/receive');
-    } else if (tab === 'commands') {
-      router.push('/(app)/(tabs)/commands');
-    } else if (tab === 'requisition') {
-      router.push('/(app)/(tabs)/requisition');
-    }
-  };
-
   let card: ReactNode;
   if (home.state === 'before_service') {
     card = home.delivery ? (
@@ -124,7 +113,7 @@ export default function HomeScreen() {
         kitchenName={kitchen.name}
         chefName={chef?.name ?? null}
         chefPhotoUri={null}
-        onMenu={() => router.push('/(app)/menu')}
+        onSettings={() => router.push('/(app)/settings')}
         onProfile={() => router.push('/(app)/profile')}
       />
       <ScrollView
@@ -142,7 +131,6 @@ export default function HomeScreen() {
           openingTime={home.openingTime}
           closingTime={home.closingTime}
           currentState={home.state}
-          onTabPress={handleTabPress}
         />
         <Text style={[styles.dateLine, { color: tk.textMuted }]}>{dateLine}</Text>
         {home.error ? (

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ChefHat,
   ChevronLeft,
+  Pencil,
   Plus,
   ScanLine,
   ShoppingBasket,

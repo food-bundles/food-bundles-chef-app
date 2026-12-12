@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Kitchen } from '@/domain/models/kitchen';
 import type { KitchenDto } from '@/api/kitchens-api';
+import { persistStorage } from '@/lib/persist-storage';
 
 /** The spec's sample service hours, used when the server sends none. */
 export const DEFAULT_OPENING_TIME = '11:00';
@@ -61,7 +61,7 @@ export const useKitchenStore = create<KitchenState>()(
     }),
     {
       name: 'fb.chef.kitchens',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => persistStorage),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated();
       },

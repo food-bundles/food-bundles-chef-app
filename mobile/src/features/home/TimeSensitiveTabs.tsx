@@ -4,17 +4,15 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AppPressable } from '@/components/ui/AppPressable';
 import { useTheme } from '@/providers/ThemeProvider';
-import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
-import { getActiveTab, type TimeTab } from '@/domain/rules/time-sensitive-tabs';
-import type { HomeState } from '@/features/home/useHome';
+import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
+import { getActiveTab, type TabName } from '@/domain/rules/time-sensitive-tabs';
+import type { HomeState } from '@/domain/rules/home-state';
 
 export interface TimeSensitiveTabsProps {
   openingTime: string;
   closingTime: string;
   currentState: HomeState;
-  onTabPress: (tab: TimeTab) => void;
   receiveBadge?: number;
   commandsBadge?: number;
   requisitionBadge?: number;
@@ -24,7 +22,6 @@ export function TimeSensitiveTabs({
   openingTime,
   closingTime,
   currentState,
-  onTabPress,
   receiveBadge,
   commandsBadge,
   requisitionBadge,
@@ -36,13 +33,13 @@ export function TimeSensitiveTabs({
   const activeTab = getActiveTab(openingTime, closingTime, now);
 
   const tabs: Array<{
-    name: TimeTab;
+    name: TabName;
     label: string;
     badge?: number;
   }> = [
-    { name: 'receive', label: t('dashboard.tabReceive'), badge: receiveBadge },
-    { name: 'commands', label: t('dashboard.tabCommands'), badge: commandsBadge },
-    { name: 'requisition', label: t('dashboard.tabRequisition'), badge: requisitionBadge },
+    { name: 'receive', label: t('home.tabReceive'), badge: receiveBadge },
+    { name: 'commands', label: t('home.tabCommands'), badge: commandsBadge },
+    { name: 'requisition', label: t('home.tabRequisition'), badge: requisitionBadge },
   ];
 
   return (
@@ -50,19 +47,16 @@ export function TimeSensitiveTabs({
       {tabs.map((tab) => {
         const isActive = tab.name === activeTab;
         return (
-          <AppPressable
+          <View
             key={tab.name}
-            onPress={() => onTabPress(tab.name)}
-            accessibilityRole="tab"
+            accessibilityRole="text"
             accessibilityLabel={tab.label}
-            accessibilityState={{ selected: isActive }}
-            style={({ pressed }) => [
+            style={[
               styles.tab,
               {
                 backgroundColor: isActive ? tk.primary : tk.surfaceSunken,
                 borderColor: isActive ? tk.primary : tk.border,
               },
-              pressed && styles.pressed,
             ]}
           >
             <Text style={[styles.label, { color: isActive ? tk.onPrimary : tk.text }]}>
@@ -77,7 +71,7 @@ export function TimeSensitiveTabs({
                 </Text>
               </View>
             ) : null}
-          </AppPressable>
+          </View>
         );
       })}
     </View>
@@ -98,7 +92,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
     borderWidth: 1.5,
-    minHeight: MIN_TOUCH_SIZE,
+    minHeight: 36,
   },
   label: {
     fontSize: fontSize.base,
@@ -115,8 +109,5 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

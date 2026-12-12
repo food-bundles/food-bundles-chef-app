@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CommandType, StaffRole } from '@/domain/rules/commands';
+import { persistStorage } from '@/lib/persist-storage';
 
 export interface CommandDraftRecorder {
   staffId: string | null;
@@ -73,7 +73,7 @@ export const useCommandDraftStore = create<CommandDraftState>()(
     }),
     {
       name: 'fb.chef.command-draft',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => persistStorage),
     },
   ),
 );

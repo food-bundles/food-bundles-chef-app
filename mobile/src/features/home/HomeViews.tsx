@@ -4,7 +4,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, Truck, User, UtensilsCrossed } from 'lucide-react-native';
+import { Sparkles, Settings, User } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
@@ -22,18 +22,18 @@ export interface HomeHeaderProps {
   kitchenName: string;
   chefName: string | null;
   chefPhotoUri?: string | null;
-  onMenu: () => void;
+  onSettings: () => void;
   onProfile: () => void;
   /** Opens the Kitchen Assistant; the button is hidden when not given. */
   onAssistant?: () => void;
 }
 
-/** Avatar (photo or initials) on left, kitchen name, menu icon on right. */
+/** Avatar (photo or initials) on left, kitchen name, settings icon on right. */
 export function HomeHeader({
   kitchenName,
   chefName,
   chefPhotoUri,
-  onMenu,
+  onSettings,
   onProfile,
   onAssistant,
 }: HomeHeaderProps) {
@@ -70,16 +70,16 @@ export function HomeHeader({
         </AppPressable>
       ) : null}
       <AppPressable
-        onPress={onMenu}
+        onPress={onSettings}
         accessibilityRole="button"
-        accessibilityLabel={t('home.menuRecipes')}
+        accessibilityLabel={t('settings.title')}
         style={({ pressed }) => [
           styles.iconButton,
           { backgroundColor: tk.surfaceSunken },
           pressed && styles.pressed,
         ]}
       >
-        <UtensilsCrossed size={22} color={tk.text} strokeWidth={2} />
+        <Settings size={22} color={tk.text} strokeWidth={2} />
       </AppPressable>
     </View>
   );
