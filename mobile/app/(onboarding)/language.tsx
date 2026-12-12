@@ -22,14 +22,18 @@ import {
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
 } from '@/i18n/language';
-import { loadOnboardingState, saveOnboardingState, clearOnboardingState } from '@/store/onboarding-store';
+import {
+  loadOnboardingState,
+  saveOnboardingState,
+  clearOnboardingState,
+} from '@/store/onboarding-store';
 
 export default function OnboardingLanguageScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const chef = useSessionStore((s) => s.chef);
   const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(
-    i18n.language.slice(0, 2) as SupportedLanguage
+    i18n.language.slice(0, 2) as SupportedLanguage,
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,11 +103,19 @@ export default function OnboardingLanguageScreen() {
             <TouchableOpacity
               key={lang}
               onPress={() => setSelectedLanguage(lang)}
-              style={[styles.languageCard, selectedLanguage === lang && styles.languageCardSelected]}
+              style={[
+                styles.languageCard,
+                selectedLanguage === lang && styles.languageCardSelected,
+              ]}
               accessibilityRole="radio"
               accessibilityState={{ checked: selectedLanguage === lang }}
             >
-              <Text style={[styles.languageName, selectedLanguage === lang && styles.languageNameSelected]}>
+              <Text
+                style={[
+                  styles.languageName,
+                  selectedLanguage === lang && styles.languageNameSelected,
+                ]}
+              >
                 {LANGUAGE_NAMES[lang]}
               </Text>
               {selectedLanguage === lang ? (

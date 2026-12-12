@@ -84,4 +84,11 @@ export const queryKeys = {
     /** Food Bundles supplier product catalog (global, not per-kitchen) */
     products: (chefId: string) => ['supplier-catalog', 'products', chefId] as const,
   },
+
+  commands: {
+    /** Today's commands for a kitchen */
+    today: (kitchenId: string) => ['commands', 'today', kitchenId] as const,
+    /** Saved/draft commands */
+    saved: (chefId: string, kitchenId: string) => ['commands', 'saved', chefId, kitchenId] as const,
+  },
 } as const;

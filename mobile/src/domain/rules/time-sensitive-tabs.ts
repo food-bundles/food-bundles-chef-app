@@ -1,6 +1,6 @@
 /**
  * Time-sensitive tab activation logic for the home screen.
- * 
+ *
  * Requirements (from original-requirements.md):
  * - 05:00 → 1h before open (09:00 if open is 10:00): Receive tab active
  * - 09:00 → 30min before close (22:30 if close is 23:00): Commands tab active  
@@ -45,15 +45,40 @@ function isInWindow(currentMinutes: number, start: number, end: number): boolean
 
 /**
  * Determine which tab should be active based on current time and service hours.
- * 
+ *
  * Example: If service is 10:00 AM - 11:00 PM:
  * - 05:00 - 09:00: Receive (1h before open)
  * - 09:00 - 22:30: Commands (until 30min before close)
  * - 22:30 - 05:00: Requisition (wraps midnight)
- * 
+ *
  * @throws Error if time formats are invalid
  */
-export function getActiveTab(input: TabActivationInput): TabName {
+export function getActiveTab(input: TabActivationInput): TabName;
+export function getActiveTab(openingTime: string, closingTime: string, now: Date): TabName;
+export function getActiveTab(
+  inputOrOpeningTime: TabActivationInput | string,
+  closingTime?: string,
+  now?: Date,
+): TabName {
+  let input: TabActivationInput;
+
+  if (typeof inputOrOpeningTime === 'string') {
+    // Called with separate parameters
+    if (!closingTime || !now) {
+      throw new Error('Invalid arguments: expected (openingTime, closingTime, now)');
+    }
+    const hours = now.getHours().toString().padStart(2, '0');
+    const minutes = now.getMinutes().toString().padStart(2, '0');
+    input = {
+      currentTime: `${hours}:${minutes}`,
+      openingTime: inputOrOpeningTime,
+      closingTime,
+    };
+  } else {
+    // Called with TabActivationInput object
+    input = inputOrOpeningTime;
+  }
+
   const currentMinutes = timeToMinutes(input.currentTime);
   const openingMinutes = timeToMinutes(input.openingTime);
   const closingMinutes = timeToMinutes(input.closingTime);
@@ -61,10 +86,10 @@ export function getActiveTab(input: TabActivationInput): TabName {
   // Calculate window boundaries
   const receiveStart = 5 * 60; // 05:00
   const receiveEnd = openingMinutes - 60; // 1h before opening
-  
+
   const commandsStart = receiveEnd; // End of receive
   const commandsEnd = closingMinutes - 30; // 30min before closing
-  
+
   const requisitionStart = commandsEnd; // End of commands
   const requisitionEnd = receiveStart; // Until receive starts (wraps midnight)
 
@@ -72,11 +97,11 @@ export function getActiveTab(input: TabActivationInput): TabName {
   if (isInWindow(currentMinutes, receiveStart, receiveEnd)) {
     return 'receive';
   }
-  
+
   if (isInWindow(currentMinutes, commandsStart, commandsEnd)) {
     return 'commands';
   }
-  
+
   // Everything else is requisition (handles midnight wrap)
   return 'requisition';
 }
@@ -84,13 +109,16 @@ export function getActiveTab(input: TabActivationInput): TabName {
 /**
  * Get the time windows for each tab (useful for display/debugging)
  */
-export function getTabWindows(openingTime: string, closingTime: string): Record<TabName, TimeWindow> {
+export function getTabWindows(
+  openingTime: string,
+  closingTime: string,
+): Record<TabName, TimeWindow> {
   const openingMinutes = timeToMinutes(openingTime);
   const closingMinutes = timeToMinutes(closingTime);
-  
+
   const receiveEnd = openingMinutes - 60;
   const commandsEnd = closingMinutes - 30;
-  
+
   return {
     receive: {
       start: { hour: 5, minute: 0 },

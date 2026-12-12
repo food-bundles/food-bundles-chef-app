@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { create } from 'zustand';
 
 const PASSCODE_HASH_KEY = 'fb.chef.passcode_hash';
 const PASSCODE_SALT_KEY = 'fb.chef.passcode_salt';
@@ -156,3 +157,30 @@ export async function hasShownPasscodeSuggestion(chefId: string): Promise<boolea
 export async function markPasscodeSuggestionShown(chefId: string): Promise<void> {
   await SecureStore.setItemAsync(`${PASSCODE_SUGGESTION_SHOWN_KEY}.${chefId}`, 'true');
 }
+
+/**
+ * Zustand store for reactive passcode state.
+ * Used in UI components to react to passcode status changes.
+ */
+interface PasscodeStoreState {
+  /** Whether the current chef has a passcode set (cached) */
+  hasPasscode: boolean;
+  /** Check and update passcode status for the current chef */
+  checkPasscode: (chefId: string) => Promise<void>;
+  /** Mark that passcode status has changed (after set/remove) */
+  refreshPasscodeStatus: (chefId: string) => Promise<void>;
+}
+
+export const usePasscodeStore = create<PasscodeStoreState>((set) => ({
+  hasPasscode: false,
+
+  checkPasscode: async (chefId: string) => {
+    const result = await hasPasscode(chefId);
+    set({ hasPasscode: result });
+  },
+
+  refreshPasscodeStatus: async (chefId: string) => {
+    const result = await hasPasscode(chefId);
+    set({ hasPasscode: result });
+  },
+}));

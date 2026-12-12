@@ -16,15 +16,7 @@ export function useFeatureFlags(kitchenId: string | null | undefined) {
     queryKey: queryKeys.kitchens.features(kitchenId ?? ''),
     queryFn: () => getKitchenFeatures(kitchenId!),
     enabled: !!kitchenId,
-    // Provide defaults while loading or when no kitchen selected
-    placeholderData: {
-      stock: true,
-      requisition: true,
-      commands: false,
-      menu: false,
-      receiving: false,
-      assistant: true,
-    },
+    staleTime: 60_000, // Cache for 1 minute
   });
 }
 
