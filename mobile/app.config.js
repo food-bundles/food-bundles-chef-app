@@ -43,8 +43,7 @@ module.exports = {
       [
         'expo-camera',
         {
-          cameraPermission:
-            'Allow Menu_du__Jour to access your camera to photograph deliveries.',
+          cameraPermission: 'Allow Menu_du__Jour to access your camera to photograph deliveries.',
         },
       ],
       [
@@ -90,7 +89,7 @@ module.exports = {
     },
     extra: {
       eas: {
-        projectId: '1474b1e0-e9bd-4b93-8886-7162930d5f5c',
+        projectId: '62756596-cb80-445a-b10c-95ed08f8ba15',
       },
       router: {
         asyncRoutes: {
