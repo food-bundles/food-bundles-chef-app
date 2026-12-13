@@ -47,11 +47,21 @@ export function useKitchens() {
 export function useCreateKitchen() {
   const chefId = useChefId();
   const qc = useQueryClient();
+  const setKitchens = useKitchenStore((s) => s.setKitchens);
 
   return useMutation({
     mutationFn: (body: KitchenCreateBody) => createKitchen(body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.kitchens.list(chefId) });
+    onSuccess: (newKitchen) => {
+      // Optimistically update cache with new kitchen before refetch
+      const queryKey = queryKeys.kitchens.list(chefId);
+      const existing = qc.getQueryData<KitchenDto[]>(queryKey) ?? [];
+      qc.setQueryData<KitchenDto[]>(queryKey, [...existing, newKitchen]);
+
+      // Immediately set in kitchen store so activeKitchen is available
+      setKitchens([...existing, newKitchen]);
+
+      // Still invalidate to ensure we get latest from server
+      void qc.invalidateQueries({ queryKey });
     },
   });
 }
@@ -88,7 +98,8 @@ export function useArchiveKitchen() {
 /** Preview a currency change (changes nothing on the server). Online only. */
 export function usePreviewCurrencyChange(kitchenId: string) {
   return useMutation({
-    mutationFn: (body: { to_currency: string; mode: CurrencyChangeMode }) => previewCurrencyChange(kitchenId, body),
+    mutationFn: (body: { to_currency: string; mode: CurrencyChangeMode }) =>
+      previewCurrencyChange(kitchenId, body),
   });
 }
 

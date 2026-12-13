@@ -14,6 +14,7 @@ const ICON_SIZE = 24;
 /**
  * Phase 2: Tab visibility controlled by feature flags.
  * Home, Stock, and Requisition always visible. Commands, Menu, Receiving conditional.
+ * Defaults to showing Stock + Requisition if features aren't loaded yet (new kitchen).
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -26,24 +27,33 @@ export default function TabsLayout() {
   const barHeight = 64;
   const tabBarHeight = barHeight + insets.bottom + (insets.bottom === 0 ? androidExtra : 0);
 
+  // Default features for new kitchens (before features are loaded)
+  const effectiveFeatures = features ?? {
+    stock: true,
+    requisition: true,
+    receiving: false,
+    commands: false,
+    menu: false,
+  };
+
   // Build tabs array based on feature flags
   const tabs: { name: string; labelKey: string; Icon: LucideIcon; href?: null }[] = [
     { name: 'index', labelKey: 'tabs.home', Icon: House },
   ];
 
-  if (features?.receiving) {
+  if (effectiveFeatures.receiving) {
     tabs.push({ name: 'receive', labelKey: 'tabs.receive', Icon: Truck });
   }
 
-  if (features?.commands) {
+  if (effectiveFeatures.commands) {
     tabs.push({ name: 'commands', labelKey: 'tabs.commands', Icon: FileText });
   }
 
-  if (features?.stock) {
+  if (effectiveFeatures.stock) {
     tabs.push({ name: 'stock', labelKey: 'tabs.stock', Icon: Box });
   }
 
-  if (features?.requisition) {
+  if (effectiveFeatures.requisition) {
     tabs.push({ name: 'requisition', labelKey: 'tabs.requisition', Icon: ShoppingCart });
   }
 
@@ -80,8 +90,8 @@ export default function TabsLayout() {
         ))}
 
         {/* Hidden tabs - still accessible via routes but not shown in bar */}
-        {!features?.receiving && <Tabs.Screen name="receive" options={{ href: null }} />}
-        {!features?.commands && <Tabs.Screen name="commands" options={{ href: null }} />}
+        {!effectiveFeatures.receiving && <Tabs.Screen name="receive" options={{ href: null }} />}
+        {!effectiveFeatures.commands && <Tabs.Screen name="commands" options={{ href: null }} />}
       </Tabs>
       <OfflineBanner bottom={tabBarHeight + 12} />
     </View>

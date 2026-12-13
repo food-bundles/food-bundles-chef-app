@@ -24,8 +24,9 @@
     "camera": "Appareil photo",
     "gallery": "Galerie",
     "undo": "Annuler",
-    "appName": "Food Bundles Chef",
+    "appName": "Menu_du__Jour",
     "saving": "Enregistrement…",
+    "takingTooLong": "Cela prend plus de temps que prévu. Veuillez vérifier votre connexion et réessayer.",
     "sync": {
       "saved": "Enregistré",
       "pending": "En attente",

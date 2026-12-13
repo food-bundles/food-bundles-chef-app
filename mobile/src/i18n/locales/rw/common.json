@@ -24,8 +24,9 @@
     "camera": "Kamera",
     "gallery": "Ububiko bw'amafoto",
     "undo": "Subira inyuma",
-    "appName": "Food Bundles Chef",
+    "appName": "Menu_du__Jour",
     "saving": "Birimo kubikwa…",
+    "takingTooLong": "Ibyo bimaze igihe kirenze uko byagombaga. Reba umurongo wawe ukongere ugerageze.",
     "sync": {
       "saved": "Byabitswe",
       "pending": "Bitegereje",

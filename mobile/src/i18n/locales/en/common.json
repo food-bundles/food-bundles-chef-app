@@ -24,8 +24,9 @@
     "camera": "Camera",
     "gallery": "Gallery",
     "undo": "Undo",
-    "appName": "Food Bundles Chef",
+    "appName": "Menu_du__Jour",
     "saving": "Saving…",
+    "takingTooLong": "This is taking longer than expected. Please check your connection and try again.",
     "sync": {
       "saved": "Saved",
       "pending": "Pending",
