@@ -1,8 +1,8 @@
-# Food Bundles Chef App — Backend
+# Menu_du__Jour App — Backend
 
 **Order right. Receive right. Know your stock before service.**
 
-The Food Bundles Chef App backend powers the kitchen operations, procurement, delivery receiving, inventory management, and stock-planning workflows for chefs using the Food Bundles platform.
+The Menu_du__Jour App backend powers the kitchen operations, procurement, delivery receiving, inventory management, and stock-planning workflows for chefs using the Food Bundles platform.
 
 It provides secure APIs and business logic connecting the mobile application to the platform's data, services, and AI capabilities.
 
@@ -12,7 +12,7 @@ It provides secure APIs and business logic connecting the mobile application to 
 
 ## 1. Project Overview
 
-Food Bundles Chef App helps chefs manage kitchen operations with better visibility into purchasing, deliveries, inventory, and expected ingredient requirements.
+Menu_du__Jour App helps chefs manage kitchen operations with better visibility into purchasing, deliveries, inventory, and expected ingredient requirements.
 
 The core operational workflow is:
 
@@ -902,7 +902,7 @@ All tests and quality checks should pass before merging changes.
 
 ## 13. Mobile Application Integration
 
-The backend serves the Food Bundles Chef mobile application.
+The backend serves the Menu_du__Jour mobile application.
 
 Integration must account for:
 

@@ -1,5 +1,5 @@
 /**
- * Centralized design tokens for Food Bundles Chef App.
+ * Centralized design tokens for Menu_du__Jour App.
  * Use these in StyleSheet-based components and NativeWind class extensions.
  * All color values match tailwind.config.js tokens.
  */

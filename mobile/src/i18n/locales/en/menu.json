@@ -160,7 +160,9 @@
     "lineConverted": "{{original}} at {{rate}} ({{date}})",
     "lineRateUnavailable": "Cost in {{currency}}: rate unavailable",
     "costIncomplete": "Food cost is incomplete: some costs in another currency have no recent exchange rate.",
-    "lineConversionOff": "Cost in {{currency}}: currency conversion is not available for this kitchen yet."
+    "lineConversionOff": "Cost in {{currency}}: currency conversion is not available for this kitchen yet.",
+    "qtyHighWarning": "This seems very high for 1 portion. Double-check the amount.",
+    "qtyLowWarning": "This seems very low. Consider using a different unit (e.g., g instead of kg)."
   },
   "createItem": {
     "analysingDish": "Analyzing dish…",

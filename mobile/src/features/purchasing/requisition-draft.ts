@@ -4,6 +4,8 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { getSuggestedRequisition, type RequisitionDto } from '@/api/purchasing-api';
@@ -29,15 +31,24 @@ interface DraftState {
   clear: () => void;
 }
 
-export const useRequisitionDraft = create<DraftState>()((set) => ({
-  key: '',
-  lines: [],
-  init: (key, lines) => set((s) => (s.key === key ? s : { key, lines })),
-  setQty: (lineKey, qty) => set((s) => ({ lines: s.lines.map((l) => (l.key === lineKey ? { ...l, qty } : l)) })),
-  add: (line) => set((s) => ({ lines: [...s.lines, line] })),
-  remove: (lineKey) => set((s) => ({ lines: s.lines.filter((l) => l.key !== lineKey) })),
-  clear: () => set({ key: '', lines: [] }),
-}));
+export const useRequisitionDraft = create<DraftState>()(
+  persist(
+    (set) => ({
+      key: '',
+      lines: [],
+      init: (key, lines) => set((s) => (s.key === key ? s : { key, lines })),
+      setQty: (lineKey, qty) =>
+        set((s) => ({ lines: s.lines.map((l) => (l.key === lineKey ? { ...l, qty } : l)) })),
+      add: (line) => set((s) => ({ lines: [...s.lines, line] })),
+      remove: (lineKey) => set((s) => ({ lines: s.lines.filter((l) => l.key !== lineKey) })),
+      clear: () => set({ key: '', lines: [] }),
+    }),
+    {
+      name: 'requisition-draft-storage',
+      storage: createJSONStorage(() => AsyncStorage),
+    },
+  ),
+);
 
 /** Draft lines from the server suggestion. */
 export function draftFromSuggestion(dto: RequisitionDto): DraftReqLine[] {

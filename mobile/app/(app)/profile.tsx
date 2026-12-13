@@ -496,7 +496,9 @@ export default function ProfileScreen() {
       <PasscodeModal
         visible={passcodeModalVisible}
         mode={passcodeModalMode}
-        onClose={() => setPasscodeModalVisible(false)}
+        chefId={chef?.id ?? ''}
+        onDismiss={() => setPasscodeModalVisible(false)}
+        onSuccess={() => setPasscodeModalVisible(false)}
       />
     </View>
   );
