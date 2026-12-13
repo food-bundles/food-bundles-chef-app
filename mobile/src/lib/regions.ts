@@ -6,6 +6,7 @@ import { getCalendars, getLocales } from 'expo-localization';
 import countriesJson from './countries.json';
 import { isCurrency } from './money';
 import { toAppLanguage } from './format';
+import { getRegionDefaults as getRegionDefaultsFromMapping } from '@/domain/rules/region-mapping';
 
 interface CountryEntry {
   name: string;
@@ -59,7 +60,8 @@ export function deviceRegionDefaults(): RegionDefaults {
   try {
     for (const locale of getLocales()) {
       if (!country && isCountry(locale.regionCode)) country = locale.regionCode!.toUpperCase();
-      if (!currency && isCurrency(locale.currencyCode)) currency = locale.currencyCode!.toUpperCase();
+      if (!currency && isCurrency(locale.currencyCode))
+        currency = locale.currencyCode!.toUpperCase();
     }
     const zone = getCalendars()[0]?.timeZone ?? null;
     timezone = zone && allZones().includes(zone) ? zone : null;

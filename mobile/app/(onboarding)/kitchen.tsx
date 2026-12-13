@@ -24,7 +24,10 @@ export default function OnboardingKitchenScreen() {
   const chef = useSessionStore((s) => s.chef);
   const createKitchen = useCreateKitchen();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [region] = useState(deviceRegionDefaults);
+
+  // Auto-detect region from device or phone number
+  const chefPhone = chef?.phoneNumber;
+  const deviceRegion = deviceRegionDefaults(chefPhone);
 
   const {
     control,
@@ -38,9 +41,9 @@ export default function OnboardingKitchenScreen() {
       address: '',
       cuisineType: '',
       seatingCapacity: '',
-      country: region.country ?? '',
-      currency: region.currency ?? '',
-      timezone: region.timezone ?? '',
+      country: deviceRegion.country ?? 'RW',
+      currency: deviceRegion.currency ?? 'RWF',
+      timezone: deviceRegion.timezone ?? 'Africa/Kigali',
       openingTime: DEFAULT_OPENING_TIME,
       closingTime: DEFAULT_CLOSING_TIME,
     },
@@ -130,6 +133,7 @@ export default function OnboardingKitchenScreen() {
         onPickPhoto={showPhotoPicker}
         photoLabel={t('kitchens.photoLabel')}
         setValue={setValue}
+        hideRegionFields
       />
     </FormScreen>
   );

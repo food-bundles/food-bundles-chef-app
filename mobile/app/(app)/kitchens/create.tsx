@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
@@ -8,20 +8,25 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { useCreateKitchen } from '@/features/kitchens/useKitchens';
-import { useLocaleDefaults } from '@/features/authentication/useLocaleDefaults';
 import { kitchenSchema, type KitchenFormValues } from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize } from '@/lib/theme';
+import { deviceRegionDefaults } from '@/lib/regions';
+import { useSessionStore } from '@/store/session-store';
 
 export default function CreateKitchenScreen() {
   const { t } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
+  const chef = useSessionStore((s) => s.chef);
   const createKitchen = useCreateKitchen();
-  const { data: localeDefaults } = useLocaleDefaults();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+
+  // Auto-detect region from device or phone number
+  const chefPhone = chef?.phoneNumber;
+  const deviceRegion = deviceRegionDefaults(chefPhone);
 
   const {
     control,
@@ -35,22 +40,13 @@ export default function CreateKitchenScreen() {
       address: '',
       cuisineType: '',
       seatingCapacity: '',
-      country: '',
-      currency: '',
-      timezone: '',
+      country: deviceRegion.country ?? 'RW',
+      currency: deviceRegion.currency ?? 'RWF',
+      timezone: deviceRegion.timezone ?? 'Africa/Kigali',
       openingTime: DEFAULT_OPENING_TIME,
       closingTime: DEFAULT_CLOSING_TIME,
     },
   });
-
-  // Apply locale defaults when they load (Phase 3)
-  useEffect(() => {
-    if (localeDefaults) {
-      setValue('country', localeDefaults.country);
-      setValue('currency', localeDefaults.currency);
-      setValue('timezone', localeDefaults.timezone);
-    }
-  }, [localeDefaults, setValue]);
 
   const pickPhoto = async (fromCamera: boolean) => {
     const perm = fromCamera
@@ -123,15 +119,7 @@ export default function CreateKitchenScreen() {
         photoLabel={t('kitchens.addPhotoLabel')}
         autoFocusName
         setValue={setValue}
-        regionSuggestions={
-          localeDefaults
-            ? {
-                country: localeDefaults.country,
-                currency: localeDefaults.currency,
-                timezone: localeDefaults.timezone,
-              }
-            : undefined
-        }
+        hideRegionFields
       >
         {createKitchen.isError ? (
           <Text
