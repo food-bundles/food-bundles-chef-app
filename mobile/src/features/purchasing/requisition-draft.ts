@@ -39,7 +39,6 @@ export const useRequisitionDraft = create<DraftState>()((set) => ({
   remove: (lineKey) => set((s) => ({ lines: s.lines.filter((l) => l.key !== lineKey) })),
   clear: () => set({ key: '', lines: [] }),
 }));
-);
 
 /** Draft lines from the server suggestion. */
 export function draftFromSuggestion(dto: RequisitionDto): DraftReqLine[] {
