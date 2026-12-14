@@ -1,5 +1,12 @@
 import { describe, it, expect } from '@jest/globals';
-import { visibleFeatures, isFeatureVisible, shouldShowPrices } from '../visible-features';
+import {
+  DEFAULT_KITCHEN_FEATURES,
+  featureForRoute,
+  isGatedFeature,
+  visibleFeatures,
+  isFeatureVisible,
+  shouldShowPrices,
+} from '../visible-features';
 import type { KitchenFeaturesDto } from '@/api/kitchens-api';
 
 describe('visible-features', () => {
@@ -170,6 +177,45 @@ describe('visible-features', () => {
         selling_prices: false,
       };
       expect(shouldShowPrices(features)).toBe(false);
+    });
+  });
+
+  describe('DEFAULT_KITCHEN_FEATURES', () => {
+    it('shows only Stock, Requisition and the assistant by default', () => {
+      expect(visibleFeatures(DEFAULT_KITCHEN_FEATURES)).toEqual(['stock', 'requisition', 'assistant']);
+      expect(shouldShowPrices(DEFAULT_KITCHEN_FEATURES)).toBe(false);
+    });
+  });
+
+  describe('featureForRoute', () => {
+    it('maps stack routes to their feature', () => {
+      expect(featureForRoute(['(app)', 'menu', 'dish'])).toBe('menu');
+      expect(featureForRoute(['(app)', 'commands', 'new'])).toBe('commands');
+      expect(featureForRoute(['(app)', 'sales', 'entry'])).toBe('commands');
+      expect(featureForRoute(['(app)', 'receiving', '[deliveryId]'])).toBe('receiving');
+    });
+
+    it('maps hidden tabs to their feature', () => {
+      expect(featureForRoute(['(app)', '(tabs)', 'commands'])).toBe('commands');
+      expect(featureForRoute(['(app)', '(tabs)', 'menu'])).toBe('menu');
+      expect(featureForRoute(['(app)', '(tabs)', 'receive'])).toBe('receiving');
+    });
+
+    it('returns null for always-reachable routes', () => {
+      expect(featureForRoute(['(app)', '(tabs)'])).toBeNull();
+      expect(featureForRoute(['(app)', '(tabs)', 'stock'])).toBeNull();
+      expect(featureForRoute(['(app)', 'settings', 'features'])).toBeNull();
+      expect(featureForRoute(['(app)', 'feature-blocked'])).toBeNull();
+      expect(featureForRoute(['(app)', 'orders', '[orderId]'])).toBeNull();
+      expect(featureForRoute([])).toBeNull();
+    });
+  });
+
+  describe('isGatedFeature', () => {
+    it('accepts only gated feature names', () => {
+      expect(isGatedFeature('menu')).toBe(true);
+      expect(isGatedFeature('stock')).toBe(false);
+      expect(isGatedFeature(undefined)).toBe(false);
     });
   });
 });

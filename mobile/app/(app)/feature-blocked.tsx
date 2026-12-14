@@ -9,19 +9,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Lock, Settings } from 'lucide-react-native';
-import { AppScreen } from '@/components/ui/AppScreen';
+import { AppHeader, AppScreen } from '@/components/ui/AppScreen';
 import { AppButton } from '@/components/ui/AppButton';
 import { useTheme } from '@/providers/ThemeProvider';
-import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
+import { fontSize, fontWeight, spacing } from '@/lib/theme';
+import { isGatedFeature, type GatedFeature } from '@/domain/rules/visible-features';
 
-type FeatureName = 'commands' | 'menu' | 'receiving';
+type FeatureName = GatedFeature;
 
 export default function FeatureBlockedScreen() {
   const { t } = useTranslation();
   const tk = useTheme();
   const params = useLocalSearchParams<{ feature?: string }>();
-  
-  const feature = (params.feature ?? 'commands') as FeatureName;
+
+  const feature: FeatureName = isGatedFeature(params.feature) ? params.feature : 'commands';
 
   const featureTitles: Record<FeatureName, string> = {
     commands: t('tabs.commands'),
@@ -36,11 +37,8 @@ export default function FeatureBlockedScreen() {
   };
 
   return (
-    <AppScreen
-      title={t('featureBlocked.title')}
-      showBack
-      onBack={() => router.back()}
-    >
+    <AppScreen>
+      <AppHeader title={t('featureBlocked.title')} showBack />
       <View style={styles.container}>
         <View style={[styles.iconCircle, { backgroundColor: tk.surfaceSunken }]}>
           <Lock size={48} color={tk.textMuted} strokeWidth={1.5} />
