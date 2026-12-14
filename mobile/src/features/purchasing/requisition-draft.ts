@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { persistStorage } from '@/lib/persist-storage';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { getSuggestedRequisition, type RequisitionDto } from '@/api/purchasing-api';
@@ -47,7 +47,7 @@ export const useRequisitionDraft = create<DraftState>()(
     }),
     {
       name: 'requisition-draft-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => persistStorage),
     },
   ),
 );
