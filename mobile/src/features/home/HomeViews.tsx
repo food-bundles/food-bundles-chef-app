@@ -4,7 +4,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, Settings, User } from 'lucide-react-native';
+import { Sparkles, Settings, User, Truck } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
