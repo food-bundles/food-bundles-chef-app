@@ -6,6 +6,7 @@ import {
   COMPREHENSIVE_CURRENCY_MAP,
   COMPREHENSIVE_TIMEZONE_MAP,
 } from './comprehensive-country-mappings';
+import { COUNTRIES } from '@/data/countries';
 
 export interface RegionMapping {
   country: string;
@@ -33,43 +34,45 @@ export function mapCountryToRegion(countryCode: string | null | undefined): Regi
   };
 }
 
+/** Where several countries share a dial code, the one a number most likely belongs to. */
+const SHARED_DIAL_CODE_DEFAULT: Readonly<Record<string, string>> = { '1': 'US', '7': 'RU' };
+
+/** Dial codes (digits only) to ISO country, longest first so "+1684" wins over "+1". */
+const DIAL_CODES: readonly { digits: string; iso: string }[] = (() => {
+  const byDigits = new Map<string, string>();
+  for (const c of COUNTRIES) {
+    const digits = c.dialCode.replace(/\D/g, '');
+    if (!digits) continue;
+    const preferred = SHARED_DIAL_CODE_DEFAULT[digits];
+    if (!byDigits.has(digits) || preferred === c.iso) byDigits.set(digits, c.iso);
+  }
+  return [...byDigits.entries()]
+    .map(([digits, iso]) => ({ digits, iso }))
+    .sort((a, b) => b.digits.length - a.digits.length);
+})();
+
 /**
- * Extracts country code from a phone number's dial code.
- * Very basic implementation - only handles common patterns.
- * Falls back to Rwanda if unable to determine.
+ * Country of a phone number from its international dial code, for every country in
+ * `src/data/countries.ts`. Null when there is no number or the code is unknown.
+ *
+ * @param phoneNumber - Phone number with country code (e.g. "+250788123456")
+ * @returns ISO 3166-1 alpha-2 country code, or null
+ */
+export function countryFromPhone(phoneNumber: string | null | undefined): string | null {
+  const digits = (phoneNumber ?? '').replace(/\D/g, '');
+  if (!digits) return null;
+  return DIAL_CODES.find((d) => digits.startsWith(d.digits))?.iso ?? null;
+}
+
+/**
+ * Extracts the country code from a phone number's dial code.
+ * Falls back to Rwanda when it cannot be determined (see `countryFromPhone` for a null).
  *
  * @param phoneNumber - Phone number with country code (e.g. "+250788123456")
  * @returns ISO 3166-1 alpha-2 country code
  */
 export function extractCountryFromPhone(phoneNumber: string | null | undefined): string {
-  if (!phoneNumber) return 'RW';
-
-  // Remove all non-digits
-  const digits = phoneNumber.replace(/\D/g, '');
-
-  // Common East African codes
-  if (digits.startsWith('250')) return 'RW'; // Rwanda
-  if (digits.startsWith('254')) return 'KE'; // Kenya
-  if (digits.startsWith('256')) return 'UG'; // Uganda
-  if (digits.startsWith('255')) return 'TZ'; // Tanzania
-  if (digits.startsWith('257')) return 'BI'; // Burundi
-
-  // Other African codes
-  if (digits.startsWith('234')) return 'NG'; // Nigeria
-  if (digits.startsWith('233')) return 'GH'; // Ghana
-  if (digits.startsWith('27')) return 'ZA'; // South Africa
-  if (digits.startsWith('20')) return 'EG'; // Egypt
-
-  // Common international codes
-  if (digits.startsWith('1')) return 'US'; // US/Canada
-  if (digits.startsWith('44')) return 'GB'; // UK
-  if (digits.startsWith('33')) return 'FR'; // France
-  if (digits.startsWith('49')) return 'DE'; // Germany
-  if (digits.startsWith('86')) return 'CN'; // China
-  if (digits.startsWith('91')) return 'IN'; // India
-
-  // Default to Rwanda
-  return 'RW';
+  return countryFromPhone(phoneNumber) ?? 'RW';
 }
 
 /**
@@ -91,10 +94,10 @@ export function getRegionDefaults(
     return mapCountryToRegion(chefSavedCountry);
   }
 
-  // Priority 2: Extract from phone number dial code
-  const countryFromPhone = extractCountryFromPhone(phoneNumber);
-  if (countryFromPhone !== 'RW' || !deviceCountry) {
-    return mapCountryToRegion(countryFromPhone);
+  // Priority 2: the phone number's dial code (a +250 number is Rwanda whatever the device says)
+  const fromPhone = countryFromPhone(phoneNumber);
+  if (fromPhone) {
+    return mapCountryToRegion(fromPhone);
   }
 
   // Priority 3: Device region
