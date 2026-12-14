@@ -6,7 +6,16 @@
  * to today's stock; it works offline (queued) and can be undone for 5 seconds.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import type { TextInput as TextInputType } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -39,7 +48,12 @@ import {
   type IssueReason,
   type ReceiveLine,
 } from '@/domain/rules/receive';
-import { queueReceipt, syncAfterUndoWindow, undoReceipt, UNDO_SECONDS } from '@/features/receiving/receive-queue';
+import {
+  queueReceipt,
+  syncAfterUndoWindow,
+  undoReceipt,
+  UNDO_SECONDS,
+} from '@/features/receiving/receive-queue';
 import { useDayFlagsStore } from '@/features/home/day-flags';
 import { useSyncStatus } from '@/hooks/useSyncStatus';
 
@@ -77,8 +91,10 @@ export default function ReceiveScreen() {
   const [warnOpen, setWarnOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [undo, setUndo] = useState<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const refs = useRef<Record<string, TextInput | null>>({});
+  const [undo, setUndo] = useState<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(
+    null,
+  );
+  const refs = useRef<Record<string, TextInputType | null>>({});
   const arrivedAt = useMemo(() => formatTime(new Date()), []);
 
   // Pre-fill from the Food Bundles order (yesterday's requisition); received starts EMPTY.
@@ -113,14 +129,23 @@ export default function ReceiveScreen() {
       prev.map((l) =>
         l.orderLineId !== id || parseReceived(l.received) === null
           ? l
-          : { ...l, quality: l.quality === 'issue' ? 'good' : 'issue', reasons: l.quality === 'issue' ? [] : l.reasons },
+          : {
+              ...l,
+              quality: l.quality === 'issue' ? 'good' : 'issue',
+              reasons: l.quality === 'issue' ? [] : l.reasons,
+            },
       ),
     );
   const toggleReason = (id: string, reason: IssueReason) =>
     setLines((prev) =>
       prev.map((l) =>
         l.orderLineId === id
-          ? { ...l, reasons: l.reasons.includes(reason) ? l.reasons.filter((r) => r !== reason) : [...l.reasons, reason] }
+          ? {
+              ...l,
+              reasons: l.reasons.includes(reason)
+                ? l.reasons.filter((r) => r !== reason)
+                : [...l.reasons, reason],
+            }
           : l,
       ),
     );
@@ -136,7 +161,8 @@ export default function ReceiveScreen() {
   const addElsewhere = async (draft: DraftLine) => {
     setError(null);
     try {
-      const ingredientId = draft.ingredientId ?? (await ensureIngredient(kitchenId, draft, ingredients.data ?? []));
+      const ingredientId =
+        draft.ingredientId ?? (await ensureIngredient(kitchenId, draft, ingredients.data ?? []));
       setElsewhere((prev) => [...prev, { draft: { ...draft, ingredientId }, received: '' }]);
     } catch {
       setError(t('receive.addElsewhereError'));
@@ -154,17 +180,23 @@ export default function ReceiveScreen() {
         due?.id ?? null,
         receivingPayload(lines),
         elsewhere
-          .map((e) => ({ ingredientId: e.draft.ingredientId ?? '', quantity: parseReceived(e.received) ?? 0 }))
+          .map((e) => ({
+            ingredientId: e.draft.ingredientId ?? '',
+            quantity: parseReceived(e.received) ?? 0,
+          }))
           .filter((e) => e.ingredientId && e.quantity > 0),
       );
       void refreshQueue();
       if (due) void setFlags(kitchen.id, today, { deliveryReceived: true });
       const timer = syncAfterUndoWindow(kitchen.id);
       setUndo({ ids, timer });
-      setTimeout(() => {
-        void qc.invalidateQueries({ queryKey: ['orders'] });
-        void qc.invalidateQueries({ queryKey: ['inventory'] });
-      }, (UNDO_SECONDS + 2) * 1000);
+      setTimeout(
+        () => {
+          void qc.invalidateQueries({ queryKey: ['orders'] });
+          void qc.invalidateQueries({ queryKey: ['inventory'] });
+        },
+        (UNDO_SECONDS + 2) * 1000,
+      );
     } catch {
       setError(t('receive.confirmError'));
     } finally {
@@ -190,15 +222,29 @@ export default function ReceiveScreen() {
   const nothingToReceive = !due && elsewhere.length === 0;
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { backgroundColor: tk.surface }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: tk.surfaceRaised, borderBottomColor: tk.border }]}>
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: tk.surface }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top + spacing.sm,
+            backgroundColor: tk.surfaceRaised,
+            borderBottomColor: tk.border,
+          },
+        ]}
+      >
         <View style={styles.flex}>
           <Text style={[styles.title, { color: tk.text }]} accessibilityRole="header">
             {t('receive.title')}
           </Text>
           <Text style={[styles.sub, { color: tk.textMuted }]} numberOfLines={1}>
             {due
-              ? [t('receive.supplierFb'), due.external_order_id, arrivedAt].filter(Boolean).join(' · ')
+              ? [t('receive.supplierFb'), due.external_order_id, arrivedAt]
+                  .filter(Boolean)
+                  .join(' · ')
               : t('receive.noDeliverySub')}
           </Text>
         </View>
@@ -206,46 +252,79 @@ export default function ReceiveScreen() {
           onPress={() => void takePhoto(setDeliveryPhoto)}
           accessibilityRole="button"
           accessibilityLabel={deliveryPhoto ? t('receive.photoTaken') : t('receive.photoDelivery')}
-          style={({ pressed }) => [styles.camera, { backgroundColor: tk.primaryTint }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.camera,
+            { backgroundColor: tk.primaryTint },
+            pressed && styles.pressed,
+          ]}
         >
-          {deliveryPhoto ? <Check size={22} color={tk.onPrimaryTint} /> : <Camera size={22} color={tk.onPrimaryTint} />}
+          {deliveryPhoto ? (
+            <Check size={22} color={tk.onPrimaryTint} />
+          ) : (
+            <Camera size={22} color={tk.onPrimaryTint} />
+          )}
         </AppPressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {due ? (
-          <View style={[styles.helper, { backgroundColor: tk.primaryTint, borderColor: tk.border }]}>
-            <Text style={[styles.helperText, { color: tk.onPrimaryTint }]}>{t('receive.helper')}</Text>
+          <View
+            style={[styles.helper, { backgroundColor: tk.primaryTint, borderColor: tk.border }]}
+          >
+            <Text style={[styles.helperText, { color: tk.onPrimaryTint }]}>
+              {t('receive.helper')}
+            </Text>
           </View>
         ) : null}
 
         {nothingToReceive ? (
-          <EmptyState title={t('receive.noDeliveryTitle')} description={t('receive.noDeliveryBody')} />
+          <EmptyState
+            title={t('receive.noDeliveryTitle')}
+            description={t('receive.noDeliveryBody')}
+          />
         ) : null}
 
         {due ? (
           <>
             <View style={styles.sectionRow}>
-              <Text style={[styles.section, { color: tk.textMuted }]}>{t('receive.itemsHeader')}</Text>
+              <Text style={[styles.section, { color: tk.textMuted }]}>
+                {t('receive.itemsHeader')}
+              </Text>
               <View style={[styles.pill, { backgroundColor: tk.primaryTint }]}>
                 <Text style={[styles.pillText, { color: tk.onPrimaryTint }]}>
                   {t('receive.checked', { checked: counter.checked, total: counter.total })}
                 </Text>
               </View>
             </View>
-            <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
+            <View
+              style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
+            >
               {lines.map((line, i) => {
                 const ol = nameOf(line.orderLineId);
                 const unit = ol?.unit ?? '';
                 const weighed = parseReceived(line.received) !== null;
                 const next = nextKey(line.orderLineId);
                 return (
-                  <View key={line.orderLineId} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tk.border }]}>
+                  <View
+                    key={line.orderLineId}
+                    style={[
+                      styles.row,
+                      i > 0 && {
+                        borderTopWidth: StyleSheet.hairlineWidth,
+                        borderTopColor: tk.border,
+                      },
+                    ]}
+                  >
                     <View style={styles.rowMain}>
                       <View style={styles.flex}>
-                        <Text style={[styles.itemName, { color: tk.text }]}>{ol?.product_name ?? '—'}</Text>
+                        <Text style={[styles.itemName, { color: tk.text }]}>
+                          {ol?.product_name ?? '—'}
+                        </Text>
                         <Text style={[styles.sub, { color: tk.textMuted }]}>
-                          {t('receive.ordered', { qty: formatQuantity(line.ordered, i18n.language), unit })}
+                          {t('receive.ordered', {
+                            qty: formatQuantity(line.ordered, i18n.language),
+                            unit,
+                          })}
                         </Text>
                       </View>
                       <TextInput
@@ -259,10 +338,17 @@ export default function ReceiveScreen() {
                         placeholderTextColor={tk.placeholder}
                         returnKeyType={next ? 'next' : 'done'}
                         onSubmitEditing={() => (next ? refs.current[next]?.focus() : undefined)}
-                        accessibilityLabel={t('receive.receivedLabel', { name: ol?.product_name ?? '', unit })}
+                        accessibilityLabel={t('receive.receivedLabel', {
+                          name: ol?.product_name ?? '',
+                          unit,
+                        })}
                         style={[
                           styles.qty,
-                          { color: tk.text, backgroundColor: tk.surfaceRaised, borderColor: line.quality === 'issue' ? tk.warning : tk.border },
+                          {
+                            color: tk.text,
+                            backgroundColor: tk.surfaceRaised,
+                            borderColor: line.quality === 'issue' ? tk.warning : tk.border,
+                          },
                         ]}
                       />
                       <Text style={[styles.unit, { color: tk.textMuted }]}>{unit}</Text>
@@ -280,17 +366,34 @@ export default function ReceiveScreen() {
                         style={[
                           styles.tag,
                           !weighed
-                            ? { borderColor: tk.border, borderWidth: 1.5, backgroundColor: tk.surfaceRaised }
-                            : { backgroundColor: line.quality === 'issue' ? tk.warningTint : tk.primaryTint },
+                            ? {
+                                borderColor: tk.border,
+                                borderWidth: 1.5,
+                                backgroundColor: tk.surfaceRaised,
+                              }
+                            : {
+                                backgroundColor:
+                                  line.quality === 'issue' ? tk.warningTint : tk.primaryTint,
+                              },
                         ]}
                       >
                         <Text
                           style={[
                             styles.tagText,
-                            { color: !weighed ? tk.text : line.quality === 'issue' ? tk.warningText : tk.onPrimaryTint },
+                            {
+                              color: !weighed
+                                ? tk.text
+                                : line.quality === 'issue'
+                                  ? tk.warningText
+                                  : tk.onPrimaryTint,
+                            },
                           ]}
                         >
-                          {!weighed ? t('receive.check') : line.quality === 'issue' ? t('receive.issue') : t('receive.good')}
+                          {!weighed
+                            ? t('receive.check')
+                            : line.quality === 'issue'
+                              ? t('receive.issue')
+                              : t('receive.good')}
                         </Text>
                       </AppPressable>
                     </View>
@@ -305,20 +408,39 @@ export default function ReceiveScreen() {
                               accessibilityRole="checkbox"
                               accessibilityState={{ checked: on }}
                               accessibilityLabel={t(`receive.reasons.${r}`)}
-                              style={[styles.chip, on ? { backgroundColor: tk.primary, borderColor: tk.primary } : { borderColor: tk.border }]}
+                              style={[
+                                styles.chip,
+                                on
+                                  ? { backgroundColor: tk.primary, borderColor: tk.primary }
+                                  : { borderColor: tk.border },
+                              ]}
                             >
-                              <Text style={[styles.chipText, { color: on ? tk.onPrimary : tk.text }]}>{t(`receive.reasons.${r}`)}</Text>
+                              <Text
+                                style={[styles.chipText, { color: on ? tk.onPrimary : tk.text }]}
+                              >
+                                {t(`receive.reasons.${r}`)}
+                              </Text>
                             </AppPressable>
                           );
                         })}
                         <AppPressable
-                          onPress={() => void takePhoto((uri) => setLinePhotos((p) => ({ ...p, [line.orderLineId]: uri })))}
+                          onPress={() =>
+                            void takePhoto((uri) =>
+                              setLinePhotos((p) => ({ ...p, [line.orderLineId]: uri })),
+                            )
+                          }
                           accessibilityRole="button"
-                          accessibilityLabel={linePhotos[line.orderLineId] ? t('receive.photoTaken') : t('receive.addPhoto')}
+                          accessibilityLabel={
+                            linePhotos[line.orderLineId]
+                              ? t('receive.photoTaken')
+                              : t('receive.addPhoto')
+                          }
                           style={[styles.chip, { borderColor: tk.border }]}
                         >
                           <Text style={[styles.chipText, { color: tk.link }]}>
-                            {linePhotos[line.orderLineId] ? `✓ ${t('receive.photo')}` : `+ ${t('receive.photo')}`}
+                            {linePhotos[line.orderLineId]
+                              ? `✓ ${t('receive.photo')}`
+                              : `+ ${t('receive.photo')}`}
                           </Text>
                         </AppPressable>
                       </View>
@@ -331,17 +453,34 @@ export default function ReceiveScreen() {
         ) : null}
 
         {elsewhere.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
-            <Text style={[styles.section, styles.cardSection, { color: tk.textMuted }]}>{t('receive.elsewhereHeader')}</Text>
+          <View
+            style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
+          >
+            <Text style={[styles.section, styles.cardSection, { color: tk.textMuted }]}>
+              {t('receive.elsewhereHeader')}
+            </Text>
             {elsewhere.map((e) => {
               const next = nextKey(e.draft.key);
               return (
-                <View key={e.draft.key} style={[styles.rowMain, styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tk.border }]}>
+                <View
+                  key={e.draft.key}
+                  style={[
+                    styles.rowMain,
+                    styles.row,
+                    { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tk.border },
+                  ]}
+                >
                   <View style={styles.flex}>
                     <Text style={[styles.itemName, { color: tk.text }]}>{e.draft.name}</Text>
                     <Text style={[styles.sub, { color: tk.textMuted }]}>
                       {e.draft.pricePerUnit !== null && e.draft.priceCurrency
-                        ? formatPerUnit(e.draft.pricePerUnit, e.draft.priceCurrency, currency, e.draft.unit, i18n.language)
+                        ? formatPerUnit(
+                            e.draft.pricePerUnit,
+                            e.draft.priceCurrency,
+                            currency,
+                            e.draft.unit,
+                            i18n.language,
+                          )
                         : t('dish.noPrice')}
                     </Text>
                   </View>
@@ -351,19 +490,33 @@ export default function ReceiveScreen() {
                     }}
                     value={e.received}
                     onChangeText={(v) =>
-                      setElsewhere((prev) => prev.map((x) => (x.draft.key === e.draft.key ? { ...x, received: v.replace(/[^0-9.,]/g, '') } : x)))
+                      setElsewhere((prev) =>
+                        prev.map((x) =>
+                          x.draft.key === e.draft.key
+                            ? { ...x, received: v.replace(/[^0-9.,]/g, '') }
+                            : x,
+                        ),
+                      )
                     }
                     keyboardType="decimal-pad"
                     placeholder="—"
                     placeholderTextColor={tk.placeholder}
                     returnKeyType={next ? 'next' : 'done'}
                     onSubmitEditing={() => (next ? refs.current[next]?.focus() : undefined)}
-                    accessibilityLabel={t('receive.receivedLabel', { name: e.draft.name, unit: e.draft.unit })}
-                    style={[styles.qty, { color: tk.text, backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
+                    accessibilityLabel={t('receive.receivedLabel', {
+                      name: e.draft.name,
+                      unit: e.draft.unit,
+                    })}
+                    style={[
+                      styles.qty,
+                      { color: tk.text, backgroundColor: tk.surfaceRaised, borderColor: tk.border },
+                    ]}
                   />
                   <Text style={[styles.unit, { color: tk.textMuted }]}>{e.draft.unit}</Text>
                   <AppPressable
-                    onPress={() => setElsewhere((prev) => prev.filter((x) => x.draft.key !== e.draft.key))}
+                    onPress={() =>
+                      setElsewhere((prev) => prev.filter((x) => x.draft.key !== e.draft.key))
+                    }
                     accessibilityRole="button"
                     accessibilityLabel={t('dish.removeNamed', { name: e.draft.name })}
                     style={styles.remove}
@@ -380,7 +533,11 @@ export default function ReceiveScreen() {
           onPress={() => setSheetOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('receive.addElsewhere')}
-          style={({ pressed }) => [styles.addBtn, { borderColor: tk.border }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.addBtn,
+            { borderColor: tk.border },
+            pressed && styles.pressed,
+          ]}
         >
           <Plus size={20} color={tk.link} />
           <Text style={[styles.addText, { color: tk.link }]}>{t('receive.addElsewhere')}</Text>
@@ -394,7 +551,9 @@ export default function ReceiveScreen() {
       </ScrollView>
 
       {!nothingToReceive ? (
-        <View style={[styles.footer, { backgroundColor: tk.surfaceRaised, borderTopColor: tk.border }]}>
+        <View
+          style={[styles.footer, { backgroundColor: tk.surfaceRaised, borderTopColor: tk.border }]}
+        >
           <AppButton
             label={t('receive.confirm')}
             onPress={onConfirmPress}
@@ -411,11 +570,20 @@ export default function ReceiveScreen() {
         title={t('receive.addElsewhere')}
         catalog={catalog.data ?? []}
         ingredients={ingredients.data ?? []}
-        takenIngredientIds={elsewhere.map((e) => e.draft.ingredientId).filter((v): v is string => Boolean(v))}
-        takenCatalogIds={elsewhere.map((e) => e.draft.catalogProductId).filter((v): v is string => Boolean(v))}
+        takenIngredientIds={elsewhere
+          .map((e) => e.draft.ingredientId)
+          .filter((v): v is string => Boolean(v))}
+        takenCatalogIds={elsewhere
+          .map((e) => e.draft.catalogProductId)
+          .filter((v): v is string => Boolean(v))}
         currency={currency}
         secondaryAction={
-          features.document_scan ? { label: t('receive.scanReceipt'), onPress: () => router.push('/(app)/receiving/quick') } : undefined
+          features.document_scan
+            ? {
+                label: t('receive.scanReceipt'),
+                onPress: () => router.push('/(app)/receiving/quick'),
+              }
+            : undefined
         }
         onAdd={(d) => void addElsewhere(d)}
         onClose={() => setSheetOpen(false)}
@@ -460,16 +628,31 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: fontSize['2xl'], fontWeight: fontWeight.bold },
   sub: { fontSize: fontSize.sm },
-  camera: { width: 52, height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  camera: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing['2xl'] },
   helper: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md },
   helperText: { fontSize: fontSize.base },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
+  section: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   cardSection: { paddingVertical: spacing.sm },
   pill: { paddingHorizontal: spacing.sm + 4, paddingVertical: 6, borderRadius: radius.full },
   pillText: { fontSize: fontSize.sm, fontWeight: fontWeight.bold },
-  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md },
+  card: {
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.md,
+  },
   row: { paddingVertical: spacing.sm + 4, gap: spacing.sm },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   itemName: { fontSize: fontSize.lg, fontWeight: fontWeight.semibold },
@@ -484,10 +667,23 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
   unit: { width: 28, fontSize: fontSize.base },
-  tag: { minWidth: 70, minHeight: MIN_TOUCH_SIZE, paddingHorizontal: spacing.sm, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  tag: {
+    minWidth: 70,
+    minHeight: MIN_TOUCH_SIZE,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tagText: { fontSize: fontSize.sm, fontWeight: fontWeight.bold },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: MIN_TOUCH_SIZE, paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, justifyContent: 'center' },
+  chip: {
+    minHeight: MIN_TOUCH_SIZE,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+  },
   chipText: { fontSize: fontSize.base, fontWeight: fontWeight.semibold },
   remove: { width: 32, height: MIN_TOUCH_SIZE, alignItems: 'center', justifyContent: 'center' },
   addBtn: {
