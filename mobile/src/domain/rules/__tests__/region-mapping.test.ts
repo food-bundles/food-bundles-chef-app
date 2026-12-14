@@ -1,8 +1,4 @@
-import {
-  mapCountryToRegion,
-  extractCountryFromPhone,
-  getRegionDefaults,
-} from '../region-mapping';
+import { mapCountryToRegion, extractCountryFromPhone, getRegionDefaults } from '../region-mapping';
 
 describe('mapCountryToRegion', () => {
   it('maps Rwanda correctly', () => {
@@ -147,8 +143,8 @@ describe('extractCountryFromPhone', () => {
 });
 
 describe('getRegionDefaults', () => {
-  it('prioritizes device country over phone number', () => {
-    const result = getRegionDefaults('KE', '+250788123456');
+  it('prioritizes chef saved country over all', () => {
+    const result = getRegionDefaults('KE', '+250788123456', 'UG');
     expect(result).toEqual({
       country: 'KE',
       currency: 'KES',
@@ -156,8 +152,8 @@ describe('getRegionDefaults', () => {
     });
   });
 
-  it('uses phone number when device country is null', () => {
-    const result = getRegionDefaults(null, '+254712345678');
+  it('uses phone number when chef country is null', () => {
+    const result = getRegionDefaults(null, '+254712345678', 'UG');
     expect(result).toEqual({
       country: 'KE',
       currency: 'KES',
@@ -165,8 +161,8 @@ describe('getRegionDefaults', () => {
     });
   });
 
-  it('uses phone number when device country is undefined', () => {
-    const result = getRegionDefaults(undefined, '+256771234567');
+  it('uses device country when chef and phone are unavailable', () => {
+    const result = getRegionDefaults(null, null, 'UG');
     expect(result).toEqual({
       country: 'UG',
       currency: 'UGX',
@@ -174,8 +170,8 @@ describe('getRegionDefaults', () => {
     });
   });
 
-  it('falls back to Rwanda when both are unavailable', () => {
-    const result = getRegionDefaults(null, null);
+  it('falls back to Rwanda when all are unavailable', () => {
+    const result = getRegionDefaults(null, null, null);
     expect(result).toEqual({
       country: 'RW',
       currency: 'RWF',

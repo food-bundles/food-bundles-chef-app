@@ -41,23 +41,33 @@ describe('command-reports', () => {
 
     it('calculates revenue for single command', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
       ];
       expect(calculateRevenue(commands)).toEqual([{ amount: 10000, currency: 'RWF' }]);
     });
 
     it('calculates revenue for multiple commands', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' },
+        ]),
       ];
       expect(calculateRevenue(commands)).toEqual([{ amount: 13000, currency: 'RWF' }]);
     });
 
     it('groups revenue by currency', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Steak', qty: 1, unit_price: '15', unit_price_currency: 'USD' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Steak', qty: 1, unit_price: '15', unit_price_currency: 'USD' },
+        ]),
       ];
       const revenue = calculateRevenue(commands);
       expect(revenue).toHaveLength(2);
@@ -83,7 +93,9 @@ describe('command-reports', () => {
 
     it('calculates top dish for single command', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
       ];
       expect(calculateTopDishes(commands)).toEqual([
         { dishName: 'Chips', portionsOrdered: 2, revenue: 10000, currency: 'RWF' },
@@ -92,22 +104,32 @@ describe('command-reports', () => {
 
     it('sorts dishes by portions descending', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Omelette', qty: 5, unit_price: '3000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-3', 'served', [{ dish_name: 'Steak', qty: 1, unit_price: '10000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Omelette', qty: 5, unit_price: '3000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-3', 'served', [
+          { dish_name: 'Steak', qty: 1, unit_price: '10000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const top = calculateTopDishes(commands, 3);
       expect(top).toHaveLength(3);
-      expect(top[0].dishName).toBe('Omelette');
-      expect(top[0].portionsOrdered).toBe(5);
-      expect(top[1].dishName).toBe('Chips');
-      expect(top[2].dishName).toBe('Steak');
+      expect(top[0]?.dishName).toBe('Omelette');
+      expect(top[0]?.portionsOrdered).toBe(5);
+      expect(top[1]?.dishName).toBe('Chips');
+      expect(top[2]?.dishName).toBe('Steak');
     });
 
     it('aggregates same dish across commands', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Chips', qty: 3, unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Chips', qty: 3, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const top = calculateTopDishes(commands);
       expect(top).toEqual([
@@ -117,23 +139,37 @@ describe('command-reports', () => {
 
     it('respects limit parameter', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Dish1', qty: 10, unit_price: '1000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Dish2', qty: 9, unit_price: '1000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-3', 'served', [{ dish_name: 'Dish3', qty: 8, unit_price: '1000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-4', 'served', [{ dish_name: 'Dish4', qty: 7, unit_price: '1000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Dish1', qty: 10, unit_price: '1000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Dish2', qty: 9, unit_price: '1000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-3', 'served', [
+          { dish_name: 'Dish3', qty: 8, unit_price: '1000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-4', 'served', [
+          { dish_name: 'Dish4', qty: 7, unit_price: '1000', unit_price_currency: 'RWF' },
+        ]),
       ];
       expect(calculateTopDishes(commands, 2)).toHaveLength(2);
-      expect(calculateTopDishes(commands, 2)[0].dishName).toBe('Dish1');
-      expect(calculateTopDishes(commands, 2)[1].dishName).toBe('Dish2');
+      expect(calculateTopDishes(commands, 2)[0]?.dishName).toBe('Dish1');
+      expect(calculateTopDishes(commands, 2)[1]?.dishName).toBe('Dish2');
     });
   });
 
   describe('generateStatusReport', () => {
     it('filters commands by status', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'cooking', [{ dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-3', 'served', [{ dish_name: 'Steak', qty: 1, unit_price: '10000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'cooking', [
+          { dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-3', 'served', [
+          { dish_name: 'Steak', qty: 1, unit_price: '10000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const report = generateStatusReport(commands, 'served');
       expect(report.count).toBe(2);
@@ -143,8 +179,12 @@ describe('command-reports', () => {
 
     it('calculates revenue for filtered commands', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'cooking', [{ dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'cooking', [
+          { dish_name: 'Omelette', qty: 1, unit_price: '3000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const report = generateStatusReport(commands, 'served');
       expect(report.revenue).toEqual([{ amount: 10000, currency: 'RWF' }]);
@@ -152,9 +192,15 @@ describe('command-reports', () => {
 
     it('calculates top dishes for filtered commands', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-2', 'served', [{ dish_name: 'Chips', qty: 3, unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand('cmd-3', 'cooking', [{ dish_name: 'Omelette', qty: 10, unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-2', 'served', [
+          { dish_name: 'Chips', qty: 3, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
+        mockCommand('cmd-3', 'cooking', [
+          { dish_name: 'Omelette', qty: 10, unit_price: '3000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const report = generateStatusReport(commands, 'served');
       expect(report.topDishes).toHaveLength(1);
@@ -164,7 +210,9 @@ describe('command-reports', () => {
 
     it('returns empty report for status with no commands', () => {
       const commands = [
-        mockCommand('cmd-1', 'served', [{ dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand('cmd-1', 'served', [
+          { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        ]),
       ];
       const report = generateStatusReport(commands, 'cancelled');
       expect(report.count).toBe(0);
