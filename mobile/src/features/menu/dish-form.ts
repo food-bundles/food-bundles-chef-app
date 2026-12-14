@@ -48,6 +48,18 @@ export function parseQty(text: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/**
+ * The selling price as typed. Prices are optional (feedback round 2): empty → null (no price),
+ * "1500" or "2,5" → the number, anything else → 'invalid'.
+ */
+export function parsePriceInput(text: string): number | null | 'invalid' {
+  const normal = text.trim().replace(',', '.');
+  if (!normal) return null;
+  if (!/^\d+(\.\d+)?$/.test(normal)) return 'invalid';
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : 'invalid';
+}
+
 let keySeq = 0;
 /** A new unique list key. */
 export function newLineKey(): string {
@@ -182,8 +194,11 @@ export interface DishInput {
   itemId?: string;
   menuId?: string;
   name: string;
-  /** Decimal string in the kitchen's currency (optional when selling_prices feature is OFF). */
-  price: string;
+  /**
+   * Decimal string in the kitchen's currency to set, null to clear the price, or undefined to
+   * leave the stored price as it is (the price field is hidden when Selling prices is off).
+   */
+  price?: string | null;
   currency: string;
   category: MenuItemCategory | null;
   isActive: boolean;
@@ -199,12 +214,17 @@ export async function saveDish(
   defaultMenuName: string,
 ): Promise<string> {
   let itemId = dish.itemId;
-  const priceValue = dish.price.trim() ? dish.price : undefined;
+  const priceValue =
+    dish.price === undefined
+      ? undefined
+      : dish.price === null || !dish.price.trim()
+        ? null
+        : dish.price;
 
   if (itemId && dish.menuId) {
     await updateMenuItem(kitchenId, dish.menuId, itemId, {
       name: dish.name.trim(),
-      selling_price: priceValue,
+      ...(priceValue === undefined ? {} : { selling_price: priceValue }),
       selling_price_currency: priceValue ? dish.currency : undefined,
       category: dish.category,
       is_active: dish.isActive,
@@ -216,7 +236,7 @@ export async function saveDish(
       (await createMenu(kitchenId, { name: defaultMenuName })).id;
     const created = await createMenuItem(kitchenId, menuId, {
       name: dish.name.trim(),
-      selling_price: priceValue,
+      selling_price: priceValue ?? undefined,
       selling_price_currency: priceValue ? dish.currency : undefined,
       category: dish.category,
     });

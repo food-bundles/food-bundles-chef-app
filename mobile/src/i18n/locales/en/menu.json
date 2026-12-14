@@ -89,7 +89,8 @@
         "priceHigh": "Much higher than your other prices — is it right?",
         "priceLow": "Much lower than your other prices — is it right?",
         "duplicateNewPrice": "Already on the menu at {{price}} — select it to update the price.",
-        "duplicateSamePrice": "Already on the menu at the same price."
+        "duplicateSamePrice": "Already on the menu at the same price.",
+        "duplicate": "Already on the menu — it will be skipped."
       },
       "route": {
         "dishTitle": "This looks like a single dish, not a menu.",
@@ -182,7 +183,7 @@
     "itemNameLabel": "Item Name",
     "itemNamePlaceholder": "e.g. Brochettes, Ugali, Orange Juice",
     "categoryLabel": "Category",
-    "priceLabel": "Selling price ({{currency}})",
+    "priceLabel": "Selling price (optional, {{currency}})",
     "pricePlaceholder": "e.g. 3500",
     "descriptionLabel": "Description (optional)",
     "descriptionPlaceholder": "e.g. Grilled beef skewers with peppers",
@@ -267,6 +268,8 @@
     "addCustom": "Add a custom ingredient",
     "addCustomNamed": "Add \"{{name}}\" as a custom ingredient",
     "searchCatalog": "Search the Food Bundles catalogue",
-    "noResults": "Nothing found."
+    "noResults": "Nothing found.",
+    "sellingPriceOptional": "Selling price (optional, {{currency}})",
+    "priceInvalid": "Enter a number, or leave it empty."
   }
 }

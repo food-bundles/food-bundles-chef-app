@@ -89,7 +89,8 @@
         "priceHigh": "Kiri hejuru cyane y'ibindi biciro byawe — ni cyo koko?",
         "priceLow": "Kiri hasi cyane y'ibindi biciro byawe — ni cyo koko?",
         "duplicateNewPrice": "Risanzwe kuri menu ku giciro cya {{price}} — rihitemo kugira ngo uhindure igiciro.",
-        "duplicateSamePrice": "Risanzwe kuri menu ku giciro kimwe."
+        "duplicateSamePrice": "Risanzwe kuri menu ku giciro kimwe.",
+        "duplicate": "Risanzwe kuri menu — ntirizongerwaho."
       },
       "route": {
         "dishTitle": "Iyi isa n'ifunguro rimwe, si menu.",
@@ -160,7 +161,9 @@
     "lineConverted": "{{original}} ku gipimo {{rate}} ({{date}})",
     "lineRateUnavailable": "Ikiguzi muri {{currency}}: nta gipimo gihari",
     "costIncomplete": "Ikiguzi cy'ibiryo ntikizuye: hari ibiguzi biri mu yandi mafaranga bidafite igipimo cy'ivunjisha cya vuba.",
-    "lineConversionOff": "Igiciro mu {{currency}}: guhindura amafaranga ntibirashoboka kuri iki gikoni."
+    "lineConversionOff": "Igiciro mu {{currency}}: guhindura amafaranga ntibirashoboka kuri iki gikoni.",
+    "qtyHighWarning": "Ibi bisa n'ibyinshi cyane ku isahani 1. Ongera urebe ingano.",
+    "qtyLowWarning": "Ibi bisa n'ibike cyane. Tekereza gukoresha indi ngero (urugero: g aho kuba kg)."
   },
   "createItem": {
     "title": "Ikiribwa gishya cya menu",
@@ -178,7 +181,7 @@
     "itemNameLabel": "Izina ry'ikiribwa",
     "itemNamePlaceholder": "urugero. Brochettes, Ugali, Umutobe w'indimu",
     "categoryLabel": "Icyiciro",
-    "priceLabel": "Igiciro cy'ubuguzi ({{currency}})",
+    "priceLabel": "Igiciro cyo kugurisha (si ngombwa, {{currency}})",
     "pricePlaceholder": "urugero. 3500",
     "descriptionLabel": "Ibisobanuro (ntibisabwa)",
     "descriptionPlaceholder": "urugero. Inyama z'inka zitondetse hamwe n'urusenda",
@@ -265,6 +268,8 @@
     "addCustom": "Ongeraho igikoresho cyawe",
     "addCustomNamed": "Ongeraho \"{{name}}\" nk'igikoresho cyawe",
     "searchCatalog": "Shakisha muri kataloge ya Food Bundles",
-    "noResults": "Nta cyabonetse."
+    "noResults": "Nta cyabonetse.",
+    "sellingPriceOptional": "Igiciro cyo kugurisha (si ngombwa, {{currency}})",
+    "priceInvalid": "Andika umubare, cyangwa usige ubusa."
   }
 }

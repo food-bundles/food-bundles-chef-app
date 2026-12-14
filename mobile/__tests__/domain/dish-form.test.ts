@@ -1,4 +1,11 @@
-import { draftCustom, draftFromCatalog, parseQty, planRecipeSave, type DraftLine } from '@/features/menu/dish-form';
+import {
+  draftCustom,
+  draftFromCatalog,
+  parsePriceInput,
+  parseQty,
+  planRecipeSave,
+  type DraftLine,
+} from '@/features/menu/dish-form';
 import type { RecipeLineDto } from '@/api/menus-api';
 import type { CatalogProductDto } from '@/api/catalog-api';
 import type { IngredientDto } from '@/api/ingredients-api';
@@ -89,7 +96,13 @@ describe('catalogue picks use the Food Bundles price', () => {
 
   it('a new catalogue product carries its FB price', () => {
     const d = draftFromCatalog(product, []);
-    expect(d).toMatchObject({ ingredientId: null, catalogProductId: 'fb-chicken', pricePerUnit: 4500, fbPrice: true, unit: 'kg' });
+    expect(d).toMatchObject({
+      ingredientId: null,
+      catalogProductId: 'fb-chicken',
+      pricePerUnit: 4500,
+      fbPrice: true,
+      unit: 'kg',
+    });
   });
 
   it('reuses the kitchen ingredient already linked to the product', () => {
@@ -105,6 +118,26 @@ describe('catalogue picks use the Food Bundles price', () => {
   });
 
   it('a custom ingredient keeps the chef’s own price', () => {
-    expect(draftCustom(' Mama spice ', 'kg', 2000, 'RWF')).toMatchObject({ name: 'Mama spice', fbPrice: false, pricePerUnit: 2000 });
+    expect(draftCustom(' Mama spice ', 'kg', 2000, 'RWF')).toMatchObject({
+      name: 'Mama spice',
+      fbPrice: false,
+      pricePerUnit: 2000,
+    });
+  });
+});
+
+describe('parsePriceInput (prices are optional)', () => {
+  it.each([
+    ['', null],
+    ['   ', null],
+    ['1500', 1500],
+    ['2,5', 2.5],
+    ['7000.50', 7000.5],
+  ])('%p → %p', (text, value) => {
+    expect(parsePriceInput(text)).toBe(value);
+  });
+
+  it.each(['abc', '-5', '1.2.3', '1 500'])('%p is invalid', (text) => {
+    expect(parsePriceInput(text)).toBe('invalid');
   });
 });

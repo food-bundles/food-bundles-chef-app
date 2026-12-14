@@ -3,7 +3,7 @@
  * price, category, on/off for today's menu, the ingredients for 1 portion with their Food
  * Bundles price and line cost, and the cost card. Save is in the header.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import {
   Alert,
@@ -42,6 +42,7 @@ import {
   draftFromCatalog,
   draftFromIngredient,
   draftsFromRecipe,
+  parsePriceInput,
   parseQty,
   saveDish,
   type DraftLine,
@@ -49,6 +50,8 @@ import {
 import { costPerPortion, dishMargin, lineCost } from '@/domain/calculations/recipe-cost';
 import { MENU_ITEM_CATEGORIES, type MenuItemCategory } from '@/api/menus-api';
 import { queryKeys } from '@/api/query-keys';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
 
 export default function DishRecipeScreen() {
   const { t, i18n } = useTranslation();
@@ -70,6 +73,9 @@ export default function DishRecipeScreen() {
   const ingredients = useIngredients();
   const catalog = useCatalog();
   const { features } = useAiFeatures();
+  // Selling prices are optional and hidden unless switched on in Settings > Features.
+  const flags = useFeatureFlags(kitchen?.id).data ?? DEFAULT_KITCHEN_FEATURES;
+  const showPrices = shouldShowPrices(flags);
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -83,25 +89,27 @@ export default function DishRecipeScreen() {
   const [error, setError] = useState<string | null>(null);
   const qtyRefs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
 
-  useEffect(() => {
-    if (loaded || !id || !item || !recipe.data || !ingredients.data) return;
+  // Fill the form once, as soon as the dish, its recipe and the ingredients are loaded
+  // (state adjusted during render, so there is no extra effect pass).
+  if (!loaded && id && item && recipe.data && ingredients.data) {
+    setLoaded(true);
     setName(item.name);
     setPrice(item.selling_price_money?.amount ?? item.selling_price ?? '');
     setCategory(item.category ?? null);
     setActive(item.is_active);
     setLines(draftsFromRecipe(recipe.data, ingredients.data));
-    setLoaded(true);
-  }, [loaded, id, item, recipe.data, ingredients.data]);
+  }
 
-  const sellingPrice = Number(price.replace(',', '.'));
+  const parsedPrice = parsePriceInput(price);
+  const sellingPrice = typeof parsedPrice === 'number' ? parsedPrice : null;
   const costLines = lines.map((l) => ({
     qty: parseQty(l.qty) ?? 0,
     pricePerUnit: l.priceCurrency === currency ? l.pricePerUnit : null,
   }));
   const cost = costPerPortion(costLines, decimals);
-  const margin = dishMargin(Number.isFinite(sellingPrice) ? sellingPrice : 0, cost.total, decimals);
-  const canSave =
-    name.trim().length > 0 && price.trim().length > 0 && Number.isFinite(sellingPrice) && !saving;
+  const margin = dishMargin(sellingPrice ?? 0, cost.total, decimals);
+  // A price is never required; a typed one must be a number.
+  const canSave = name.trim().length > 0 && (!showPrices || parsedPrice !== 'invalid') && !saving;
 
   const updateLine = (key: string, patch: Partial<DraftLine>) =>
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -122,7 +130,8 @@ export default function DishRecipeScreen() {
           itemId: item?.id,
           menuId: item?.menu_id,
           name,
-          price: String(sellingPrice),
+          // Hidden field → leave the stored price alone; empty field → no price.
+          price: showPrices ? (sellingPrice === null ? null : String(sellingPrice)) : undefined,
           currency,
           category,
           isActive: active,
@@ -259,12 +268,15 @@ export default function DishRecipeScreen() {
             onChangeText={setName}
             returnKeyType="next"
           />
-          <AppTextField
-            label={t('dish.sellingPrice', { currency })}
-            value={price}
-            onChangeText={(v) => setPrice(sanitisePriceInput(v, currency))}
-            keyboardType="decimal-pad"
-          />
+          {showPrices ? (
+            <AppTextField
+              label={t('dish.sellingPriceOptional', { currency })}
+              value={price}
+              onChangeText={(v) => setPrice(sanitisePriceInput(v, currency))}
+              keyboardType="decimal-pad"
+              error={parsedPrice === 'invalid' ? t('dish.priceInvalid') : undefined}
+            />
+          ) : null}
           <View style={styles.chips}>
             {MENU_ITEM_CATEGORIES.map((c) => (
               <SelectableChip
@@ -402,23 +414,20 @@ export default function DishRecipeScreen() {
             label={t('dish.costPerPortion')}
             value={`${formatAmount(cost.total, currency, i18n.language)}${cost.complete ? '' : ' *'}`}
           />
-          <CostRow
-            label={t('dish.sellingPriceShort')}
-            value={
-              Number.isFinite(sellingPrice) && price
-                ? formatAmount(sellingPrice, currency, i18n.language)
-                : '—'
-            }
-          />
-          <CostRow
-            label={t('dish.margin', { currency })}
-            value={
-              Number.isFinite(sellingPrice) && price
-                ? `${formatAmount(margin.amount, currency, i18n.language)}${margin.fraction !== null ? ` · ${(Math.round(margin.fraction * 1000) / 10).toFixed(1)} %` : ''}`
-                : '—'
-            }
-            strong
-          />
+          {/* Recipe COST always shows; selling price and margin only when there is a price. */}
+          {showPrices && sellingPrice !== null ? (
+            <>
+              <CostRow
+                label={t('dish.sellingPriceShort')}
+                value={formatAmount(sellingPrice, currency, i18n.language)}
+              />
+              <CostRow
+                label={t('dish.margin', { currency })}
+                value={`${formatAmount(margin.amount, currency, i18n.language)}${margin.fraction !== null ? ` · ${(Math.round(margin.fraction * 1000) / 10).toFixed(1)} %` : ''}`}
+                strong
+              />
+            </>
+          ) : null}
           {!cost.complete ? (
             <Text style={[styles.muted, { color: tk.textMuted }]}>{t('dish.costIncomplete')}</Text>
           ) : null}

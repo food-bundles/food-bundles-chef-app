@@ -10,7 +10,6 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  ChefHat,
   ClipboardList,
   MoreHorizontal,
   Pencil,
@@ -23,6 +22,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { listRecipeLines, type MenuItemDto } from '@/api/menus-api';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { formatMoney } from '@/lib/money';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
 import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
 import { useTheme } from '@/providers/ThemeProvider';
 
@@ -46,6 +47,9 @@ export function MenuItemCard({
   const { t, i18n } = useTranslation();
   const tokens = useTheme();
   const kitchenId = useKitchenStore((s) => s.activeKitchen?.id ?? '');
+  const showPrices = shouldShowPrices(
+    useFeatureFlags(kitchenId || undefined).data ?? DEFAULT_KITCHEN_FEATURES,
+  );
 
   // Fetch recipe lines to show ingredient chips
   const { data: recipeLines = [] } = useQuery({
@@ -70,16 +74,12 @@ export function MenuItemCard({
           <View style={styles.spacer} />
         )}
         <View style={styles.spacer} />
-        <Text
-          style={[
-            styles.cardPrice,
-            { color: item.selling_price !== null ? tokens.primary : tokens.textMuted },
-          ]}
-        >
-          {item.selling_price !== null
-            ? formatMoney(item.selling_price, item.selling_price_currency ?? '', i18n.language)
-            : '—'}
-        </Text>
+        {/* Prices are optional: shown only when switched on and set. */}
+        {showPrices && item.selling_price !== null ? (
+          <Text style={[styles.cardPrice, { color: tokens.primary }]}>
+            {formatMoney(item.selling_price, item.selling_price_currency ?? '', i18n.language)}
+          </Text>
+        ) : null}
       </View>
 
       {/* Title + Status */}
