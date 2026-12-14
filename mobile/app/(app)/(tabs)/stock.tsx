@@ -26,6 +26,8 @@ import { mutationQueueRepo } from '@/data/service-container';
 import { flushPendingMutations } from '@/services/sync/sync-service';
 import { countDifference } from '@/domain/calculations/stock-day';
 import { useDayFlagsStore } from '@/features/home/day-flags';
+import { useIngredients } from '@/features/ingredients/useIngredients';
+import { useRequestIngredient } from '@/features/purchasing/requisition-draft';
 
 const REASONS: CountReason[] = ['waste', 'spoilage', 'error'];
 
@@ -49,6 +51,8 @@ export default function StockScreen() {
   const [usedBy, setUsedBy] = useState<StockDayRowDto | null>(null);
   const [snack, setSnack] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const ingredients = useIngredients();
+  const requestIngredient = useRequestIngredient();
   const rows = stock.data?.rows ?? [];
   const q = (v: string | number) => formatQuantity(v, i18n.language);
 
@@ -65,6 +69,18 @@ export default function StockScreen() {
     } finally {
       await qc.invalidateQueries({ queryKey: ['inventory'] });
     }
+  };
+
+  // One tap from a low item to the requisition: add it (one pack) and open the list.
+  const requestRow = async (row: StockDayRowDto) => {
+    const ingredient = ingredients.data?.find((i) => i.id === row.ingredient_id);
+    const result = ingredient ? await requestIngredient(ingredient) : 'unavailable';
+    if (result === 'unavailable') {
+      setSnack(t('stockDay.requestFailed'));
+      return;
+    }
+    setUsedBy(null);
+    router.push('/(app)/(tabs)/requisition');
   };
 
   const endOfDay = () => {
@@ -173,7 +189,7 @@ export default function StockScreen() {
 
       <CountPicker rows={rows} visible={pickCount} onClose={() => setPickCount(false)} onPick={(r) => { setPickCount(false); setCounting(r); }} />
       <CountSheet row={counting} onClose={() => setCounting(null)} onSave={(row, n, reason) => void saveCount(row, n, reason)} />
-      <UsedBySheet row={usedBy} kitchenId={kitchenId} onClose={() => setUsedBy(null)} />
+      <UsedBySheet row={usedBy} kitchenId={kitchenId} onClose={() => setUsedBy(null)} onRequest={(r) => void requestRow(r)} />
       <Snackbar visible={Boolean(snack)} message={snack ?? ''} onDismiss={() => setSnack(null)} />
     </View>
   );
@@ -273,7 +289,7 @@ function CountSheet({
   );
 }
 
-function UsedBySheet({ row, kitchenId, onClose }: { row: StockDayRowDto | null; kitchenId: string; onClose: () => void }) {
+function UsedBySheet({ row, kitchenId, onClose, onRequest }: { row: StockDayRowDto | null; kitchenId: string; onClose: () => void; onRequest: (row: StockDayRowDto) => void }) {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const used = useQuery({
@@ -298,6 +314,12 @@ function UsedBySheet({ row, kitchenId, onClose }: { row: StockDayRowDto | null; 
           </Text>
         </View>
       ))}
+      <AppButton
+        label={t('stockDay.request')}
+        size="lg"
+        onPress={() => onRequest(row)}
+        accessibilityHint={t('stockDay.requestHint', { name: row.name })}
+      />
     </SheetFrame>
   );
 }

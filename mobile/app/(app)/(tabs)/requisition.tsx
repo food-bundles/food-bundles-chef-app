@@ -21,6 +21,7 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { useIngredients } from '@/features/ingredients/useIngredients';
 import { useCatalog } from '@/features/purchasing/useCatalog';
 import { AddIngredientSheet } from '@/features/menu/AddIngredientSheet';
+import { RequisitionLineExtras } from '@/features/purchasing/RequisitionLineExtras';
 import {
   draftFromSuggestion,
   useRequisitionDraft,
@@ -187,6 +188,7 @@ export default function RequisitionScreen() {
                       <Plus size={18} color={tk.text} />
                     </AppPressable>
                   </View>
+                  <RequisitionLineExtras line={l} />
                 </View>
               );
             })}
@@ -252,6 +254,7 @@ export default function RequisitionScreen() {
             left: null,
             need: null,
             fbPrice: d.fbPrice,
+            custom: !d.ingredientId && !d.catalogProductId,
           });
         }}
         onClose={() => setSheetOpen(false)}

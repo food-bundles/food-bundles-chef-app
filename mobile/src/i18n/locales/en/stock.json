@@ -161,6 +161,9 @@
     "saveCount": "Save count",
     "usedByTitle": "{{name}} used today",
     "usedByNone": "No dish has used it today.",
-    "usedByRow": "{{portions}} portions · {{qty}} {{unit}}"
+    "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
+    "request": "Request",
+    "requestHint": "Adds {{name}} to tomorrow's requisition and opens it",
+    "requestFailed": "Couldn't open the requisition. Check your connection and try again."
   }
 }

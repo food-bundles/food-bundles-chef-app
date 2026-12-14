@@ -161,6 +161,9 @@
     "saveCount": "Bika ibyabazwe",
     "usedByTitle": "{{name}} cyakoreshejwe uyu munsi",
     "usedByNone": "Nta biryo byagikoresheje uyu munsi.",
-    "usedByRow": "Amasahani {{portions}} · {{qty}} {{unit}}"
+    "usedByRow": "Amasahani {{portions}} · {{qty}} {{unit}}",
+    "request": "Saba",
+    "requestHint": "Yongera {{name}} ku rutonde rw'ejo kandi irarufungura",
+    "requestFailed": "Ntibyashobotse gufungura urutonde. Reba interineti wongere ugerageze."
   }
 }

@@ -12,6 +12,9 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { getSuggestedRequisition, type RequisitionDto } from '@/api/purchasing-api';
 import type { ReqLine } from '@/domain/calculations/requisition';
+import type { IngredientDto } from '@/api/ingredients-api';
+import type { CatalogProductDto } from '@/api/catalog-api';
+import { useCatalog } from './useCatalog';
 
 export interface DraftReqLine extends ReqLine {
   ingredientId: string | null;
@@ -20,6 +23,12 @@ export interface DraftReqLine extends ReqLine {
   left: number | null;
   need: number | null;
   fbPrice: boolean;
+  /** Typed by the chef: not in any catalogue (sent as free text). Older drafts omit it. */
+  custom?: boolean;
+  /** Optional note for the supplier (custom items). */
+  note?: string | null;
+  /** Optional market price per unit the chef typed, for comparison only. */
+  marketPrice?: number | null;
 }
 
 interface DraftState {
@@ -30,6 +39,8 @@ interface DraftState {
   setQty: (lineKey: string, qty: number) => void;
   add: (line: DraftReqLine) => void;
   remove: (lineKey: string) => void;
+  setMarketPrice: (lineKey: string, price: number | null) => void;
+  setNote: (lineKey: string, note: string) => void;
   clear: () => void;
 }
 
@@ -43,6 +54,14 @@ export const useRequisitionDraft = create<DraftState>()(
         set((s) => ({ lines: s.lines.map((l) => (l.key === lineKey ? { ...l, qty } : l)) })),
       add: (line) => set((s) => ({ lines: [...s.lines, line] })),
       remove: (lineKey) => set((s) => ({ lines: s.lines.filter((l) => l.key !== lineKey) })),
+      setMarketPrice: (lineKey, price) =>
+        set((s) => ({
+          lines: s.lines.map((l) => (l.key === lineKey ? { ...l, marketPrice: price } : l)),
+        })),
+      setNote: (lineKey, note) =>
+        set((s) => ({
+          lines: s.lines.map((l) => (l.key === lineKey ? { ...l, note: note || null } : l)),
+        })),
       clear: () => set({ key: '', lines: [] }),
     }),
     {
@@ -68,6 +87,61 @@ export function draftFromSuggestion(dto: RequisitionDto): DraftReqLine[] {
     need: Number(l.need),
     fbPrice: l.fb_price,
   }));
+}
+
+/**
+ * A line for an ingredient the chef asked for from Stock ("Request"): one Food Bundles
+ * pack, priced from its catalogue product when it has one in the kitchen currency.
+ */
+export function draftLineFromIngredient(
+  ingredient: IngredientDto,
+  catalog: readonly CatalogProductDto[],
+): DraftReqLine {
+  const pack = Number(ingredient.selling_unit_size) || 1;
+  const product = ingredient.catalog_product_id
+    ? catalog.find((p) => p.id === ingredient.catalog_product_id)
+    : undefined;
+  const money = product?.reference_price_money ?? null;
+  return {
+    key: ingredient.id,
+    ingredientId: ingredient.id,
+    catalogProductId: product?.id ?? null,
+    name: ingredient.name,
+    unit: ingredient.unit,
+    qty: pack,
+    pricePerUnit: money ? Number(money.amount) : null,
+    currency: money?.currency ?? null,
+    packSize: pack,
+    left: null,
+    need: null,
+    fbPrice: money !== null,
+  };
+}
+
+export type RequestResult = 'added' | 'already' | 'unavailable';
+
+/**
+ * "Request" from Stock: put an ingredient on tomorrow's requisition in one tap. The draft
+ * for today is prepared from the suggestion first (same as opening the Requisition tab),
+ * so the request is never lost when the draft starts fresh. 'unavailable' when the
+ * suggestion cannot be loaded (e.g. offline before it was ever fetched).
+ */
+export function useRequestIngredient() {
+  const kitchenId = useKitchenStore((s) => s.activeKitchen?.id ?? '');
+  const suggestion = useSuggestedRequisition();
+  const catalog = useCatalog();
+  return async (ingredient: IngredientDto): Promise<RequestResult> => {
+    const data = suggestion.data ?? (await suggestion.refetch()).data;
+    if (!data || !kitchenId) return 'unavailable';
+    const draft = useRequisitionDraft.getState();
+    draft.init(`${kitchenId}:${data.for_date}`, draftFromSuggestion(data));
+    const onList = useRequisitionDraft
+      .getState()
+      .lines.some((l) => l.ingredientId === ingredient.id && l.qty > 0);
+    if (onList) return 'already';
+    draft.add(draftLineFromIngredient(ingredient, catalog.data ?? []));
+    return 'added';
+  };
 }
 
 /** Tomorrow's suggested requisition from the server. */

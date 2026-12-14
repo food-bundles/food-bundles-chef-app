@@ -161,6 +161,9 @@
     "saveCount": "Enregistrer le comptage",
     "usedByTitle": "{{name}} utilisé aujourd'hui",
     "usedByNone": "Aucun plat ne l'a utilisé aujourd'hui.",
-    "usedByRow": "{{portions}} portions · {{qty}} {{unit}}"
+    "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
+    "request": "Demander",
+    "requestHint": "Ajoute {{name}} à la réquisition de demain et l'ouvre",
+    "requestFailed": "Impossible d'ouvrir la réquisition. Vérifiez votre connexion et réessayez."
   }
 }

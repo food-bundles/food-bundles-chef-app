@@ -384,6 +384,11 @@ export async function fbCheckout(
   body: {
     cartId: string;
     paymentMethodId: string;
+    /**
+     * The method's name as well (e.g. CASH): Food Bundles checks affiliate permissions
+     * such as wallet.pay from this field, not from the id.
+     */
+    paymentMethod: string;
     billingPhone?: string;
     notes?: string;
     deliveryDate?: string;
