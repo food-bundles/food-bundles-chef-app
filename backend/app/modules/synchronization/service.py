@@ -294,11 +294,14 @@ class SyncService:
 
         if op == "update_menu_item":
             menu_svc = MenuService(self._db)
+            fields = _strip_none(p)
+            if "selling_price" in p and p["selling_price"] is None:
+                fields["selling_price"] = None  # explicit null clears the price
             item = await menu_svc.update_item(
                 kitchen,
                 uuid.UUID(p["menu_id"]),
                 uuid.UUID(mutation.resource_id),
-                MenuItemUpdateRequest(**_strip_none(p)),
+                MenuItemUpdateRequest(**fields),
             )
             return item.id
 
