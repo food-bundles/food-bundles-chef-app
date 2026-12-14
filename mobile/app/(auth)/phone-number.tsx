@@ -23,7 +23,9 @@ import { validateAndFormatPhone, isPhonePotentiallyValid } from '@/domain/rules/
 export default function PhoneNumberScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [country, setCountry] = useState<Country>(COUNTRIES[0]); // Rwanda first
+  const [country, setCountry] = useState<Country>(
+    COUNTRIES[0] ?? COUNTRIES.find((c) => c.code === 'RW')!,
+  );
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -246,85 +248,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 10,
   },
-  cta: {
-    paddingHorizontal: 24,
-    paddingTop: 14,
-    backgroundColor: authPalette.bg,
-    borderTopWidth: 1,
-    borderTopColor: authPalette.ctaBar,
-  },
-  btn: {
-    width: '80%',
-    alignSelf: 'center',
-    backgroundColor: colors.action,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.white,
-    paddingVertical: 18,
-    alignItems: 'center',
-    shadowColor: colors.action,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-  btnDisabled: {
-    backgroundColor: authPalette.card,
-    borderColor: authPalette.border,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  btnText: {
-    color: colors.black,
-    fontWeight: '800',
-    fontSize: 17,
-    letterSpacing: 0.3,
-  },
-  btnTextDisabled: {
-    color: authPalette.divider,
-  },
-  heading: {
-    color: colors.white,
-    fontSize: 30,
-    fontWeight: '800',
-    marginBottom: 10,
-    letterSpacing: -0.5,
-  },
-  sub: {
-    color: authPalette.muted,
-    fontSize: 15,
-    marginBottom: 36,
-    lineHeight: 22,
-  },
-  label: {
-    color: authPalette.mutedDim,
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  input: {
-    backgroundColor: authPalette.input,
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: '600',
-    borderRadius: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    borderWidth: 1.5,
-    borderColor: authPalette.inputBorder,
-  },
-  inputError: {
-    borderColor: authPalette.error,
-  },
-  errorText: {
-    color: authPalette.error,
-    fontSize: 13,
-    marginTop: 8,
-  },
-
-  // CTA
   cta: {
     paddingHorizontal: 24,
     paddingTop: 14,
