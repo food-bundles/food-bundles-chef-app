@@ -42,7 +42,8 @@
     "quantity": "Quantity",
     "decrease": "Decrease {{subject}}",
     "increase": "Increase {{subject}}",
-    "dismissDialog": "Close dialog"
+    "dismissDialog": "Close dialog",
+    "foodBundlesNotConfigured": "Food Bundles is not configured."
   },
   "featureBlocked": {
     "title": "Feature Disabled",

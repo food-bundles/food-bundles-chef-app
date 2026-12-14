@@ -14,7 +14,7 @@ import {
 import { AppPressable } from '@/components/ui/AppPressable';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Image as ImageIcon, Building2, Check, X } from 'lucide-react-native';
+import { Camera, Building2, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { updateProfile } from '@/api/auth-api';
@@ -98,6 +98,8 @@ export default function OnboardingProfileScreen() {
       if (err instanceof Error) {
         if (err.message === 'USER_NOT_FOUND') {
           setLookupError(t('onboarding.restaurantNotFound'));
+        } else if (err.message === 'FB_NOT_CONFIGURED') {
+          setLookupError(t('common.foodBundlesNotConfigured'));
         } else {
           setLookupError(t('onboarding.lookupFailed'));
         }

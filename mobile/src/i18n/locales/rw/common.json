@@ -42,7 +42,8 @@
     "quantity": "Ingano",
     "decrease": "Gabanya: {{subject}}",
     "increase": "Ongera: {{subject}}",
-    "dismissDialog": "Funga idirishya"
+    "dismissDialog": "Funga idirishya",
+    "foodBundlesNotConfigured": "Food Bundles ntiragenwa."
   },
   "featureBlocked": {
     "title": "Ibikorwa byahagaritswe",

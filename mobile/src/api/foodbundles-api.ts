@@ -1,8 +1,12 @@
 /**
- * FoodBundles server.food.rw API client for restaurant lookup.
+ * Food Bundles restaurant lookup. The base URL comes from EXPO_FB_BACKEND_API_BASE_URL
+ * (`src/api/config.ts`); nothing is called when it is not configured.
+ *
+ * Note (verified in food-bundles-backend src/routes/userRoute.ts): GET /users/email/:email
+ * needs a signed-in user with the `user_lookup` permission, so this unauthenticated lookup
+ * is refused (401). See progress.md, Phase 3.
  */
-
-const FOODBUNDLES_BASE_URL = 'https://server.food.rw';
+import { FB_API_BASE_URL, isFoodBundlesConfigured } from './config';
 
 export interface RestaurantLookupResult {
   id: string;
@@ -31,7 +35,8 @@ export interface UserLookupResponse {
  * Public endpoint, no authentication required.
  */
 export async function lookupUserByEmail(email: string): Promise<UserLookupResponse> {
-  const response = await fetch(`${FOODBUNDLES_BASE_URL}/users/email/${encodeURIComponent(email)}`);
+  if (!isFoodBundlesConfigured()) throw new Error('FB_NOT_CONFIGURED');
+  const response = await fetch(`${FB_API_BASE_URL}/users/email/${encodeURIComponent(email)}`);
 
   if (!response.ok) {
     if (response.status === 404) {
