@@ -180,7 +180,7 @@ describe('getRegionDefaults', () => {
   });
 
   it('handles lowercase device country', () => {
-    const result = getRegionDefaults('tz', null);
+    const result = getRegionDefaults(null, null, 'tz');
     expect(result.country).toBe('TZ');
     expect(result.currency).toBe('TZS');
   });

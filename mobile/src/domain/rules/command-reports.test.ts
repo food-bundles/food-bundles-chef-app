@@ -204,8 +204,8 @@ describe('command-reports', () => {
       ];
       const report = generateStatusReport(commands, 'served');
       expect(report.topDishes).toHaveLength(1);
-      expect(report.topDishes[0].dishName).toBe('Chips');
-      expect(report.topDishes[0].portionsOrdered).toBe(5);
+      expect(report.topDishes[0]?.dishName).toBe('Chips');
+      expect(report.topDishes[0]?.portionsOrdered).toBe(5);
     });
 
     it('returns empty report for status with no commands', () => {

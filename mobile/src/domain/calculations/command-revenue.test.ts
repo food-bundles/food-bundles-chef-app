@@ -91,9 +91,9 @@ describe('command-revenue', () => {
 
     it('skips commands with no lines', () => {
       const commands = [
-        mockCommand([{ qty: '2', unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
         mockCommand([]),
-        mockCommand([{ qty: '1', unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
       ];
       expect(calculateCommandsRevenue(commands)).toEqual({ amount: 13000, currency: 'RWF' });
     });

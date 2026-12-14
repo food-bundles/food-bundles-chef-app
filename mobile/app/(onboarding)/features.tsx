@@ -16,10 +16,10 @@ import { FormScreen } from '@/components/ui/FormScreen';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useUpdateFeatureFlags } from '@/features/kitchens/useFeatureFlags';
 import { colors, authPalette, spacing, fontSize, fontWeight } from '@/lib/theme';
-import type { FeatureFlags } from '@/features/kitchens/types';
+import type { KitchenFeaturesDto } from '@/api/kitchens-api';
 
 interface FeatureOption {
-  key: keyof FeatureFlags;
+  key: keyof KitchenFeaturesDto;
   icon: typeof Box;
   titleKey: string;
   descKey: string;
@@ -56,32 +56,26 @@ const FEATURES: FeatureOption[] = [
     titleKey: 'onboarding.featuresMenu',
     descKey: 'onboarding.featuresMenuDesc',
   },
-  {
-    key: 'assistant',
-    icon: Sparkles,
-    titleKey: 'onboarding.featuresAssistant',
-    descKey: 'onboarding.featuresAssistantDesc',
-  },
+  // Assistant is always enabled, not a toggleable feature flag
 ];
 
 export default function OnboardingFeaturesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const activeKitchen = useKitchenStore((s) => s.activeKitchen);
-  const updateFeatures = useUpdateFeatureFlags(activeKitchen?.id);
+  const updateFeatures = useUpdateFeatureFlags(activeKitchen?.id ?? '');
 
   // Default: stock and requisition enabled (backend defaults)
-  const [selected, setSelected] = useState<FeatureFlags>({
+  const [selected, setSelected] = useState<KitchenFeaturesDto>({
     stock: true,
     requisition: true,
     commands: false,
     menu: false,
     receiving: false,
-    assistant: false,
   });
 
-  const toggleFeature = (key: keyof FeatureFlags) => {
-    setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleFeature = (key: keyof KitchenFeaturesDto) => {
+    setSelected((prev: KitchenFeaturesDto) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleContinue = async () => {
@@ -132,7 +126,7 @@ export default function OnboardingFeaturesScreen() {
       <View style={styles.features}>
         {FEATURES.map(({ key, icon: Icon, titleKey, descKey }) => (
           <TouchableOpacity
-            key={key}
+            key={key as string}
             style={[styles.featureCard, selected[key] && styles.featureCardSelected]}
             onPress={() => toggleFeature(key)}
             activeOpacity={0.7}
@@ -141,7 +135,7 @@ export default function OnboardingFeaturesScreen() {
               <View style={[styles.iconCircle, selected[key] && styles.iconCircleSelected]}>
                 <Icon
                   size={24}
-                  color={selected[key] ? colors.white : authPalette.bodyText}
+                  color={selected[key] ? colors.white : authPalette.paleText}
                   strokeWidth={1.75}
                 />
               </View>
@@ -196,12 +190,12 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: fontSize.xl + 4,
     fontWeight: fontWeight.bold,
-    color: authPalette.heading,
+    color: authPalette.paleText,
     marginBottom: 8,
   },
   sub: {
     fontSize: fontSize.base,
-    color: authPalette.bodyText,
+    color: authPalette.muted,
     lineHeight: fontSize.base * 1.5,
   },
   features: {
@@ -218,7 +212,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   featureCardSelected: {
-    backgroundColor: colors.actionFaded,
+    backgroundColor: authPalette.cardAlt,
     borderColor: colors.action,
   },
   featureContent: {
@@ -231,7 +225,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: authPalette.iconBg,
+    backgroundColor: authPalette.card,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -244,22 +238,22 @@ const styles = StyleSheet.create({
   featureTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: authPalette.heading,
+    color: authPalette.paleText,
     marginBottom: 4,
   },
   featureTitleSelected: {
-    color: authPalette.heading,
+    color: authPalette.paleText,
   },
   featureDesc: {
     fontSize: fontSize.sm,
-    color: authPalette.bodyText,
+    color: authPalette.muted,
     lineHeight: fontSize.sm * 1.4,
   },
   checkmark: {
     marginLeft: 12,
   },
   error: {
-    color: colors.error,
+    color: authPalette.error,
     fontSize: fontSize.sm,
     textAlign: 'center',
     marginTop: 16,
