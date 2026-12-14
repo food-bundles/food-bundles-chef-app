@@ -67,7 +67,7 @@ export default function CommandSavedScreen() {
           {t('commands.savedSub', {
             ordinal: ordinalText,
             time: opening,
-          })}
+          } as Record<string, string>)}
         </Text>
 
         {showBatchSummary && (
