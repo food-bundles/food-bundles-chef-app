@@ -30,6 +30,8 @@ import type { PreparedImage } from '@/features/ai/image-prep';
 import type { ImageKind, MenuExtraction } from '@/features/ai/schemas';
 import { useAiTask } from '@/features/ai/useAiTask';
 import { useMenuItems } from '@/features/menu/useMenuItems';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
 import {
   createMenu,
   createMenuItem,
@@ -50,6 +52,7 @@ import {
   peerPricesFor,
   rowError,
   rowFlags,
+  rowPrice,
   type ReviewRow,
   type RowFlag,
 } from './scan-review';
@@ -63,7 +66,8 @@ type ScanResult =
 /** What an import wrote, so it can be undone. */
 export interface ImportOutcome {
   created: { id: string; menuId: string; name: string }[];
-  updated: { id: string; menuId: string; name: string; previousPrice: string }[];
+  /** `previousPrice` null: the item had no selling price, so undo clears it again. */
+  updated: { id: string; menuId: string; name: string; previousPrice: string | null }[];
 }
 
 const FLAG_KEYS: Record<RowFlag, string> = {
@@ -72,6 +76,7 @@ const FLAG_KEYS: Record<RowFlag, string> = {
   no_price: 'menu.scan.flags.noPrice',
   price_high: 'menu.scan.flags.priceHigh',
   price_low: 'menu.scan.flags.priceLow',
+  duplicate: 'menu.scan.flags.duplicate',
   duplicate_new_price: 'menu.scan.flags.duplicateNewPrice',
   duplicate_same_price: 'menu.scan.flags.duplicateSamePrice',
 };
@@ -105,6 +110,9 @@ export function ScanMenuModal({
   const chefId = useSessionStore((s) => s.chef?.id ?? '');
   const { features } = useAiFeatures();
   const { data: menu = [] } = useMenuItems();
+  const withPrices = shouldShowPrices(
+    useFeatureFlags(kitchenId || undefined).data ?? DEFAULT_KITCHEN_FEATURES,
+  );
 
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [route, setRoute] = useState<{ kind: ImageKind; uri: string } | null>(null);
@@ -330,7 +338,7 @@ export function ScanMenuModal({
   const updateRow = (key: string, patch: Partial<ReviewRow>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
-  const plan = useMemo(() => importPlan(rows), [rows]);
+  const plan = useMemo(() => importPlan(rows, withPrices), [rows, withPrices]);
   const importCount = plan.creates.length + plan.updates.length;
   const invalidCount = rows.filter((r) => rowError(r)).length;
   const selectedCount = rows.filter((r) => r.selected).length;
@@ -356,7 +364,7 @@ export function ScanMenuModal({
               menuId,
               {
                 name: row.name.trim(),
-                selling_price: String(Number(row.price)),
+                selling_price: priceString(row, withPrices),
                 description: row.description?.trim() || null,
                 category: row.category,
               },
@@ -371,14 +379,14 @@ export function ScanMenuModal({
       for (const row of plan.updates) {
         const dup = row.duplicateOf;
         if (!dup) continue;
-        await updateMenuItem(kitchenId, dup.menuId, dup.id, {
-          selling_price: String(Number(row.price)),
-        });
+        const price = priceString(row, withPrices);
+        if (price === undefined) continue;
+        await updateMenuItem(kitchenId, dup.menuId, dup.id, { selling_price: price });
         outcome.updated.push({
           id: dup.id,
           menuId: dup.menuId,
           name: dup.name,
-          previousPrice: dup.price ?? '',
+          previousPrice: dup.price,
         });
       }
       void qc.invalidateQueries({ queryKey: queryKeys.menu.items(chefId, kitchenId) });
@@ -483,7 +491,13 @@ export function ScanMenuModal({
           <ReviewRowCard
             key={row.key}
             row={row}
-            flags={rowFlags(row, peerPricesFor(row, menu, rows, kitchenCurrency), kitchenCurrency)}
+            flags={rowFlags(
+              row,
+              peerPricesFor(row, menu, rows, kitchenCurrency),
+              kitchenCurrency,
+              withPrices,
+            )}
+            withPrices={withPrices}
             error={showErrors ? rowError(row) : null}
             onChange={(patch) => updateRow(row.key, patch)}
           />
@@ -725,14 +739,22 @@ function RouteNotice({
   );
 }
 
+/** The row's price as the API's decimal string, or undefined when it has none to send. */
+function priceString(row: ReviewRow, withPrices: boolean): string | undefined {
+  const price = rowPrice(row, withPrices);
+  return price === null ? undefined : String(price);
+}
+
 function ReviewRowCard({
   row,
   flags,
+  withPrices,
   error,
   onChange,
 }: {
   row: ReviewRow;
   flags: RowFlag[];
+  withPrices: boolean;
   error: string | null;
   onChange: (patch: Partial<ReviewRow>) => void;
 }) {
@@ -744,9 +766,10 @@ function ReviewRowCard({
   const priceWarn =
     warn('check_price') || warn('no_price') || warn('price_high') || warn('price_low');
   const CheckIcon = row.selected ? CheckSquare : Square;
-  const checkboxLabel = row.duplicateOf
-    ? t('menu.scan.updatePriceOf', { name: row.duplicateOf.name })
-    : t('menu.scan.importItem', { name: row.name || t('menu.scan.unnamed') });
+  const checkboxLabel =
+    row.duplicateOf && withPrices
+      ? t('menu.scan.updatePriceOf', { name: row.duplicateOf.name })
+      : t('menu.scan.importItem', { name: row.name || t('menu.scan.unnamed') });
 
   return (
     <View
@@ -780,24 +803,26 @@ function ReviewRowCard({
               { color: tokens.text, borderColor: nameWarn ? tokens.warning : tokens.border },
             ]}
           />
-          <View style={styles.priceRow}>
-            <ThemedTextInput
-              value={row.price}
-              onChangeText={(v) => onChange({ price: sanitisePriceInput(v, currency) })}
-              keyboardType="decimal-pad"
-              placeholder="0"
-              accessibilityLabel={t('menu.scan.priceLabel', { name: row.name, currency })}
-              style={[
-                styles.priceInput,
-                {
-                  color: tokens.text,
-                  backgroundColor: tokens.surface,
-                  borderColor: priceWarn ? tokens.warning : tokens.border,
-                },
-              ]}
-            />
-            <Text style={[styles.unit, { color: tokens.textMuted }]}>RWF</Text>
-          </View>
+          {withPrices ? (
+            <View style={styles.priceRow}>
+              <ThemedTextInput
+                value={row.price}
+                onChangeText={(v) => onChange({ price: sanitisePriceInput(v, currency) })}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                accessibilityLabel={t('menu.scan.priceLabel', { name: row.name, currency })}
+                style={[
+                  styles.priceInput,
+                  {
+                    color: tokens.text,
+                    backgroundColor: tokens.surface,
+                    borderColor: priceWarn ? tokens.warning : tokens.border,
+                  },
+                ]}
+              />
+              <Text style={[styles.unit, { color: tokens.textMuted }]}>RWF</Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -815,7 +840,7 @@ function ReviewRowCard({
       {flags.length > 0 ? (
         <View style={styles.flags}>
           {flags.map((flag) => {
-            const info = flag === 'duplicate_same_price';
+            const info = flag === 'duplicate_same_price' || flag === 'duplicate';
             return (
               <View key={flag} style={styles.flag}>
                 <AlertTriangle size={14} color={info ? tokens.textMuted : tokens.warningText} />
