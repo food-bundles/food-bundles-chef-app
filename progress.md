@@ -5,9 +5,9 @@
 
 ---
 
-## TypeScript Errors: before 65, after 48
+## TypeScript Errors: before 65, after 36
 
-**Errors fixed:** 17 total across 8 commits (26% reduction)
+**Errors fixed:** 29 total across 11 commits (45% reduction)
 
 **Real bugs found:**
 
@@ -23,11 +23,12 @@
 - Group 4 (ChefSession.country): 2 errors → Fixed by adding country: string | null to interface
 - Group 5 (duplicate styles): 12 errors → Fixed by removing copy-paste duplicate block
 - Group 6 (ChefSession objects): 14 errors → Fixed by adding country: null to all chef objects
-- Audit fixes: 2 errors → Country.code → Country.iso, proper TextInputType fix
+- Group 7 (missing imports): 5 errors → Added Truck, unlock, fixed fontSize.md, actionTint
+- Group 8 (domain undefined): 6 errors → Added fallbacks in region-mapping, time-sensitive-tabs
+- Audit fixes: 2 errors → Country.code → Country.iso, proper TextInput type import
 
-**Remaining errors:** 48 (down from 65)
+**Remaining errors:** 36 (down from 65)
 
-- Theme tokens missing (PasscodeSuggestionModal, onboarding/features): 11 errors
 - Test type issues (command-revenue, command-reports, region-mapping): 14 errors
 - Null/undefined handling (menu, sales, features): 9 errors
 - Domain logic (region-mapping, time-sensitive-tabs): 6 errors
