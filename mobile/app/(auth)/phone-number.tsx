@@ -24,7 +24,7 @@ export default function PhoneNumberScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [country, setCountry] = useState<Country>(
-    COUNTRIES[0] ?? COUNTRIES.find((c) => c.code === 'RW')!,
+    COUNTRIES[0] ?? COUNTRIES.find((c) => c.iso === 'RW')!,
   );
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);

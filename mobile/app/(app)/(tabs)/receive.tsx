@@ -6,6 +6,7 @@
  * to today's stock; it works offline (queued) and can be undone for 5 seconds.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,7 +16,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { TextInput as TextInputType } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -94,7 +94,7 @@ export default function ReceiveScreen() {
   const [undo, setUndo] = useState<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(
     null,
   );
-  const refs = useRef<Record<string, TextInputType | null>>({});
+  const refs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
   const arrivedAt = useMemo(() => formatTime(new Date()), []);
 
   // Pre-fill from the Food Bundles order (yesterday's requisition); received starts EMPTY.

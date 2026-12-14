@@ -122,7 +122,9 @@ export default function OnboardingProfileScreen() {
         restaurant_id: restaurant?.id || null,
         restaurant_name: restaurant?.name || null,
       });
-      updateChef({ name: profile.name });
+      if (chef) {
+        updateChef({ ...chef, name: profile.name });
+      }
 
       // Mark profile step complete
       if (chef?.id) {

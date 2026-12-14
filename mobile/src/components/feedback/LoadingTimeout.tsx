@@ -43,12 +43,7 @@ export function LoadingTimeout({
         <Text style={[styles.message, { color: tokens.textMuted }]}>
           {timeoutMessage ?? t('common.takingTooLong')}
         </Text>
-        <AppButton
-          label={t('common.retry')}
-          onPress={onRetry}
-          variant="primary"
-          style={styles.button}
-        />
+        <AppButton label={t('common.retry')} onPress={onRetry} variant="primary" />
       </View>
     );
   }
@@ -79,8 +74,5 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 14,
     marginTop: 16,
-  },
-  button: {
-    minWidth: 160,
   },
 });

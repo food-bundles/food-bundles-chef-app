@@ -4,6 +4,7 @@
  * Bundles price and line cost, and the cost card. Save is in the header.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,7 +16,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { TextInput as TextInputType } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -81,7 +81,7 @@ export default function DishRecipeScreen() {
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const qtyRefs = useRef<Record<string, TextInputType | null>>({});
+  const qtyRefs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
 
   useEffect(() => {
     if (loaded || !id || !item || !recipe.data || !ingredients.data) return;
