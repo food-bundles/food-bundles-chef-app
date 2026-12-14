@@ -123,23 +123,25 @@ class KitchenResponse(BaseModel):
 
 class KitchenFeaturesResponse(BaseModel):
     """Feature flags for a kitchen. All features default to false except stock and requisition."""
-    
+
     model_config = ConfigDict(from_attributes=True)
-    
+
     stock: bool = True
     requisition: bool = True
     commands: bool = False
     menu: bool = False
     receiving: bool = False
     assistant: bool = True
-    
+    selling_prices: bool = False
+
 
 class KitchenFeaturesUpdateRequest(BaseModel):
     """Update one or more feature flags."""
-    
+
     stock: bool | None = None
     requisition: bool | None = None
     commands: bool | None = None
     menu: bool | None = None
     receiving: bool | None = None
     assistant: bool | None = None
+    selling_prices: bool | None = None

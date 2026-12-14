@@ -9,7 +9,15 @@
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChefHat, ClipboardList, MoreHorizontal, Pencil, ShoppingBasket, TrendingUp, UtensilsCrossed } from 'lucide-react-native';
+import {
+  ChefHat,
+  ClipboardList,
+  MoreHorizontal,
+  Pencil,
+  ShoppingBasket,
+  TrendingUp,
+  UtensilsCrossed,
+} from 'lucide-react-native';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { listRecipeLines, type MenuItemDto } from '@/api/menus-api';
@@ -51,18 +59,26 @@ export function MenuItemCard({
   const canMake = dishToday?.can_make;
 
   return (
-    <View style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}>
+    <View
+      style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}
+    >
       {/* Header: Category badge + Price */}
       <View style={styles.cardHeader}>
         {item.category ? (
-          <StatusBadge
-            label={t(`menu.categories.${item.category}`)}
-            variant="neutral"
-          />
-        ) : <View style={styles.spacer} />}
+          <StatusBadge label={t(`menu.categories.${item.category}`)} variant="neutral" />
+        ) : (
+          <View style={styles.spacer} />
+        )}
         <View style={styles.spacer} />
-        <Text style={[styles.cardPrice, { color: tokens.primary }]}>
-          {formatMoney(item.selling_price, item.selling_price_currency ?? '', i18n.language)}
+        <Text
+          style={[
+            styles.cardPrice,
+            { color: item.selling_price !== null ? tokens.primary : tokens.textMuted },
+          ]}
+        >
+          {item.selling_price !== null
+            ? formatMoney(item.selling_price, item.selling_price_currency ?? '', i18n.language)
+            : '—'}
         </Text>
       </View>
 
@@ -74,12 +90,13 @@ export function MenuItemCard({
         style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
       >
         <View style={styles.nameRow}>
-          <Text style={[styles.name, { color: item.is_active ? tokens.text : tokens.textMuted }]} numberOfLines={2}>
+          <Text
+            style={[styles.name, { color: item.is_active ? tokens.text : tokens.textMuted }]}
+            numberOfLines={2}
+          >
             {item.name}
           </Text>
-          {!item.is_active ? (
-            <StatusBadge label={t('menu.off')} variant="neutral" />
-          ) : null}
+          {!item.is_active ? <StatusBadge label={t('menu.off')} variant="neutral" /> : null}
         </View>
 
         {/* Description */}
@@ -95,9 +112,7 @@ export function MenuItemCard({
             {recipeLines.slice(0, 4).map((line) => (
               <View key={line.id} style={[styles.chip, { backgroundColor: tokens.primaryTint }]}>
                 <ShoppingBasket size={12} color={tokens.onPrimaryTint} strokeWidth={2} />
-                <Text style={[styles.chipText, { color: tokens.onPrimaryTint }]}>
-                  {line.unit}
-                </Text>
+                <Text style={[styles.chipText, { color: tokens.onPrimaryTint }]}>{line.unit}</Text>
               </View>
             ))}
             {recipeLines.length > 4 ? (
@@ -109,7 +124,7 @@ export function MenuItemCard({
         ) : null}
 
         {/* Stats row: orders today, can make */}
-        {(orderedToday > 0 || canMake !== null) ? (
+        {orderedToday > 0 || canMake !== null ? (
           <View style={styles.statsRow}>
             {orderedToday > 0 ? (
               <View style={styles.stat}>
@@ -121,9 +136,27 @@ export function MenuItemCard({
             ) : null}
 
             {canMake !== null ? (
-              <View style={[styles.stat, canMake === 0 && { backgroundColor: tokens.dangerTint, paddingHorizontal: spacing.xs, borderRadius: radius.sm }]}>
-                <UtensilsCrossed size={14} color={canMake === 0 ? tokens.danger : tokens.textMuted} strokeWidth={2} />
-                <Text style={[styles.statText, { color: canMake === 0 ? tokens.danger : tokens.textMuted }]}>
+              <View
+                style={[
+                  styles.stat,
+                  canMake === 0 && {
+                    backgroundColor: tokens.dangerTint,
+                    paddingHorizontal: spacing.xs,
+                    borderRadius: radius.sm,
+                  },
+                ]}
+              >
+                <UtensilsCrossed
+                  size={14}
+                  color={canMake === 0 ? tokens.danger : tokens.textMuted}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[
+                    styles.statText,
+                    { color: canMake === 0 ? tokens.danger : tokens.textMuted },
+                  ]}
+                >
                   {t('menu.canMake', { count: canMake })}
                 </Text>
               </View>
@@ -138,7 +171,11 @@ export function MenuItemCard({
           onPress={onEdit}
           accessibilityRole="button"
           accessibilityLabel={t('menuItem.editItemLabel', { name: item.name })}
-          style={({ pressed }) => [styles.action, { backgroundColor: tokens.surfaceSunken }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.action,
+            { backgroundColor: tokens.surfaceSunken },
+            pressed && styles.pressed,
+          ]}
         >
           <Pencil size={16} color={tokens.text} />
           <Text style={[styles.actionText, { color: tokens.text }]}>{t('menu.edit')}</Text>
@@ -148,10 +185,16 @@ export function MenuItemCard({
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={t('menu.recipeOf', { name: item.name })}
-          style={({ pressed }) => [styles.action, { backgroundColor: tokens.primaryTint }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.action,
+            { backgroundColor: tokens.primaryTint },
+            pressed && styles.pressed,
+          ]}
         >
           <ClipboardList size={16} color={tokens.onPrimaryTint} />
-          <Text style={[styles.actionText, { color: tokens.onPrimaryTint }]}>{t('menu.recipe')}</Text>
+          <Text style={[styles.actionText, { color: tokens.onPrimaryTint }]}>
+            {t('menu.recipe')}
+          </Text>
         </AppPressable>
 
         {/* Availability toggle */}
@@ -173,7 +216,11 @@ export function MenuItemCard({
           onPress={onMore}
           accessibilityRole="button"
           accessibilityLabel={t('menu.moreOptions', { name: item.name })}
-          style={({ pressed }) => [styles.more, { backgroundColor: tokens.surfaceSunken }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.more,
+            { backgroundColor: tokens.surfaceSunken },
+            pressed && styles.pressed,
+          ]}
         >
           <MoreHorizontal size={18} color={tokens.text} />
         </AppPressable>

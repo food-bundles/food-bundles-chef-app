@@ -73,6 +73,7 @@ export interface KitchenFeaturesDto {
   menu: boolean;
   receiving: boolean;
   assistant: boolean;
+  selling_prices: boolean;
 }
 
 export interface KitchenFeaturesUpdateBody {
@@ -82,6 +83,7 @@ export interface KitchenFeaturesUpdateBody {
   menu?: boolean;
   receiving?: boolean;
   assistant?: boolean;
+  selling_prices?: boolean;
 }
 
 // ── Currency change (convert / relabel) and exchange rates ───────────────────
