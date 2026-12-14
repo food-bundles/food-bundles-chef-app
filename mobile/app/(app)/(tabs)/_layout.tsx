@@ -15,6 +15,7 @@ import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { isFeatureVisible } from '@/domain/rules/visible-features';
 import { fontSize, fontWeight } from '@/lib/theme';
 
 const ICON_SIZE = 24;
@@ -44,30 +45,31 @@ export default function TabsLayout() {
     commands: false,
     menu: false,
     assistant: true,
+    selling_prices: false,
   };
 
-  // Build tabs array based on feature flags
-  const tabs: { name: string; labelKey: string; Icon: LucideIcon; href?: null }[] = [
+  // Build tabs array based on feature flags (Home always visible)
+  const tabs: { name: string; labelKey: string; Icon: LucideIcon }[] = [
     { name: 'index', labelKey: 'tabs.home', Icon: House },
   ];
 
-  if (effectiveFeatures.receiving) {
+  if (isFeatureVisible(effectiveFeatures, 'receiving')) {
     tabs.push({ name: 'receive', labelKey: 'tabs.receive', Icon: Truck });
   }
 
-  if (effectiveFeatures.commands) {
+  if (isFeatureVisible(effectiveFeatures, 'commands')) {
     tabs.push({ name: 'commands', labelKey: 'tabs.commands', Icon: FileText });
   }
 
-  if (effectiveFeatures.stock) {
+  if (isFeatureVisible(effectiveFeatures, 'stock')) {
     tabs.push({ name: 'stock', labelKey: 'tabs.stock', Icon: Box });
   }
 
-  if (effectiveFeatures.requisition) {
+  if (isFeatureVisible(effectiveFeatures, 'requisition')) {
     tabs.push({ name: 'requisition', labelKey: 'tabs.requisition', Icon: ShoppingCart });
   }
 
-  if (effectiveFeatures.menu) {
+  if (isFeatureVisible(effectiveFeatures, 'menu')) {
     tabs.push({ name: 'menu', labelKey: 'tabs.menu', Icon: UtensilsCrossed });
   }
 
