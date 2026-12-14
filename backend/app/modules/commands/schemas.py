@@ -65,7 +65,7 @@ class CommandLineResponse(BaseModel):
     dish_name: str
     qty: int
     accepted_qty: int | None
-    unit_price: Decimal
+    unit_price: Decimal | None
     unit_price_currency: str
 
 
@@ -83,7 +83,7 @@ class StockCheckResponse(BaseModel):
     missing: list[MissingResponse]
     max_portions: int
     total_portions: int
-    # The restaurant's message if declined: "Declined – not enough Chicken (short 0.3 kg)."
+    # The restaurant's message if declined: "Declined - not enough Chicken (short 0.3 kg)."
     decline_message: str | None = None
 
 
@@ -111,7 +111,7 @@ class DishToday(BaseModel):
     menu_item_id: uuid.UUID
     name: str
     category: str | None
-    selling_price: Decimal
+    selling_price: Decimal | None
     currency: str | None
     is_active: bool
     # Portions in today's commands, cancelled and declined excluded (ORDERED_TODAY_EXCLUDES).

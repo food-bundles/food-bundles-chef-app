@@ -204,11 +204,12 @@ class CurrencyChangeService:
             select(MenuItem).where(MenuItem.kitchen_id == kitchen.id).order_by(MenuItem.name)
         )
         for item in items.scalars().all():
-            before = (
-                Money(int(item.selling_price_minor), from_currency).amount
-                if item.selling_price_minor is not None
-                else Decimal(item.selling_price)
-            )
+            if item.selling_price_minor is not None:
+                before = Money(int(item.selling_price_minor), from_currency).amount
+            elif item.selling_price is not None:
+                before = Decimal(item.selling_price)
+            else:
+                continue  # no selling price: nothing to convert or relabel
             after, problem = self._new_price(before, to, rate, data.mode)
             plan.items.append((item, after))
             plan.prices.append(

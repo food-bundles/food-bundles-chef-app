@@ -87,12 +87,7 @@ class AddMenuItemParams(BaseModel):
     original_currency: str | None = None
     rate: str | None = None
     rate_date: str | None = None
-
-    @model_validator(mode="after")
-    def _has_price(self) -> AddMenuItemParams:
-        if self.selling_price is None and not self.selling_price_text:
-            raise ValueError("add_menu_item needs selling_price_text (or selling_price)")
-        return self
+    # No price is fine: selling prices are optional, and the chef is never asked for one.
 
 
 class LinkRecipeIngredientParams(BaseModel):
