@@ -88,6 +88,7 @@
         "inventoryRemove": "Remove {{quantity}} {{unit}} of {{name}} from stock",
         "createIngredient": "Create ingredient {{name}} ({{unit}})",
         "addMenuItem": "Add {{name}} to the menu at {{price}}",
+        "addMenuItemNoPrice": "Add {{name}} to the menu",
         "linkRecipe": "Use {{quantity}} {{unit}} of {{ingredient}} per portion of {{dish}}",
         "createOrder_one": "Create an order with {{count}} item",
         "createOrder_other": "Create an order with {{count}} items",

@@ -88,6 +88,7 @@
         "inventoryRemove": "Kuramo {{quantity}} {{unit}} bya {{name}} mu bubiko",
         "createIngredient": "Kora ikiribwa {{name}} ({{unit}})",
         "addMenuItem": "Ongera {{name}} kuri menu ku giciro cya {{price}}",
+        "addMenuItemNoPrice": "Ongera {{name}} kuri menu",
         "linkRecipe": "Koresha {{quantity}} {{unit}} bya {{ingredient}} ku isahani ya {{dish}}",
         "createOrder_one": "Kora itumiza ry'ikintu {{count}}",
         "createOrder_other": "Kora itumiza ry'ibintu {{count}}",

@@ -79,12 +79,10 @@ export async function executeAction(kitchenId: string, proposal: ActionProposal,
         menus.find((m) => m.is_active)?.id ??
         (await createMenu(kitchenId, { name: 'Main Menu' })).id;
       const category = MENU_ITEM_CATEGORIES.find((c) => c === str(p, 'category')) ?? null;
-      await createMenuItem(
-        kitchenId,
-        menuId,
-        { name: str(p, 'name'), selling_price: String(Math.round(num(p, 'selling_price'))), category },
-        opts,
-      );
+      // Prices are optional. The server already settled the price in the kitchen's
+      // currency, so it is sent as is (7.99 stays 7.99).
+      const price = p.selling_price == null ? undefined : String(num(p, 'selling_price'));
+      await createMenuItem(kitchenId, menuId, { name: str(p, 'name'), selling_price: price, category }, opts);
       return;
     }
 

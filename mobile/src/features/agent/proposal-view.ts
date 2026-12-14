@@ -91,6 +91,11 @@ function priceCurrency(params: Params): string {
   return asText(params.selling_price_currency) || activeKitchenCurrency();
 }
 
+/** Whether the proposed dish has a selling price (prices are optional). */
+function hasMenuPrice(params: Params): boolean {
+  return asText(params.selling_price) !== '';
+}
+
 /** A menu price in its currency (the server sets selling_price_currency; else the kitchen's). */
 function menuPrice(params: Params, lang: string): string {
   return formatMoney(asText(params.selling_price), priceCurrency(params), lang);
@@ -116,10 +121,12 @@ export function proposalTitle(p: ActionProposal, t: Translate, lang: string): st
     case 'create_ingredient':
       return t('agent.card.title.createIngredient', { name: asText(params.name), unit: asText(params.unit) });
     case 'add_menu_item':
-      return t('agent.card.title.addMenuItem', {
-        name: asText(params.name),
-        price: menuPrice(params, lang),
-      });
+      return hasMenuPrice(params)
+        ? t('agent.card.title.addMenuItem', {
+            name: asText(params.name),
+            price: menuPrice(params, lang),
+          })
+        : t('agent.card.title.addMenuItemNoPrice', { name: asText(params.name) });
     case 'link_recipe_ingredient':
       return t('agent.card.title.linkRecipe', {
         quantity: formatQuantity(asText(params.qty_per_portion), lang),
@@ -174,7 +181,7 @@ export function proposalDetails(p: ActionProposal, t: Translate, lang: string): 
       const category = asText(params.category);
       return [
         row('agent.card.name', asText(params.name)),
-        row('agent.card.price', menuPrice(params, lang)),
+        ...(hasMenuPrice(params) ? [row('agent.card.price', menuPrice(params, lang))] : []),
         ...(params.original_price
           ? [
               row(
@@ -266,6 +273,10 @@ export function editableFields(p: ActionProposal, t: Translate): EditableField[]
         { id: 'unit', path: ['unit'], label: t('agent.card.unit'), kind: 'text' },
       ];
     case 'add_menu_item':
+      // The price is editable only when the chef gave one; it is never asked for.
+      if (!hasMenuPrice(params)) {
+        return [{ id: 'name', path: ['name'], label: t('agent.card.name'), kind: 'text' }];
+      }
       return [
         { id: 'name', path: ['name'], label: t('agent.card.name'), kind: 'text' },
         {
