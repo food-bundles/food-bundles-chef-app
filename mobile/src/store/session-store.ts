@@ -39,6 +39,7 @@ export interface ChefSession {
   id: string;
   phoneNumber: string;
   name: string | null;
+  country: string | null;
 }
 
 // ── Store shape ──────────────────────────────────────────────────────────────
