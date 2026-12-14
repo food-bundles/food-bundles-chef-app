@@ -8,49 +8,70 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { useCreateKitchen } from '@/features/kitchens/useKitchens';
-import { useLocaleDefaults } from '@/features/authentication/useLocaleDefaults';
 import { kitchenSchema, type KitchenFormValues } from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize } from '@/lib/theme';
+import { deviceRegionDefaults } from '@/lib/regions';
+import { useSessionStore } from '@/store/session-store';
+import { useKitchenDraftStore } from '@/features/kitchens/kitchen-draft-store';
 
 export default function CreateKitchenScreen() {
   const { t } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
+  const chef = useSessionStore((s) => s.chef);
   const createKitchen = useCreateKitchen();
-  const { data: localeDefaults } = useLocaleDefaults();
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const draft = useKitchenDraftStore((s) => s.draft);
+  const saveDraft = useKitchenDraftStore((s) => s.saveDraft);
+  const clearDraft = useKitchenDraftStore((s) => s.clearDraft);
+  const [photoUri, setPhotoUri] = useState<string | null>(draft?.photoUri ?? null);
+
+  // Auto-detect region from device or phone number
+  const chefPhone = chef?.phoneNumber;
+  const chefCountry = chef?.country; // Saved country from backend profile
+  const deviceRegion = deviceRegionDefaults(chefCountry, chefPhone);
 
   const {
     control,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<KitchenFormValues>({
     resolver: zodResolver(kitchenSchema),
-    defaultValues: {
+    defaultValues: draft ?? {
       name: '',
       address: '',
       cuisineType: '',
       seatingCapacity: '',
-      country: '',
-      currency: '',
-      timezone: '',
+      country: deviceRegion.country ?? 'RW',
+      currency: deviceRegion.currency ?? 'RWF',
+      timezone: deviceRegion.timezone ?? 'Africa/Kigali',
       openingTime: DEFAULT_OPENING_TIME,
       closingTime: DEFAULT_CLOSING_TIME,
     },
   });
 
-  // Apply locale defaults when they load (Phase 3)
+  // Auto-save draft as form values change
   useEffect(() => {
-    if (localeDefaults) {
-      setValue('country', localeDefaults.country);
-      setValue('currency', localeDefaults.currency);
-      setValue('timezone', localeDefaults.timezone);
-    }
-  }, [localeDefaults, setValue]);
+    const subscription = watch((value) => {
+      saveDraft({
+        name: value.name ?? '',
+        address: value.address ?? '',
+        cuisineType: value.cuisineType ?? '',
+        seatingCapacity: value.seatingCapacity ?? '',
+        country: value.country ?? 'RW',
+        currency: value.currency ?? 'RWF',
+        timezone: value.timezone ?? 'Africa/Kigali',
+        openingTime: value.openingTime ?? DEFAULT_OPENING_TIME,
+        closingTime: value.closingTime ?? DEFAULT_CLOSING_TIME,
+        photoUri,
+      });
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, saveDraft, photoUri]);
 
   const pickPhoto = async (fromCamera: boolean) => {
     const perm = fromCamera
@@ -69,7 +90,10 @@ export default function CreateKitchenScreen() {
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
     const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) setPhotoUri(asset.uri);
+    if (asset) {
+      setPhotoUri(asset.uri);
+      saveDraft({ photoUri: asset.uri });
+    }
   };
 
   const showPhotoPicker = () =>
@@ -91,6 +115,7 @@ export default function CreateKitchenScreen() {
         opening_time: values.openingTime,
         closing_time: values.closingTime,
       });
+      clearDraft();
       router.replace('/(app)/(tabs)');
     } catch {
       // createKitchen.isError renders the inline message below the fields
@@ -123,15 +148,7 @@ export default function CreateKitchenScreen() {
         photoLabel={t('kitchens.addPhotoLabel')}
         autoFocusName
         setValue={setValue}
-        regionSuggestions={
-          localeDefaults
-            ? {
-                country: localeDefaults.country,
-                currency: localeDefaults.currency,
-                timezone: localeDefaults.timezone,
-              }
-            : undefined
-        }
+        hideRegionFields
       >
         {createKitchen.isError ? (
           <Text

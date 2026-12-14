@@ -26,12 +26,17 @@ export interface MenuDto {
 
 /** Menu section; mirrors backend `MenuItemCategory`. */
 export type MenuItemCategory = 'main' | 'side' | 'drink' | 'dessert';
-export const MENU_ITEM_CATEGORIES: readonly MenuItemCategory[] = ['main', 'side', 'drink', 'dessert'];
+export const MENU_ITEM_CATEGORIES: readonly MenuItemCategory[] = [
+  'main',
+  'side',
+  'drink',
+  'dessert',
+];
 
 export interface MenuItemCreateBody {
   name: string;
   description?: string | null;
-  selling_price: string;   // decimal string
+  selling_price?: string | null; // decimal string (optional when selling_prices feature is OFF)
   /** ISO 4217; defaults to the kitchen currency. */
   selling_price_currency?: string;
   category?: MenuItemCategory | null;
@@ -55,8 +60,8 @@ export interface MenuItemDto {
   description: string | null;
   /** Null for items created before categories existed. */
   category?: MenuItemCategory | null;
-  /** Deprecated (one release): use selling_price_money. */
-  selling_price: string;
+  /** Deprecated (one release): use selling_price_money. Optional when selling_prices feature is OFF. */
+  selling_price: string | null;
   selling_price_currency: string | null;
   selling_price_money: MoneyDto | null;
   is_active: boolean;
@@ -135,7 +140,7 @@ export function createMenu(kitchenId: string, body: MenuCreateBody): Promise<Men
 export function updateMenu(
   kitchenId: string,
   menuId: string,
-  body: MenuUpdateBody
+  body: MenuUpdateBody,
 ): Promise<MenuDto> {
   return request<MenuDto>(`/kitchens/${kitchenId}/menus/${menuId}`, { method: 'PATCH', body });
 }
@@ -149,7 +154,7 @@ export function createMenuItem(
   kitchenId: string,
   menuId: string,
   body: MenuItemCreateBody,
-  opts: WriteOptions = {}
+  opts: WriteOptions = {},
 ): Promise<MenuItemDto> {
   return request<MenuItemDto>(`/kitchens/${kitchenId}/menus/${menuId}/items`, {
     method: 'POST',
@@ -162,7 +167,7 @@ export function updateMenuItem(
   kitchenId: string,
   menuId: string,
   itemId: string,
-  body: MenuItemUpdateBody
+  body: MenuItemUpdateBody,
 ): Promise<MenuItemDto> {
   return request<MenuItemDto>(`/kitchens/${kitchenId}/menus/${menuId}/items/${itemId}`, {
     method: 'PATCH',
@@ -171,62 +176,51 @@ export function updateMenuItem(
 }
 
 // Recipe lines
-export function listRecipeLines(
-  kitchenId: string,
-  menuItemId: string
-): Promise<RecipeLineDto[]> {
-  return request<RecipeLineDto[]>(
-    `/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe`
-  );
+export function listRecipeLines(kitchenId: string, menuItemId: string): Promise<RecipeLineDto[]> {
+  return request<RecipeLineDto[]>(`/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe`);
 }
 
 export function addRecipeLine(
   kitchenId: string,
   menuItemId: string,
   body: RecipeLineCreateBody,
-  opts: WriteOptions = {}
+  opts: WriteOptions = {},
 ): Promise<RecipeLineDto> {
-  return request<RecipeLineDto>(
-    `/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe`,
-    { method: 'POST', body, idempotencyKey: opts.idempotencyKey }
-  );
+  return request<RecipeLineDto>(`/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe`, {
+    method: 'POST',
+    body,
+    idempotencyKey: opts.idempotencyKey,
+  });
 }
 
 export function updateRecipeLine(
   kitchenId: string,
   menuItemId: string,
   lineId: string,
-  body: RecipeLineUpdateBody
+  body: RecipeLineUpdateBody,
 ): Promise<RecipeLineDto> {
   return request<RecipeLineDto>(
     `/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe/${lineId}`,
-    { method: 'PATCH', body }
+    { method: 'PATCH', body },
   );
 }
 
 export function deleteRecipeLine(
   kitchenId: string,
   menuItemId: string,
-  lineId: string
+  lineId: string,
 ): Promise<void> {
-  return request<void>(
-    `/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe/${lineId}`,
-    { method: 'DELETE' }
-  );
+  return request<void>(`/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe/${lineId}`, {
+    method: 'DELETE',
+  });
 }
 
-export function deleteMenuItem(
-  kitchenId: string,
-  menuId: string,
-  itemId: string
-): Promise<void> {
+export function deleteMenuItem(kitchenId: string, menuId: string, itemId: string): Promise<void> {
   return request<void>(`/kitchens/${kitchenId}/menus/${menuId}/items/${itemId}`, {
     method: 'DELETE',
   });
 }
 
 export function getRecipeCost(kitchenId: string, menuItemId: string): Promise<RecipeCostDto> {
-  return request<RecipeCostDto>(
-    `/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe/cost`
-  );
+  return request<RecipeCostDto>(`/kitchens/${kitchenId}/menu-items/${menuItemId}/recipe/cost`);
 }

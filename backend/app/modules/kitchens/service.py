@@ -109,23 +109,25 @@ class KitchenService:
     ) -> Kitchen:
         """Update one or more feature flags for a kitchen."""
         kitchen = await self._require_owned(chef, kitchen_id)
-        
+
         # Get current features or start with defaults
         features = kitchen.features or {}
-        
+
         # Update only provided fields
         if data.stock is not None:
-            features['stock'] = data.stock
+            features["stock"] = data.stock
         if data.requisition is not None:
-            features['requisition'] = data.requisition
+            features["requisition"] = data.requisition
         if data.commands is not None:
-            features['commands'] = data.commands
+            features["commands"] = data.commands
         if data.menu is not None:
-            features['menu'] = data.menu
+            features["menu"] = data.menu
         if data.receiving is not None:
-            features['receiving'] = data.receiving
+            features["receiving"] = data.receiving
         if data.assistant is not None:
-            features['assistant'] = data.assistant
-        
+            features["assistant"] = data.assistant
+        if data.selling_prices is not None:
+            features["selling_prices"] = data.selling_prices
+
         kitchen.features = features
         return await self._repo.update(kitchen)

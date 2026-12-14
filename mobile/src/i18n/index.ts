@@ -6,7 +6,7 @@ import { deviceLanguage } from './device-language';
 import { resources } from './resources';
 
 /**
- * i18next configuration for Food Bundles Chef App: English, Kinyarwanda, French.
+ * i18next configuration for Menu_du__Jour App: English, Kinyarwanda, French.
  * Starts in the device language (or English); the chef's saved choice is applied
  * at startup by `restoreLanguage()` in app/_layout.tsx. Plurals use `_one` / `_other`.
  */

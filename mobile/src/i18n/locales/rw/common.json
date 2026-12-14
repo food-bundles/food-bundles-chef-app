@@ -7,6 +7,7 @@
     "confirm": "Emeza",
     "save": "Bika",
     "back": "Subira",
+    "goBack": "Subira inyuma",
     "continue": "Komeza",
     "done": "Byarangiye",
     "edit": "Hindura",
@@ -24,8 +25,9 @@
     "camera": "Kamera",
     "gallery": "Ububiko bw'amafoto",
     "undo": "Subira inyuma",
-    "appName": "Food Bundles Chef",
+    "appName": "Menu_du__Jour",
     "saving": "Birimo kubikwa…",
+    "takingTooLong": "Ibyo bimaze igihe kirenze uko byagombaga. Reba umurongo wawe ukongere ugerageze.",
     "sync": {
       "saved": "Byabitswe",
       "pending": "Bitegereje",
@@ -41,6 +43,15 @@
     "decrease": "Gabanya: {{subject}}",
     "increase": "Ongera: {{subject}}",
     "dismissDialog": "Funga idirishya"
+  },
+  "featureBlocked": {
+    "title": "Ibikorwa byahagaritswe",
+    "heading": "{{feature}} irahagaritswe",
+    "commandsDesc": "Komande zigukorera gufata no gucunga amatumizo y'abakiriya.",
+    "menuDesc": "Menu igukorera gucunga ibyokurya n'ibiciro byawe.",
+    "receivingDesc": "Kwakira bigufasha gukurikirana ibizanwa n'ububiko bwinjiye.",
+    "hint": "Ushobora gukoresha ibi bikorwa muigenamiterere igihe waba witeguye.",
+    "openSettings": "Fungura Igenamiterere"
   },
   "tabs": {
     "dashboard": "Ikibaho",

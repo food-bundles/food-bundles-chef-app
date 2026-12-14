@@ -7,6 +7,7 @@
     "confirm": "Confirmer",
     "save": "Enregistrer",
     "back": "Retour",
+    "goBack": "Revenir en arrière",
     "continue": "Continuer",
     "done": "Terminé",
     "edit": "Modifier",
@@ -24,8 +25,9 @@
     "camera": "Appareil photo",
     "gallery": "Galerie",
     "undo": "Annuler",
-    "appName": "Food Bundles Chef",
+    "appName": "Menu_du__Jour",
     "saving": "Enregistrement…",
+    "takingTooLong": "Cela prend plus de temps que prévu. Veuillez vérifier votre connexion et réessayer.",
     "sync": {
       "saved": "Enregistré",
       "pending": "En attente",
@@ -41,6 +43,15 @@
     "decrease": "Diminuer : {{subject}}",
     "increase": "Augmenter : {{subject}}",
     "dismissDialog": "Fermer la boîte de dialogue"
+  },
+  "featureBlocked": {
+    "title": "Fonctionnalité désactivée",
+    "heading": "{{feature}} est désactivé",
+    "commandsDesc": "Les commandes vous permettent de prendre et gérer les commandes des clients.",
+    "menuDesc": "Le menu vous permet de gérer vos plats et tarifs.",
+    "receivingDesc": "La réception vous aide à suivre les livraisons et les entrées de stock.",
+    "hint": "Vous pouvez activer cette fonctionnalité dans les réglages quand vous êtes prêt.",
+    "openSettings": "Ouvrir les réglages"
   },
   "tabs": {
     "dashboard": "Tableau de bord",

@@ -35,11 +35,20 @@ export default function SalesEntryScreen() {
     const entered = menuItems
       .map((item) => ({
         item,
-        revenue: { amount: (quantities[item.id] ?? 0) * parseFloat(item.selling_price), currency: item.selling_price_currency ?? '' },
+        revenue: {
+          amount: (quantities[item.id] ?? 0) * parseFloat(item.selling_price ?? '0'),
+          currency: item.selling_price_currency ?? '',
+        },
       }))
       .filter((r) => r.revenue.amount > 0);
     return entered
-      .filter((r) => detectAnomaly(r.revenue, entered.filter((p) => p !== r).map((p) => p.revenue)) !== false)
+      .filter(
+        (r) =>
+          detectAnomaly(
+            r.revenue,
+            entered.filter((p) => p !== r).map((p) => p.revenue),
+          ) !== false,
+      )
       .map((r) => r.item.name);
   }, [quantities, menuItems]);
 
@@ -57,8 +66,12 @@ export default function SalesEntryScreen() {
       ),
     );
     // Clear only what was saved so a retry never double-records the successful lines.
-    const failedIds = new Set(itemsToRecord.filter((_, i) => results[i]?.status === 'rejected').map((item) => item.id));
-    setQuantities((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.has(id))));
+    const failedIds = new Set(
+      itemsToRecord.filter((_, i) => results[i]?.status === 'rejected').map((item) => item.id),
+    );
+    setQuantities((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.has(id))),
+    );
     if (failedIds.size > 0) {
       setSaveError(t('sales.saveError', { count: failedIds.size }));
     } else {
@@ -100,9 +113,19 @@ export default function SalesEntryScreen() {
               }}
               accessibilityRole="alert"
             >
-              <AlertTriangle size={14} color={tk.warningText} strokeWidth={2} style={{ marginTop: 1 }} />
-              <Text style={{ color: tk.warningText, fontSize: fontSize.xs, flex: 1, lineHeight: 18 }}>
-                {anomalyItems.join(', ')} {anomalyItems.length === 1 ? t('sales.anomalyWarning') : t('sales.anomalyWarningPlural')}
+              <AlertTriangle
+                size={14}
+                color={tk.warningText}
+                strokeWidth={2}
+                style={{ marginTop: 1 }}
+              />
+              <Text
+                style={{ color: tk.warningText, fontSize: fontSize.xs, flex: 1, lineHeight: 18 }}
+              >
+                {anomalyItems.join(', ')}{' '}
+                {anomalyItems.length === 1
+                  ? t('sales.anomalyWarning')
+                  : t('sales.anomalyWarningPlural')}
               </Text>
             </View>
           ) : !hasAny && menuItems.length > 0 ? (
@@ -125,7 +148,9 @@ export default function SalesEntryScreen() {
         {isLoading ? (
           <ActivityIndicator color={tk.primary} style={{ marginTop: spacing.xl }} />
         ) : menuItems.length === 0 ? (
-          <Text style={{ color: tk.textMuted, textAlign: 'center', marginTop: spacing.xl }}>{t('sales.noActiveItems')}</Text>
+          <Text style={{ color: tk.textMuted, textAlign: 'center', marginTop: spacing.xl }}>
+            {t('sales.noActiveItems')}
+          </Text>
         ) : (
           menuItems.map((item) => {
             const qty = quantities[item.id] ?? 0;
@@ -146,7 +171,11 @@ export default function SalesEntryScreen() {
                 <View style={{ flex: 1, marginRight: spacing.md }}>
                   <Text style={{ color: tk.text, fontWeight: '600' }}>{item.name}</Text>
                   <Text style={{ color: tk.textMuted, fontSize: fontSize.xs, marginTop: 2 }}>
-                    {formatMoney(item.selling_price, item.selling_price_currency ?? '', i18n.language)}
+                    {formatMoney(
+                      item.selling_price,
+                      item.selling_price_currency ?? '',
+                      i18n.language,
+                    )}
                   </Text>
                 </View>
                 <QuantitySelector

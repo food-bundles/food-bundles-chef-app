@@ -19,7 +19,14 @@ import { ThemedTextInput } from '@/components/ui/ThemedTextInput';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { queryKeys } from '@/api/query-keys';
-import { listMenus, createMenu, createMenuItem, addRecipeLine, MENU_ITEM_CATEGORIES, type MenuItemCategory } from '@/api/menus-api';
+import {
+  listMenus,
+  createMenu,
+  createMenuItem,
+  addRecipeLine,
+  MENU_ITEM_CATEGORIES,
+  type MenuItemCategory,
+} from '@/api/menus-api';
 import { createIngredient } from '@/api/ingredients-api';
 import { useMenuItems } from '@/features/menu/useMenuItems';
 import { analyzeDish, useAiFeatures } from '@/features/ai/api';
@@ -33,10 +40,30 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { spacing, fontSize, fontWeight, radius } from '@/lib/theme';
 
 const COMMON_ITEMS = [
-  'Brochettes', 'Ugali', 'Chips', 'Rice', 'Beans', 'Chicken Stew', 'Fish Fry',
-  'Beef Stew', 'Chapati', 'Mandazi', 'Samosa', 'Pilau', 'Matoke', 'Nyama Choma',
-  'Orange Juice', 'Passion Juice', 'Avocado Juice', 'Mango Juice', 'Soda', 'Water',
-  'Milk Tea', 'Black Tea', 'Coffee', 'Hot Chocolate',
+  'Brochettes',
+  'Ugali',
+  'Chips',
+  'Rice',
+  'Beans',
+  'Chicken Stew',
+  'Fish Fry',
+  'Beef Stew',
+  'Chapati',
+  'Mandazi',
+  'Samosa',
+  'Pilau',
+  'Matoke',
+  'Nyama Choma',
+  'Orange Juice',
+  'Passion Juice',
+  'Avocado Juice',
+  'Mango Juice',
+  'Soda',
+  'Water',
+  'Milk Tea',
+  'Black Tea',
+  'Coffee',
+  'Hot Chocolate',
 ];
 
 /** One AI-suggested ingredient the chef can accept, edit, remove or create in stock. */
@@ -87,7 +114,13 @@ export default function CreateMenuItemScreen() {
   );
   type FormValues = z.infer<typeof schema>;
 
-  const { control, handleSubmit, setValue, getValues, formState: { errors, isValid } } = useForm<FormValues>({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    getValues,
+    formState: { errors, isValid },
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
     defaultValues: { name: '', selling_price: '', description: '' },
@@ -106,7 +139,13 @@ export default function CreateMenuItemScreen() {
   const sellingPriceValue = useWatch({ control, name: 'selling_price' });
 
   const dishTask = useAiTask<DishAnalysis>('dish', async (image, cb) => {
-    const result = await analyzeDish(activeKitchen?.id ?? '', image, i18n.language, getValues('name').trim(), cb);
+    const result = await analyzeDish(
+      activeKitchen?.id ?? '',
+      image,
+      i18n.language,
+      getValues('name').trim(),
+      cb,
+    );
     if (result.ingredients.length === 0 && !result.dish_name && result.image_quality !== 'ok') {
       throw new AiError(result.image_quality === 'too_dark' ? 'too_dark' : 'blurry');
     }
@@ -114,7 +153,8 @@ export default function CreateMenuItemScreen() {
       // Fill only what the chef has not already entered.
       setAnalysis(result);
       setDrafts(toDrafts(result));
-      if (result.dish_name && !getValues('name').trim()) setValue('name', result.dish_name, { shouldValidate: true });
+      if (result.dish_name && !getValues('name').trim())
+        setValue('name', result.dish_name, { shouldValidate: true });
       if (result.category) setCategory((prev) => prev ?? result.category);
     }
     return result;
@@ -142,7 +182,10 @@ export default function CreateMenuItemScreen() {
     const entered = parseFloat(sellingPriceValue);
     if (isNaN(entered) || entered <= 0) return false;
     const peers = existingItems
-      .map((i) => ({ amount: parseFloat(i.selling_price), currency: i.selling_price_currency ?? kitchenCurrency }))
+      .map((i) => ({
+        amount: parseFloat(i.selling_price ?? '0'),
+        currency: i.selling_price_currency ?? kitchenCurrency,
+      }))
       .filter((p) => !isNaN(p.amount) && p.amount > 0);
     return detectAnomaly({ amount: entered, currency: kitchenCurrency }, peers);
   }, [sellingPriceValue, existingItems, kitchenCurrency]);
@@ -156,7 +199,11 @@ export default function CreateMenuItemScreen() {
       Alert.alert(t('createItem.permissionTitle'), t('createItem.permissionBody'));
       return;
     }
-    const options: ImagePicker.ImagePickerOptions = { allowsEditing: true, aspect: [4, 3], quality: 1 };
+    const options: ImagePicker.ImagePickerOptions = {
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    };
     const result = fromCamera
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
@@ -184,9 +231,14 @@ export default function CreateMenuItemScreen() {
     if (!activeKitchen) return;
     updateDraft(draft.key, { creating: true });
     try {
-      const created = await createIngredient(activeKitchen.id, { name: draft.name.trim(), unit: draft.unit.trim() || 'kg' });
+      const created = await createIngredient(activeKitchen.id, {
+        name: draft.name.trim(),
+        unit: draft.unit.trim() || 'kg',
+      });
       updateDraft(draft.key, { ingredientId: created.id, creating: false, accepted: true });
-      void qc.invalidateQueries({ queryKey: queryKeys.catalog.ingredients(chefId, activeKitchen.id) });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.catalog.ingredients(chefId, activeKitchen.id),
+      });
       void qc.invalidateQueries({ queryKey: queryKeys.inventory.stock(chefId, activeKitchen.id) });
     } catch {
       updateDraft(draft.key, { creating: false });
@@ -201,7 +253,8 @@ export default function CreateMenuItemScreen() {
     try {
       const menus = await listMenus(activeKitchen.id);
       let menuId = menus.find((m) => m.is_active)?.id;
-      if (!menuId) menuId = (await createMenu(activeKitchen.id, { name: t('createItem.defaultMenuName') })).id;
+      if (!menuId)
+        menuId = (await createMenu(activeKitchen.id, { name: t('createItem.defaultMenuName') })).id;
 
       const item = await createMenuItem(activeKitchen.id, menuId, {
         name: values.name,
@@ -222,7 +275,9 @@ export default function CreateMenuItemScreen() {
         ),
       );
       void qc.invalidateQueries({ queryKey: queryKeys.menu.items(chefId, activeKitchen.id) });
-      void qc.invalidateQueries({ queryKey: queryKeys.menu.recipe(chefId, activeKitchen.id, item.id) });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.menu.recipe(chefId, activeKitchen.id, item.id),
+      });
 
       if (linked.some((r) => r.status === 'rejected')) {
         router.replace(`/(app)/menu/${item.id}` as never);
@@ -267,24 +322,57 @@ export default function CreateMenuItemScreen() {
         }
       >
         {/* Photo + AI */}
-        <View style={{ backgroundColor: tk.surfaceRaised, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: tk.border }}>
+        <View
+          style={{
+            backgroundColor: tk.surfaceRaised,
+            borderRadius: radius.xl,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: tk.border,
+          }}
+        >
           {photoUri ? (
             <View>
-              <Image source={{ uri: photoUri }} style={{ width: '100%', height: 180 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+              <Image
+                source={{ uri: photoUri }}
+                style={{ width: '100%', height: 180 }}
+                resizeMode="cover"
+                accessibilityIgnoresInvertColors
+              />
               <AppPressable
-                onPress={() => { setPhotoUri(null); setDrafts([]); setAnalysis(null); dishTask.reset(); }}
+                onPress={() => {
+                  setPhotoUri(null);
+                  setDrafts([]);
+                  setAnalysis(null);
+                  dishTask.reset();
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={t('createItem.removePhoto')}
                 hitSlop={8}
-                style={{ position: 'absolute', top: 8, right: 8, backgroundColor: tk.overlay, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  position: 'absolute',
+                  top: 8,
+                  right: 8,
+                  backgroundColor: tk.overlay,
+                  borderRadius: 16,
+                  width: 32,
+                  height: 32,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <X size={16} color={tk.onPrimary} strokeWidth={2.5} />
               </AppPressable>
               {!features.dish_analysis ? (
-                <Text style={{ color: tk.textMuted, fontSize: fontSize.xs, padding: spacing.md }}>{t('ai.unavailable')}</Text>
+                <Text style={{ color: tk.textMuted, fontSize: fontSize.xs, padding: spacing.md }}>
+                  {t('ai.unavailable')}
+                </Text>
               ) : dishTask.state.status === 'idle' && !analysis ? (
                 <View style={{ padding: spacing.md }}>
-                  <AppButton label={t('createItem.analyzeWithAI')} onPress={() => void dishTask.run(photoUri)} />
+                  <AppButton
+                    label={t('createItem.analyzeWithAI')}
+                    onPress={() => void dishTask.run(photoUri)}
+                  />
                 </View>
               ) : null}
             </View>
@@ -294,11 +382,29 @@ export default function CreateMenuItemScreen() {
               iconBg={tk.primaryTint}
               title={t('createItem.addDishPhoto')}
               titleAccessory={
-                <View style={{ backgroundColor: tk.primaryTint, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-                  <Text style={{ color: tk.onPrimaryTint, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }}>{t('ai.badge')}</Text>
+                <View
+                  style={{
+                    backgroundColor: tk.primaryTint,
+                    borderRadius: 8,
+                    paddingHorizontal: 7,
+                    paddingVertical: 2,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: tk.onPrimaryTint,
+                      fontSize: 10,
+                      fontWeight: '700',
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    {t('ai.badge')}
+                  </Text>
                 </View>
               }
-              subtitle={features.dish_analysis ? t('createItem.aiWillSuggest') : t('createItem.photoOnly')}
+              subtitle={
+                features.dish_analysis ? t('createItem.aiWillSuggest') : t('createItem.photoOnly')
+              }
               onPress={showPhotoPicker}
               separator={false}
             />
@@ -315,12 +421,30 @@ export default function CreateMenuItemScreen() {
 
         {/* AI suggestions — the chef accepts, edits or removes each one */}
         {analysis && (drafts.length > 0 || analysis.price) ? (
-          <View style={{ backgroundColor: tk.primaryTint, borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm }}>
+          <View
+            style={{
+              backgroundColor: tk.primaryTint,
+              borderRadius: radius.xl,
+              padding: spacing.md,
+              gap: spacing.sm,
+            }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Sparkles size={14} color={tk.onPrimaryTint} strokeWidth={2} />
-              <Text style={{ color: tk.onPrimaryTint, fontWeight: '700', fontSize: fontSize.sm, flex: 1 }}>{t('createItem.aiSuggestions')}</Text>
+              <Text
+                style={{
+                  color: tk.onPrimaryTint,
+                  fontWeight: '700',
+                  fontSize: fontSize.sm,
+                  flex: 1,
+                }}
+              >
+                {t('createItem.aiSuggestions')}
+              </Text>
             </View>
-            <Text style={{ color: tk.onPrimaryTint, fontSize: fontSize.xs, fontWeight: '600' }}>{t('ai.estimateWarning')}</Text>
+            <Text style={{ color: tk.onPrimaryTint, fontSize: fontSize.xs, fontWeight: '600' }}>
+              {t('ai.estimateWarning')}
+            </Text>
 
             {analysis.price ? (
               <View style={{ gap: 6 }}>
@@ -332,7 +456,11 @@ export default function CreateMenuItemScreen() {
                 </Text>
                 <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>
                   {t('createItem.priceReasoning', {
-                    cost: formatMoney(analysis.price.cost_per_portion, priceCurrency, i18n.language),
+                    cost: formatMoney(
+                      analysis.price.cost_per_portion,
+                      priceCurrency,
+                      i18n.language,
+                    ),
                     low: analysis.price.food_cost_low_pct,
                     high: analysis.price.food_cost_high_pct,
                     costed: analysis.price.costed_ingredients,
@@ -346,22 +474,34 @@ export default function CreateMenuItemScreen() {
                       label={formatMoney(p, priceCurrency, i18n.language)}
                       selected={sellingPriceValue === String(p)}
                       onPress={() => setValue('selling_price', String(p), { shouldValidate: true })}
-                      accessibilityLabel={t('createItem.usePrice', { price: formatMoney(p, priceCurrency, i18n.language) })}
+                      accessibilityLabel={t('createItem.usePrice', {
+                        price: formatMoney(p, priceCurrency, i18n.language),
+                      })}
                     />
                   ))}
                 </View>
               </View>
             ) : analysis.price_unavailable_reason ? (
-              <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>{t(`createItem.priceUnavailable.${analysis.price_unavailable_reason}`)}</Text>
+              <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>
+                {t(`createItem.priceUnavailable.${analysis.price_unavailable_reason}`)}
+              </Text>
             ) : null}
 
             {drafts.length > 0 ? (
-              <Text style={[sectionLabel, { marginTop: 4 }]}>{t('createItem.detectedIngredients')}</Text>
+              <Text style={[sectionLabel, { marginTop: 4 }]}>
+                {t('createItem.detectedIngredients')}
+              </Text>
             ) : null}
             {drafts.map((d) => (
               <View
                 key={d.key}
-                style={{ backgroundColor: tk.surfaceRaised, borderRadius: radius.md, padding: spacing.sm + 2, gap: 6, opacity: d.accepted ? 1 : 0.6 }}
+                style={{
+                  backgroundColor: tk.surfaceRaised,
+                  borderRadius: radius.md,
+                  padding: spacing.sm + 2,
+                  gap: 6,
+                  opacity: d.accepted ? 1 : 0.6,
+                }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <AppPressable
@@ -370,12 +510,31 @@ export default function CreateMenuItemScreen() {
                     accessibilityState={{ checked: d.accepted }}
                     accessibilityLabel={t('createItem.acceptIngredient', { name: d.name })}
                     hitSlop={8}
-                    style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: tk.primary, backgroundColor: d.accepted ? tk.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 6,
+                      borderWidth: 2,
+                      borderColor: tk.primary,
+                      backgroundColor: d.accepted ? tk.primary : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
                     {d.accepted ? <Check size={14} color={tk.onPrimary} strokeWidth={3} /> : null}
                   </AppPressable>
-                  <Text style={{ color: tk.text, fontSize: fontSize.sm, fontWeight: '600', flex: 1 }}>{d.name}</Text>
-                  <Text style={{ color: d.ingredientId ? tk.link : tk.textMuted, fontSize: fontSize.xs, fontWeight: '600' }}>
+                  <Text
+                    style={{ color: tk.text, fontSize: fontSize.sm, fontWeight: '600', flex: 1 }}
+                  >
+                    {d.name}
+                  </Text>
+                  <Text
+                    style={{
+                      color: d.ingredientId ? tk.link : tk.textMuted,
+                      fontSize: fontSize.xs,
+                      fontWeight: '600',
+                    }}
+                  >
                     {d.ingredientId ? t('createItem.inStock') : t('createItem.newIngredient')}
                   </Text>
                   <AppPressable
@@ -393,9 +552,19 @@ export default function CreateMenuItemScreen() {
                     onChangeText={(v) => updateDraft(d.key, { qty: v.replace(',', '.') })}
                     keyboardType="decimal-pad"
                     accessibilityLabel={t('createItem.qtyPerPortionLabel', { name: d.name })}
-                    style={{ flex: 1, backgroundColor: tk.surfaceSunken, color: tk.text, borderRadius: 8, paddingHorizontal: spacing.sm, paddingVertical: 6, fontSize: fontSize.sm }}
+                    style={{
+                      flex: 1,
+                      backgroundColor: tk.surfaceSunken,
+                      color: tk.text,
+                      borderRadius: 8,
+                      paddingHorizontal: spacing.sm,
+                      paddingVertical: 6,
+                      fontSize: fontSize.sm,
+                    }}
                   />
-                  <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>{t('createItem.unitPerPortion', { unit: d.unit })}</Text>
+                  <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>
+                    {t('createItem.unitPerPortion', { unit: d.unit })}
+                  </Text>
                 </View>
                 {!d.ingredientId && d.accepted ? (
                   <AppPressable
@@ -403,21 +572,34 @@ export default function CreateMenuItemScreen() {
                     disabled={d.creating}
                     accessibilityRole="button"
                     accessibilityLabel={t('createItem.createInStockLabel', { name: d.name })}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4, opacity: d.creating ? 0.4 : 1 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      alignSelf: 'flex-start',
+                      paddingVertical: 4,
+                      opacity: d.creating ? 0.4 : 1,
+                    }}
                   >
                     <PackagePlus size={14} color={tk.link} strokeWidth={2} />
-                    <Text style={{ color: tk.link, fontSize: fontSize.xs, fontWeight: '700' }}>{t('createItem.createInStock')}</Text>
+                    <Text style={{ color: tk.link, fontSize: fontSize.xs, fontWeight: '700' }}>
+                      {t('createItem.createInStock')}
+                    </Text>
                   </AppPressable>
                 ) : null}
               </View>
             ))}
             {unmatchedCount > 0 ? (
-              <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>{t('createItem.unmatchedNote', { count: unmatchedCount })}</Text>
+              <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>
+                {t('createItem.unmatchedNote', { count: unmatchedCount })}
+              </Text>
             ) : null}
           </View>
         ) : null}
 
-        <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>{t('createItem.helpText')}</Text>
+        <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>
+          {t('createItem.helpText')}
+        </Text>
 
         <Controller
           control={control}
@@ -439,7 +621,16 @@ export default function CreateMenuItemScreen() {
                 inputProps={{ onFocus: () => setNameFocused(true) }}
               />
               {showSuggestions && (
-                <View style={{ backgroundColor: tk.surfaceRaised, borderWidth: 1, borderColor: tk.border, borderRadius: radius.md, marginTop: 4, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    backgroundColor: tk.surfaceRaised,
+                    borderWidth: 1,
+                    borderColor: tk.border,
+                    borderRadius: radius.md,
+                    marginTop: 4,
+                    overflow: 'hidden',
+                  }}
+                >
                   {suggestions.map((s, i) => (
                     <ListRow
                       key={s}
@@ -463,7 +654,11 @@ export default function CreateMenuItemScreen() {
 
         <View style={{ gap: 8 }}>
           <Text style={sectionLabel}>{t('createItem.categoryLabel')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t('createItem.categoryLabel')}>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('createItem.categoryLabel')}
+          >
             {MENU_ITEM_CATEGORIES.map((cat) => (
               <SelectableChip
                 key={cat}
@@ -493,10 +688,22 @@ export default function CreateMenuItemScreen() {
         />
 
         {priceAnomaly !== false && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: tk.warningTint, borderRadius: radius.md, padding: spacing.sm + 2 }} accessibilityRole="alert">
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: tk.warningTint,
+              borderRadius: radius.md,
+              padding: spacing.sm + 2,
+            }}
+            accessibilityRole="alert"
+          >
             <AlertTriangle size={14} color={tk.warningText} strokeWidth={2} />
             <Text style={{ color: tk.warningText, fontSize: fontSize.xs, flex: 1, lineHeight: 18 }}>
-              {priceAnomaly === 'high' ? t('createItem.priceAnomalyHigh') : t('createItem.priceAnomalyLow')}
+              {priceAnomaly === 'high'
+                ? t('createItem.priceAnomalyHigh')
+                : t('createItem.priceAnomalyLow')}
             </Text>
           </View>
         )}
@@ -519,7 +726,10 @@ export default function CreateMenuItemScreen() {
         />
 
         {saveError ? (
-          <Text style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }} accessibilityRole="alert">
+          <Text
+            style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }}
+            accessibilityRole="alert"
+          >
             {saveError}
           </Text>
         ) : null}

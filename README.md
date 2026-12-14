@@ -42,7 +42,7 @@
 
 ## Overview
 
-**Food Bundles Chef App** is a chef-owned kitchen operations platform — *Menu du Jour* — that gives professional chefs full control over procurement, delivery receiving, stock visibility, menu planning, and AI-assisted kitchen decisions.
+**Menu_du__Jour App** is a chef-owned kitchen operations platform — *Menu du Jour* — that gives professional chefs full control over procurement, delivery receiving, stock visibility, menu planning, and AI-assisted kitchen decisions.
 
 The platform is a monorepo with two applications:
 

@@ -38,13 +38,18 @@ export default function VerifyOtpScreen() {
       await signIn({
         accessToken: tokens.access_token,
         refreshToken: tokens.refresh_token,
-        chef: { id: '', phoneNumber: phone ?? '', name: null },
+        chef: { id: '', phoneNumber: phone ?? '', name: null, country: null },
       });
       const profile = await getMe();
       await signIn({
         accessToken: tokens.access_token,
         refreshToken: tokens.refresh_token,
-        chef: { id: profile.id, phoneNumber: profile.phone_number, name: profile.name },
+        chef: {
+          id: profile.id,
+          phoneNumber: profile.phone_number,
+          name: profile.name,
+          country: profile.country,
+        },
       });
       void tryRegisterPushToken();
 

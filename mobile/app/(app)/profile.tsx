@@ -72,6 +72,7 @@ export default function ProfileScreen() {
           id: profile.data.id,
           phoneNumber: profile.data.phone_number,
           name: profile.data.name,
+          country: profile.data.country,
         });
     } finally {
       setRefreshing(false);
@@ -109,7 +110,12 @@ export default function ProfileScreen() {
     setSaveError(null);
     try {
       const updated = await updateProfile({ name: nameInput.trim() });
-      updateChef({ id: updated.id, phoneNumber: updated.phone_number, name: updated.name });
+      updateChef({
+        id: updated.id,
+        phoneNumber: updated.phone_number,
+        name: updated.name,
+        country: updated.country,
+      });
       void qc.invalidateQueries({ queryKey: ['me'] });
       setEditing(false);
     } catch {
@@ -496,7 +502,9 @@ export default function ProfileScreen() {
       <PasscodeModal
         visible={passcodeModalVisible}
         mode={passcodeModalMode}
-        onClose={() => setPasscodeModalVisible(false)}
+        chefId={chef?.id ?? ''}
+        onDismiss={() => setPasscodeModalVisible(false)}
+        onSuccess={() => setPasscodeModalVisible(false)}
       />
     </View>
   );

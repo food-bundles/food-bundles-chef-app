@@ -6,8 +6,8 @@ const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = {
   expo: {
-    name: 'Food Bundles Chef',
-    slug: 'food-bundles-chef-app',
+    name: 'Menu_du__Jour',
+    slug: 'menu-du-jour',
     version: '1.0.0',
     scheme: 'chef',
     orientation: 'portrait',
@@ -43,8 +43,7 @@ module.exports = {
       [
         'expo-camera',
         {
-          cameraPermission:
-            'Allow Food Bundles Chef to access your camera to photograph deliveries.',
+          cameraPermission: 'Allow Menu_du__Jour to access your camera to photograph deliveries.',
         },
       ],
       [
@@ -61,8 +60,8 @@ module.exports = {
       [
         'expo-image-picker',
         {
-          photosPermission: 'Allow Food Bundles Chef to access your photos to set a kitchen photo.',
-          cameraPermission: 'Allow Food Bundles Chef to take a kitchen photo.',
+          photosPermission: 'Allow Menu_du__Jour to access your photos to set a kitchen photo.',
+          cameraPermission: 'Allow Menu_du__Jour to take a kitchen photo.',
         },
       ],
       './plugins/withExpoModulesProguard',
@@ -71,7 +70,7 @@ module.exports = {
         'expo-audio',
         {
           microphonePermission:
-            'Allow Food Bundles Chef to use the microphone so you can talk to the kitchen assistant instead of typing.',
+            'Allow Menu_du__Jour to use the microphone so you can talk to the kitchen assistant instead of typing.',
         },
       ],
       'expo-localization',
@@ -79,9 +78,9 @@ module.exports = {
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Allow Food Bundles Chef to access your location to tag delivery locations and track routes.',
+            'Allow Menu_du__Jour to access your location to tag delivery locations and track routes.',
           locationWhenInUsePermission:
-            'Allow Food Bundles Chef to access your location to tag delivery locations.',
+            'Allow Menu_du__Jour to access your location to tag delivery locations.',
         },
       ],
     ],
@@ -90,7 +89,7 @@ module.exports = {
     },
     extra: {
       eas: {
-        projectId: '1474b1e0-e9bd-4b93-8886-7162930d5f5c',
+        projectId: '62756596-cb80-445a-b10c-95ed08f8ba15',
       },
       router: {
         asyncRoutes: {

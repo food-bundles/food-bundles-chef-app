@@ -1,16 +1,18 @@
 import { Stack, Redirect, router } from 'expo-router';
 import { View, ActivityIndicator } from 'react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSessionStore } from '@/store/session-store';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
 import { useTheme } from '@/providers/ThemeProvider';
+import { LoadingTimeout } from '@/components/feedback/LoadingTimeout';
 
 export default function AppLayout() {
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated);
   const hydrated = useKitchenStore((s) => s._hydrated);
   const activeKitchen = useKitchenStore((s) => s.activeKitchen);
   const tokens = useTheme();
+  const [showTimeout, setShowTimeout] = useState(false);
 
   // Keep kitchens in sync with the store while app screens are mounted.
   const kitchensQuery = useKitchens();
@@ -20,16 +22,41 @@ export default function AppLayout() {
 
   useEffect(() => {
     // After hydration and successful kitchen fetch, if no kitchen exists, redirect to create
+    // BUT ONLY if we're not already in onboarding (which has its own kitchen creation flow)
     if (
       hydrated &&
       !kitchensQuery.isLoading &&
       kitchensQuery.isSuccess &&
       kitchensQuery.data &&
-      kitchensQuery.data.length === 0
+      kitchensQuery.data.length === 0 &&
+      !activeKitchen // Don't redirect if store already has a kitchen (optimistic update)
     ) {
-      router.replace('/(app)/kitchens/create');
+      // Use setTimeout to avoid redirect during render
+      const timer = setTimeout(() => {
+        router.replace('/(app)/kitchens/create');
+      }, 100);
+      return () => clearTimeout(timer);
     }
-  }, [hydrated, kitchensQuery.isLoading, kitchensQuery.isSuccess, kitchensQuery.data]);
+    return undefined;
+  }, [
+    hydrated,
+    kitchensQuery.isLoading,
+    kitchensQuery.isSuccess,
+    kitchensQuery.data,
+    activeKitchen,
+  ]);
+
+  // Show timeout UI after 10 seconds of loading
+  useEffect(() => {
+    if (isLoading) {
+      setShowTimeout(false);
+      const timer = setTimeout(() => {
+        setShowTimeout(true);
+      }, 10000);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [isLoading]);
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/welcome" />;
@@ -37,6 +64,9 @@ export default function AppLayout() {
 
   // Show loading while hydrating or fetching kitchens (prevents flash of "no kitchen" state)
   if (isLoading) {
+    if (showTimeout) {
+      return <LoadingTimeout onRetry={() => void kitchensQuery.refetch()} />;
+    }
     return (
       <View
         style={{

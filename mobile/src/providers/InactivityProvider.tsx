@@ -19,6 +19,7 @@ export function InactivityProvider({ children }: InactivityProviderProps) {
   const checkLockStatus = useInactivityStore((s) => s.checkLockStatus);
   const loadLastActivity = useInactivityStore((s) => s.loadLastActivity);
   const markSuggestionShown = useInactivityStore((s) => s.markSuggestionShown);
+  const unlock = useInactivityStore((s) => s.unlock);
   const dismissSuggestion = useInactivityStore((s) => s.dismissSuggestion);
   const pathname = usePathname();
   const navigationState = useRootNavigationState();

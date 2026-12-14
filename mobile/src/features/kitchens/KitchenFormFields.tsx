@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Camera, ChefHat, ChevronLeft, Clock, MapPin, Users, UtensilsCrossed } from 'lucide-react-native';
+import {
+  Camera,
+  ChefHat,
+  ChevronLeft,
+  Clock,
+  MapPin,
+  Users,
+  UtensilsCrossed,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { AppTextField } from '@/components/ui/AppTextField';
@@ -29,6 +37,8 @@ export interface KitchenFormFieldsProps {
   /** Edit screen: currency changes only through the convert / relabel flow. */
   currencyLocked?: boolean;
   regionSuggestions?: RegionFieldsProps['suggested'];
+  /** Hide region fields (country/currency/timezone) - they're auto-detected */
+  hideRegionFields?: boolean;
   /** Rendered below the fields (archive button, errors). */
   children?: ReactNode;
 }
@@ -47,6 +57,7 @@ export function KitchenFormFields({
   setValue,
   currencyLocked = false,
   regionSuggestions,
+  hideRegionFields = false,
   children,
 }: KitchenFormFieldsProps) {
   const { t } = useTranslation();
@@ -93,7 +104,11 @@ export function KitchenFormFields({
             style={[styles.photo, { backgroundColor: tk.surfaceRaised }]}
           >
             {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.photoImage} accessibilityIgnoresInvertColors />
+              <Image
+                source={{ uri: photoUri }}
+                style={styles.photoImage}
+                accessibilityIgnoresInvertColors
+              />
             ) : (
               <Camera size={26} color={tk.link} strokeWidth={1.75} />
             )}
@@ -103,7 +118,9 @@ export function KitchenFormFields({
 
       <View style={styles.fields}>
         <View style={group}>
-          <View style={iconWrap}><ChefHat size={16} color={tk.link} strokeWidth={2} /></View>
+          <View style={iconWrap}>
+            <ChefHat size={16} color={tk.link} strokeWidth={2} />
+          </View>
           <View style={styles.flex}>
             <Controller
               control={control}
@@ -126,7 +143,9 @@ export function KitchenFormFields({
         </View>
 
         <View style={group}>
-          <View style={iconWrap}><UtensilsCrossed size={16} color={tk.link} strokeWidth={2} /></View>
+          <View style={iconWrap}>
+            <UtensilsCrossed size={16} color={tk.link} strokeWidth={2} />
+          </View>
           <View style={styles.flex}>
             <Controller
               control={control}
@@ -148,7 +167,9 @@ export function KitchenFormFields({
         </View>
 
         <View style={group}>
-          <View style={iconWrap}><MapPin size={16} color={tk.link} strokeWidth={2} /></View>
+          <View style={iconWrap}>
+            <MapPin size={16} color={tk.link} strokeWidth={2} />
+          </View>
           <View style={styles.flex}>
             <Controller
               control={control}
@@ -170,7 +191,9 @@ export function KitchenFormFields({
         </View>
 
         <View style={group}>
-          <View style={iconWrap}><Users size={16} color={tk.link} strokeWidth={2} /></View>
+          <View style={iconWrap}>
+            <Users size={16} color={tk.link} strokeWidth={2} />
+          </View>
           <View style={styles.flex}>
             <Controller
               control={control}
@@ -192,7 +215,9 @@ export function KitchenFormFields({
         </View>
 
         <View style={group}>
-          <View style={iconWrap}><Clock size={16} color={tk.link} strokeWidth={2} /></View>
+          <View style={iconWrap}>
+            <Clock size={16} color={tk.link} strokeWidth={2} />
+          </View>
           <View style={[styles.flex, styles.hoursRow]}>
             {(['openingTime', 'closingTime'] as const).map((field) => (
               <View key={field} style={styles.flex}>
@@ -218,13 +243,15 @@ export function KitchenFormFields({
           </View>
         </View>
 
-        <RegionFields
-          control={control}
-          errors={errors}
-          setValue={setValue}
-          currencyLocked={currencyLocked}
-          suggested={regionSuggestions}
-        />
+        {!hideRegionFields && (
+          <RegionFields
+            control={control}
+            errors={errors}
+            setValue={setValue}
+            currencyLocked={currencyLocked}
+            suggested={regionSuggestions}
+          />
+        )}
 
         {children}
       </View>

@@ -50,6 +50,7 @@ export default function CommandSavedScreen() {
 
   if (!command) return null;
   const opening = today.data?.opening_time ?? '';
+  const ordinalText = ordinal(command.number, i18n.language);
   const statusLabel = t(`commands.status.${command.status}`);
   const showBatchSummary = recordedCommands.length >= 2;
 
@@ -64,9 +65,9 @@ export default function CommandSavedScreen() {
         </Text>
         <Text style={[styles.sub, { color: tk.textMuted }]}>
           {t('commands.savedSub', {
-            ordinal: ordinal(command.number, i18n.language),
+            ordinal: ordinalText,
             time: opening,
-          })}
+          } as Record<string, string>)}
         </Text>
 
         {showBatchSummary && (

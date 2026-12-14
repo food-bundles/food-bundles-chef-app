@@ -3,7 +3,7 @@ import { calculateCommandRevenue, calculateCommandsRevenue } from './command-rev
 import type { CommandDto } from '@/api/commands-api';
 
 const mockCommand = (
-  lines: Array<{ qty: string; unit_price: string; unit_price_currency: string }>,
+  lines: Array<{ qty: number; unit_price: string; unit_price_currency: string }>,
 ): CommandDto =>
   ({
     id: 'cmd-1',
@@ -24,6 +24,7 @@ const mockCommand = (
       menu_item_id: `item-${i}`,
       dish_name: `Dish ${i}`,
       qty: l.qty,
+      accepted_qty: l.qty,
       unit_price: l.unit_price,
       unit_price_currency: l.unit_price_currency,
     })),
@@ -38,31 +39,27 @@ describe('command-revenue', () => {
     });
 
     it('calculates revenue for single line command', () => {
-      const cmd = mockCommand([{ qty: '2', unit_price: '5000', unit_price_currency: 'RWF' }]);
+      const cmd = mockCommand([{ qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]);
       expect(calculateCommandRevenue(cmd)).toEqual({ amount: 10000, currency: 'RWF' });
     });
 
     it('calculates revenue for multi-line command', () => {
       const cmd = mockCommand([
-        { qty: '2', unit_price: '5000', unit_price_currency: 'RWF' },
-        { qty: '1', unit_price: '3000', unit_price_currency: 'RWF' },
-        { qty: '3', unit_price: '2000', unit_price_currency: 'RWF' },
+        { qty: 2, unit_price: '5000', unit_price_currency: 'RWF' },
+        { qty: 1, unit_price: '3000', unit_price_currency: 'RWF' },
+        { qty: 3, unit_price: '2000', unit_price_currency: 'RWF' },
       ]);
       // 2*5000 + 1*3000 + 3*2000 = 10000 + 3000 + 6000 = 19000
       expect(calculateCommandRevenue(cmd)).toEqual({ amount: 19000, currency: 'RWF' });
     });
 
     it('handles decimal quantities', () => {
-      const cmd = mockCommand([
-        { qty: '1.5', unit_price: '4000', unit_price_currency: 'RWF' },
-      ]);
+      const cmd = mockCommand([{ qty: 1.5, unit_price: '4000', unit_price_currency: 'RWF' }]);
       expect(calculateCommandRevenue(cmd)).toEqual({ amount: 6000, currency: 'RWF' });
     });
 
     it('handles decimal prices', () => {
-      const cmd = mockCommand([
-        { qty: '2', unit_price: '1500.50', unit_price_currency: 'RWF' },
-      ]);
+      const cmd = mockCommand([{ qty: 2, unit_price: '1500.50', unit_price_currency: 'RWF' }]);
       expect(calculateCommandRevenue(cmd)).toEqual({ amount: 3001, currency: 'RWF' });
     });
   });
@@ -78,17 +75,15 @@ describe('command-revenue', () => {
     });
 
     it('calculates total revenue for single command', () => {
-      const commands = [
-        mockCommand([{ qty: '2', unit_price: '5000', unit_price_currency: 'RWF' }]),
-      ];
+      const commands = [mockCommand([{ qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }])];
       expect(calculateCommandsRevenue(commands)).toEqual({ amount: 10000, currency: 'RWF' });
     });
 
     it('calculates total revenue for multiple commands', () => {
       const commands = [
-        mockCommand([{ qty: '2', unit_price: '5000', unit_price_currency: 'RWF' }]),
-        mockCommand([{ qty: '1', unit_price: '3000', unit_price_currency: 'RWF' }]),
-        mockCommand([{ qty: '3', unit_price: '2000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 3, unit_price: '2000', unit_price_currency: 'RWF' }]),
       ];
       // 10000 + 3000 + 6000 = 19000
       expect(calculateCommandsRevenue(commands)).toEqual({ amount: 19000, currency: 'RWF' });
@@ -96,9 +91,9 @@ describe('command-revenue', () => {
 
     it('skips commands with no lines', () => {
       const commands = [
-        mockCommand([{ qty: '2', unit_price: '5000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 2, unit_price: '5000', unit_price_currency: 'RWF' }]),
         mockCommand([]),
-        mockCommand([{ qty: '1', unit_price: '3000', unit_price_currency: 'RWF' }]),
+        mockCommand([{ qty: 1, unit_price: '3000', unit_price_currency: 'RWF' }]),
       ];
       expect(calculateCommandsRevenue(commands)).toEqual({ amount: 13000, currency: 'RWF' });
     });

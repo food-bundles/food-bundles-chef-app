@@ -62,6 +62,7 @@ export default function UnlockScreen() {
       }, 1000);
       return () => clearInterval(timer);
     }
+    return undefined;
   }, [lockoutRemaining]);
 
   const loadAttempts = async () => {

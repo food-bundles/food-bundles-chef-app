@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     # Application
     APP_ENV: Literal["development", "staging", "production"] = "development"
-    APP_NAME: str = "Food Bundles Chef API"
+    APP_NAME: str = "Menu_du__Jour API"
     DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"
 

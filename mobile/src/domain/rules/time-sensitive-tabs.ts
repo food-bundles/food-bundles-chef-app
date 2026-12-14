@@ -25,8 +25,10 @@ export interface TabActivationInput {
 
 /** Convert HH:MM string to minutes since midnight */
 function timeToMinutes(time: string): number {
-  const [hour, minute] = time.split(':').map(Number);
-  if (isNaN(hour) || isNaN(minute)) {
+  const parts = time.split(':').map(Number);
+  const hour = parts[0];
+  const minute = parts[1];
+  if (hour === undefined || minute === undefined || isNaN(hour) || isNaN(minute)) {
     throw new Error(`Invalid time format: ${time}`);
   }
   return hour * 60 + minute;

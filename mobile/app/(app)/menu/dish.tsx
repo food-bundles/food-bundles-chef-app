@@ -4,6 +4,7 @@
  * Bundles price and line cost, and the cost card. Save is in the header.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -61,7 +62,10 @@ export default function DishRecipeScreen() {
   const decimals = currency ? minorUnits(currency) : 0;
 
   const items = useMenuItems();
-  const item = useMemo(() => (id ? items.data?.find((m) => m.id === id) : undefined), [id, items.data]);
+  const item = useMemo(
+    () => (id ? items.data?.find((m) => m.id === id) : undefined),
+    [id, items.data],
+  );
   const recipe = useRecipeLines(id ?? '');
   const ingredients = useIngredients();
   const catalog = useCatalog();
@@ -77,12 +81,12 @@ export default function DishRecipeScreen() {
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const qtyRefs = useRef<Record<string, TextInput | null>>({});
+  const qtyRefs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
 
   useEffect(() => {
     if (loaded || !id || !item || !recipe.data || !ingredients.data) return;
     setName(item.name);
-    setPrice(item.selling_price_money?.amount ?? item.selling_price);
+    setPrice(item.selling_price_money?.amount ?? item.selling_price ?? '');
     setCategory(item.category ?? null);
     setActive(item.is_active);
     setLines(draftsFromRecipe(recipe.data, ingredients.data));
@@ -96,7 +100,8 @@ export default function DishRecipeScreen() {
   }));
   const cost = costPerPortion(costLines, decimals);
   const margin = dishMargin(Number.isFinite(sellingPrice) ? sellingPrice : 0, cost.total, decimals);
-  const canSave = name.trim().length > 0 && price.trim().length > 0 && Number.isFinite(sellingPrice) && !saving;
+  const canSave =
+    name.trim().length > 0 && price.trim().length > 0 && Number.isFinite(sellingPrice) && !saving;
 
   const updateLine = (key: string, patch: Partial<DraftLine>) =>
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -168,8 +173,12 @@ export default function DishRecipeScreen() {
         const next = [...prev];
         for (const ing of result.ingredients) {
           const qty = String(Number(ing.qty_per_portion) || '');
-          const kitchenIng = ing.ingredient_id ? known.find((k) => k.id === ing.ingredient_id) : undefined;
-          const product = products.find((p) => p.name.trim().toLowerCase() === ing.name.trim().toLowerCase());
+          const kitchenIng = ing.ingredient_id
+            ? known.find((k) => k.id === ing.ingredient_id)
+            : undefined;
+          const product = products.find(
+            (p) => p.name.trim().toLowerCase() === ing.name.trim().toLowerCase(),
+          );
           const draft = kitchenIng
             ? draftFromIngredient(kitchenIng, qty)
             : product
@@ -203,8 +212,22 @@ export default function DishRecipeScreen() {
       style={[styles.root, { backgroundColor: tk.surface }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: tk.surfaceRaised, borderBottomColor: tk.border }]}>
-        <AppPressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.iconBtn}>
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top + spacing.sm,
+            backgroundColor: tk.surfaceRaised,
+            borderBottomColor: tk.border,
+          },
+        ]}
+      >
+        <AppPressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          style={styles.iconBtn}
+        >
           <ChevronLeft size={26} color={tk.text} />
         </AppPressable>
         <Text style={[styles.title, { color: tk.text }]} accessibilityRole="header">
@@ -216,15 +239,26 @@ export default function DishRecipeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('dish.save')}
           accessibilityState={{ disabled: !canSave, busy: saving }}
-          style={({ pressed }) => [styles.saveBtn, { backgroundColor: tk.primaryTint }, (!canSave || pressed) && styles.dim]}
+          style={({ pressed }) => [
+            styles.saveBtn,
+            { backgroundColor: tk.primaryTint },
+            (!canSave || pressed) && styles.dim,
+          ]}
         >
-          <Text style={[styles.saveText, { color: tk.onPrimaryTint }]}>{saving ? t('dish.saving') : t('dish.save')}</Text>
+          <Text style={[styles.saveText, { color: tk.onPrimaryTint }]}>
+            {saving ? t('dish.saving') : t('dish.save')}
+          </Text>
         </AppPressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
-          <AppTextField label={t('dish.name')} value={name} onChangeText={setName} returnKeyType="next" />
+          <AppTextField
+            label={t('dish.name')}
+            value={name}
+            onChangeText={setName}
+            returnKeyType="next"
+          />
           <AppTextField
             label={t('dish.sellingPrice', { currency })}
             value={price}
@@ -244,7 +278,9 @@ export default function DishRecipeScreen() {
           <View style={styles.switchRow}>
             <View style={styles.flex}>
               <Text style={[styles.switchLabel, { color: tk.text }]}>{t('dish.onMenu')}</Text>
-              <Text style={[styles.muted, { color: tk.textMuted }]}>{active ? t('dish.onMenuHint') : t('dish.offMenuHint')}</Text>
+              <Text style={[styles.muted, { color: tk.textMuted }]}>
+                {active ? t('dish.onMenuHint') : t('dish.offMenuHint')}
+              </Text>
             </View>
             <Switch
               value={active}
@@ -261,17 +297,44 @@ export default function DishRecipeScreen() {
         </View>
 
         {lines.length > 0 ? (
-          <View style={[styles.card, styles.linesCard, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
+          <View
+            style={[
+              styles.card,
+              styles.linesCard,
+              { backgroundColor: tk.surfaceRaised, borderColor: tk.border },
+            ]}
+          >
             {lines.map((line, i) => {
               const qty = parseQty(line.qty);
-              const lc = lineCost({ qty: qty ?? 0, pricePerUnit: line.priceCurrency === currency ? line.pricePerUnit : null }, decimals);
+              const lc = lineCost(
+                {
+                  qty: qty ?? 0,
+                  pricePerUnit: line.priceCurrency === currency ? line.pricePerUnit : null,
+                },
+                decimals,
+              );
               const priceText =
                 line.pricePerUnit !== null && line.priceCurrency
-                  ? formatPerUnit(line.pricePerUnit, line.priceCurrency, currency, line.unit, i18n.language)
+                  ? formatPerUnit(
+                      line.pricePerUnit,
+                      line.priceCurrency,
+                      currency,
+                      line.unit,
+                      i18n.language,
+                    )
                   : t('dish.noPrice');
               const next = lines[i + 1];
               return (
-                <View key={line.key} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tk.border }]}>
+                <View
+                  key={line.key}
+                  style={[
+                    styles.line,
+                    i > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: tk.border,
+                    },
+                  ]}
+                >
                   <View style={styles.lineName}>
                     <Text style={[styles.ingName, { color: tk.text }]} numberOfLines={2}>
                       {line.name}
@@ -292,10 +355,15 @@ export default function DishRecipeScreen() {
                     accessibilityLabel={t('dish.qtyLabel', { name: line.name, unit: line.unit })}
                     placeholder="0"
                     placeholderTextColor={tk.placeholder}
-                    style={[styles.qty, { color: tk.text, borderColor: tk.border, backgroundColor: tk.surfaceRaised }]}
+                    style={[
+                      styles.qty,
+                      { color: tk.text, borderColor: tk.border, backgroundColor: tk.surfaceRaised },
+                    ]}
                   />
                   <Text style={[styles.unit, { color: tk.textMuted }]}>{line.unit}</Text>
-                  <Text style={[styles.lineCost, { color: tk.text }]}>{lc !== null && qty !== null ? formatAmount(lc, currency, i18n.language) : '—'}</Text>
+                  <Text style={[styles.lineCost, { color: tk.text }]}>
+                    {lc !== null && qty !== null ? formatAmount(lc, currency, i18n.language) : '—'}
+                  </Text>
                   <AppPressable
                     onPress={() => removeLine(line.key)}
                     accessibilityRole="button"
@@ -317,15 +385,31 @@ export default function DishRecipeScreen() {
           onPress={() => setSheetOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('dish.addIngredient')}
-          style={({ pressed }) => [styles.addBtn, { borderColor: tk.border }, pressed && styles.dim]}
+          style={({ pressed }) => [
+            styles.addBtn,
+            { borderColor: tk.border },
+            pressed && styles.dim,
+          ]}
         >
           <Plus size={20} color={tk.link} />
-          <Text style={[styles.addText, { color: tk.link }]}>{photoBusy ? t('dish.photoWorking') : t('dish.addIngredient')}</Text>
+          <Text style={[styles.addText, { color: tk.link }]}>
+            {photoBusy ? t('dish.photoWorking') : t('dish.addIngredient')}
+          </Text>
         </AppPressable>
 
         <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
-          <CostRow label={t('dish.costPerPortion')} value={`${formatAmount(cost.total, currency, i18n.language)}${cost.complete ? '' : ' *'}`} />
-          <CostRow label={t('dish.sellingPriceShort')} value={Number.isFinite(sellingPrice) && price ? formatAmount(sellingPrice, currency, i18n.language) : '—'} />
+          <CostRow
+            label={t('dish.costPerPortion')}
+            value={`${formatAmount(cost.total, currency, i18n.language)}${cost.complete ? '' : ' *'}`}
+          />
+          <CostRow
+            label={t('dish.sellingPriceShort')}
+            value={
+              Number.isFinite(sellingPrice) && price
+                ? formatAmount(sellingPrice, currency, i18n.language)
+                : '—'
+            }
+          />
           <CostRow
             label={t('dish.margin', { currency })}
             value={
@@ -335,7 +419,9 @@ export default function DishRecipeScreen() {
             }
             strong
           />
-          {!cost.complete ? <Text style={[styles.muted, { color: tk.textMuted }]}>{t('dish.costIncomplete')}</Text> : null}
+          {!cost.complete ? (
+            <Text style={[styles.muted, { color: tk.textMuted }]}>{t('dish.costIncomplete')}</Text>
+          ) : null}
         </View>
 
         {error ? (
@@ -350,9 +436,15 @@ export default function DishRecipeScreen() {
         catalog={catalog.data ?? []}
         ingredients={ingredients.data ?? []}
         takenIngredientIds={lines.map((l) => l.ingredientId).filter((v): v is string => Boolean(v))}
-        takenCatalogIds={lines.map((l) => l.catalogProductId).filter((v): v is string => Boolean(v))}
+        takenCatalogIds={lines
+          .map((l) => l.catalogProductId)
+          .filter((v): v is string => Boolean(v))}
         currency={currency}
-        secondaryAction={features.dish_analysis ? { label: t('dish.fromPhoto'), onPress: pickPhotoSource } : undefined}
+        secondaryAction={
+          features.dish_analysis
+            ? { label: t('dish.fromPhoto'), onPress: pickPhotoSource }
+            : undefined
+        }
         onAdd={addLine}
         onClose={() => setSheetOpen(false)}
       />
@@ -360,12 +452,27 @@ export default function DishRecipeScreen() {
   );
 }
 
-function CostRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function CostRow({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
   const tk = useTheme();
   return (
     <View style={styles.costRow}>
       <Text style={[styles.costLabel, { color: tk.textMuted }]}>{label}</Text>
-      <Text style={[strong ? styles.costStrong : styles.costValue, { color: strong ? tk.link : tk.text }]}>{value}</Text>
+      <Text
+        style={[
+          strong ? styles.costStrong : styles.costValue,
+          { color: strong ? tk.link : tk.text },
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -381,22 +488,52 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  iconBtn: { width: MIN_TOUCH_SIZE, height: MIN_TOUCH_SIZE, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: {
+    width: MIN_TOUCH_SIZE,
+    height: MIN_TOUCH_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { flex: 1, fontSize: fontSize.xl, fontWeight: fontWeight.bold },
-  saveBtn: { minHeight: MIN_TOUCH_SIZE, paddingHorizontal: spacing.md + 4, borderRadius: radius.full, justifyContent: 'center' },
+  saveBtn: {
+    minHeight: MIN_TOUCH_SIZE,
+    paddingHorizontal: spacing.md + 4,
+    borderRadius: radius.full,
+    justifyContent: 'center',
+  },
   saveText: { fontSize: fontSize.base, fontWeight: fontWeight.bold },
   dim: { opacity: 0.5 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing['2xl'] },
-  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, gap: spacing.md },
+  card: {
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
   linesCard: { paddingVertical: 0, gap: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_SIZE },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_SIZE,
+  },
   switchLabel: { fontSize: fontSize.base, fontWeight: fontWeight.semibold },
   muted: { fontSize: fontSize.sm },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  section: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
+  section: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   sectionRight: { fontSize: fontSize.sm },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm + 2 },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 2,
+  },
   lineName: { flex: 1, minWidth: 0 },
   ingName: { fontSize: fontSize.base, fontWeight: fontWeight.semibold },
   qty: {

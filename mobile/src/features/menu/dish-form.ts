@@ -72,11 +72,19 @@ export function draftFromIngredient(ing: IngredientDto, qty = ''): DraftLine {
 }
 
 /** A recipe line for a catalogue product. Reuses the kitchen ingredient linked to it if any. */
-export function draftFromCatalog(product: CatalogProductDto, ingredients: readonly IngredientDto[], qty = ''): DraftLine {
+export function draftFromCatalog(
+  product: CatalogProductDto,
+  ingredients: readonly IngredientDto[],
+  qty = '',
+): DraftLine {
   const linked = ingredients.find((i) => i.catalog_product_id === product.id);
   if (linked) return draftFromIngredient(linked, qty);
   const money = product.reference_price_money;
-  const amount = money ? Number(money.amount) : product.reference_price !== null ? Number(product.reference_price) : null;
+  const amount = money
+    ? Number(money.amount)
+    : product.reference_price !== null
+      ? Number(product.reference_price)
+      : null;
   return {
     key: newLineKey(),
     ingredientId: null,
@@ -91,7 +99,13 @@ export function draftFromCatalog(product: CatalogProductDto, ingredients: readon
 }
 
 /** A custom ingredient typed by the chef (not in the catalogue), with their own price. */
-export function draftCustom(name: string, unit: string, price: number | null, currency: string, qty = ''): DraftLine {
+export function draftCustom(
+  name: string,
+  unit: string,
+  price: number | null,
+  currency: string,
+  qty = '',
+): DraftLine {
   return {
     key: newLineKey(),
     ingredientId: null,
@@ -106,7 +120,10 @@ export function draftCustom(name: string, unit: string, price: number | null, cu
 }
 
 /** Draft lines from the saved recipe and the kitchen's ingredients. */
-export function draftsFromRecipe(lines: readonly RecipeLineDto[], ingredients: readonly IngredientDto[]): DraftLine[] {
+export function draftsFromRecipe(
+  lines: readonly RecipeLineDto[],
+  ingredients: readonly IngredientDto[],
+): DraftLine[] {
   return lines.map((line) => {
     const ing = ingredients.find((i) => i.id === line.ingredient_id);
     const base: DraftLine = ing
@@ -136,7 +153,10 @@ export interface RecipePlan {
  * What to send so the saved recipe equals the draft: new lines, changed quantities and
  * removed lines. Lines with no valid quantity are not saved.
  */
-export function planRecipeSave(original: readonly RecipeLineDto[], draft: readonly DraftLine[]): RecipePlan {
+export function planRecipeSave(
+  original: readonly RecipeLineDto[],
+  draft: readonly DraftLine[],
+): RecipePlan {
   const kept = new Set<string>();
   const add: DraftLine[] = [];
   const update: { lineId: string; qty: string }[] = [];
@@ -162,7 +182,7 @@ export interface DishInput {
   itemId?: string;
   menuId?: string;
   name: string;
-  /** Decimal string in the kitchen's currency. */
+  /** Decimal string in the kitchen's currency (optional when selling_prices feature is OFF). */
   price: string;
   currency: string;
   category: MenuItemCategory | null;
@@ -179,21 +199,25 @@ export async function saveDish(
   defaultMenuName: string,
 ): Promise<string> {
   let itemId = dish.itemId;
+  const priceValue = dish.price.trim() ? dish.price : undefined;
+
   if (itemId && dish.menuId) {
     await updateMenuItem(kitchenId, dish.menuId, itemId, {
       name: dish.name.trim(),
-      selling_price: dish.price,
-      selling_price_currency: dish.currency,
+      selling_price: priceValue,
+      selling_price_currency: priceValue ? dish.currency : undefined,
       category: dish.category,
       is_active: dish.isActive,
     });
   } else {
     const menus = await listMenus(kitchenId);
-    const menuId = menus.find((m) => m.is_active)?.id ?? (await createMenu(kitchenId, { name: defaultMenuName })).id;
+    const menuId =
+      menus.find((m) => m.is_active)?.id ??
+      (await createMenu(kitchenId, { name: defaultMenuName })).id;
     const created = await createMenuItem(kitchenId, menuId, {
       name: dish.name.trim(),
-      selling_price: dish.price,
-      selling_price_currency: dish.currency,
+      selling_price: priceValue,
+      selling_price_currency: priceValue ? dish.currency : undefined,
       category: dish.category,
     });
     itemId = created.id;
@@ -202,9 +226,11 @@ export async function saveDish(
 
   const plan = planRecipeSave(original, draft);
   for (const lineId of plan.remove) await deleteRecipeLine(kitchenId, itemId, lineId);
-  for (const u of plan.update) await updateRecipeLine(kitchenId, itemId, u.lineId, { qty_per_portion: u.qty });
+  for (const u of plan.update)
+    await updateRecipeLine(kitchenId, itemId, u.lineId, { qty_per_portion: u.qty });
   for (const line of plan.add) {
-    const ingredientId = line.ingredientId ?? (await ensureIngredient(kitchenId, line, ingredients));
+    const ingredientId =
+      line.ingredientId ?? (await ensureIngredient(kitchenId, line, ingredients));
     await addRecipeLine(kitchenId, itemId, {
       ingredient_id: ingredientId,
       qty_per_portion: String(parseQty(line.qty)),
@@ -215,7 +241,11 @@ export async function saveDish(
 }
 
 /** The kitchen ingredient for a draft line, created (catalogue-linked or custom) when missing. */
-export async function ensureIngredient(kitchenId: string, line: DraftLine, ingredients: readonly IngredientDto[]): Promise<string> {
+export async function ensureIngredient(
+  kitchenId: string,
+  line: DraftLine,
+  ingredients: readonly IngredientDto[],
+): Promise<string> {
   const existing = line.catalogProductId
     ? ingredients.find((i) => i.catalog_product_id === line.catalogProductId)
     : ingredients.find((i) => i.name.trim().toLowerCase() === line.name.trim().toLowerCase());

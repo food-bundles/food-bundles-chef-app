@@ -1,4 +1,4 @@
-# Food Bundles Chef App — Mobile
+# Menu_du__Jour App — Mobile
 
 > Order right. Receive right. Know your stock before service.
 

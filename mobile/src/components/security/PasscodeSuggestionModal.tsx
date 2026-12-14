@@ -32,8 +32,8 @@ export function PasscodeSuggestionModal({
           style={[styles.dialog, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
         >
           {/* Icon */}
-          <View style={[styles.iconContainer, { backgroundColor: tk.actionTint }]}>
-            <Lock size={32} color={tk.action} strokeWidth={2} />
+          <View style={[styles.iconContainer, { backgroundColor: tk.primaryTint }]}>
+            <Lock size={32} color={tk.primary} strokeWidth={2} />
           </View>
 
           {/* Title */}
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   message: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.base,
     lineHeight: 22,
     textAlign: 'center',
   },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   buttonText: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.base,
     fontWeight: '600' as const,
   },
 });
