@@ -24,12 +24,14 @@ import {
   ServiceCard,
 } from '@/features/home/HomeViews';
 import { TimeSensitiveTabs } from '@/features/home/TimeSensitiveTabs';
+import { useTabSelectionSync } from '@/features/home/tab-selection-store';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { CommandSummaryCard } from '@/features/commands/CommandCard';
 import { FloatingAIButton } from '@/components/ui/FloatingAIButton';
 import { formatDayShort } from '@/lib/format';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, spacing } from '@/lib/theme';
+import type { TabName } from '@/domain/rules/time-sensitive-tabs';
 
 /**
  * Home: one job at a time (spec screens 01–03). The state is calculated from the time, the
@@ -43,6 +45,13 @@ export default function HomeScreen() {
   const chef = useSessionStore((s) => s.chef);
   const home = useHome();
   const [refreshing, setRefreshing] = useState(false);
+
+  // TODO Phase 1: Get enabled tabs from feature flags
+  // For now, all tabs are enabled by default
+  const enabledTabs: TabName[] = ['receive', 'commands', 'requisition'];
+
+  // Sync tab selection with time and app lifecycle
+  useTabSelectionSync(home.openingTime, home.closingTime, enabledTabs);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -131,6 +140,7 @@ export default function HomeScreen() {
           openingTime={home.openingTime}
           closingTime={home.closingTime}
           currentState={home.state}
+          enabledTabs={enabledTabs}
         />
         <Text style={[styles.dateLine, { color: tk.textMuted }]}>{dateLine}</Text>
         {home.error ? (
