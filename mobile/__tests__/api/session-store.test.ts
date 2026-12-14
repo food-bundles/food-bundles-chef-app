@@ -11,8 +11,14 @@
 const mockStore: Record<string, string> = {};
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn((key: string) => Promise.resolve(mockStore[key] ?? null)),
-  setItemAsync: jest.fn((key: string, value: string) => { mockStore[key] = value; return Promise.resolve(); }),
-  deleteItemAsync: jest.fn((key: string) => { delete mockStore[key]; return Promise.resolve(); }),
+  setItemAsync: jest.fn((key: string, value: string) => {
+    mockStore[key] = value;
+    return Promise.resolve();
+  }),
+  deleteItemAsync: jest.fn((key: string) => {
+    delete mockStore[key];
+    return Promise.resolve();
+  }),
 }));
 
 // eslint-disable-next-line import/first
@@ -79,7 +85,7 @@ describe('useSessionStore.signIn', () => {
     await useSessionStore.getState().signIn({
       accessToken: validAccessToken(),
       refreshToken: validRefreshToken(),
-      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: 'Alice' },
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: 'Alice', country: null },
     });
 
     const state = useSessionStore.getState();
@@ -94,7 +100,7 @@ describe('useSessionStore.signIn', () => {
     await useSessionStore.getState().signIn({
       accessToken: at,
       refreshToken: rt,
-      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null },
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null, country: null },
     });
 
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith('fb.chef.access_token', at);
@@ -109,7 +115,7 @@ describe('useSessionStore.signOut', () => {
     await useSessionStore.getState().signIn({
       accessToken: validAccessToken(),
       refreshToken: validRefreshToken(),
-      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null },
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null, country: null },
     });
 
     await useSessionStore.getState().signOut();
@@ -196,7 +202,7 @@ describe('useSessionStore.onTokensRefreshed', () => {
     await useSessionStore.getState().signIn({
       accessToken: expiredAccessToken(),
       refreshToken: validRefreshToken(),
-      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null },
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null, country: null },
     });
 
     const newAt = validAccessToken();
@@ -228,7 +234,7 @@ describe('sessionTokenProvider', () => {
     await useSessionStore.getState().signIn({
       accessToken: validAccessToken(),
       refreshToken: validRefreshToken(),
-      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null },
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: null, country: null },
     });
 
     await sessionTokenProvider.onAuthFailure();

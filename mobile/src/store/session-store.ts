@@ -113,7 +113,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       const chefId = payload?.sub ?? decodeJwtPayload(refreshToken)?.sub;
       if (chefId) {
         set({
-          chef: { id: chefId, phoneNumber: '', name: null },
+          chef: { id: chefId, phoneNumber: '', name: null, country: null },
           isAuthenticated: true,
           isRestoring: false,
         });
@@ -176,7 +176,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       set((s) => ({
         chef: s.chef
           ? { ...s.chef, id: payload.sub }
-          : { id: payload.sub, phoneNumber: '', name: null },
+          : { id: payload.sub, phoneNumber: '', name: null, country: null },
         isAuthenticated: true,
       }));
     }
