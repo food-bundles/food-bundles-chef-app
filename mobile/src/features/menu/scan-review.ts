@@ -25,7 +25,7 @@ export interface ReviewRow {
   /** Line of menu text the item was read from (shown to help checking). */
   sourceText: string | null;
   /** Existing menu item with the same name — selecting the row updates its price. */
-  duplicateOf: { id: string; menuId: string; name: string; price: string } | null;
+  duplicateOf: { id: string; menuId: string; name: string; price: string | null } | null;
   /** Request id of the extraction (menu page) this row came from. */
   requestId: string;
 }
@@ -80,7 +80,11 @@ export function buildReviewRows(
       key: makeKey(),
       name,
       // v2: the settled price in the kitchen's currency; v1 servers send a whole number.
-      price: item.price_money ? item.price_money.amount : item.price != null && item.price > 0 ? String(item.price) : '',
+      price: item.price_money
+        ? item.price_money.amount
+        : item.price != null && item.price > 0
+          ? String(item.price)
+          : '',
       category: item.category,
       description: item.description,
       selected: !match,
@@ -100,7 +104,11 @@ export function buildReviewRows(
  * What the chef should look at on a row, in display order. Prices are compared with
  * the existing menu (or, for a new menu, with the other scanned prices).
  */
-export function rowFlags(row: ReviewRow, peerPrices: readonly PricePoint[], currency: string): RowFlag[] {
+export function rowFlags(
+  row: ReviewRow,
+  peerPrices: readonly PricePoint[],
+  currency: string,
+): RowFlag[] {
   const flags: RowFlag[] = [];
   if (row.nameConfidence < LOW_CONFIDENCE) flags.push('check_name');
   const price = priceAmount(row.price);
@@ -114,7 +122,9 @@ export function rowFlags(row: ReviewRow, peerPrices: readonly PricePoint[], curr
   }
   if (row.duplicateOf) {
     flags.push(
-      price !== null && price !== priceAmount(row.duplicateOf.price) ? 'duplicate_new_price' : 'duplicate_same_price',
+      price !== null && price !== priceAmount(row.duplicateOf.price)
+        ? 'duplicate_new_price'
+        : 'duplicate_same_price',
     );
   }
   return flags;
@@ -124,10 +134,21 @@ export function rowFlags(row: ReviewRow, peerPrices: readonly PricePoint[], curr
  * Prices the anomaly check compares `row` against: the live menu when it has enough
  * priced items, otherwise the other scanned rows (never the row itself).
  */
-export function peerPricesFor(row: ReviewRow, menu: MenuItemDto[], rows: ReviewRow[], currency: string): PricePoint[] {
+export function peerPricesFor(
+  row: ReviewRow,
+  menu: MenuItemDto[],
+  rows: ReviewRow[],
+  currency: string,
+): PricePoint[] {
   const live = menu
-    .map((m) => ({ amount: priceAmount(m.selling_price), currency: m.selling_price_currency ?? currency }))
-    .filter((p): p is PricePoint => p.amount !== null && p.currency.toUpperCase() === currency.toUpperCase());
+    .map((m) => ({
+      amount: priceAmount(m.selling_price),
+      currency: m.selling_price_currency ?? currency,
+    }))
+    .filter(
+      (p): p is PricePoint =>
+        p.amount !== null && p.currency.toUpperCase() === currency.toUpperCase(),
+    );
   if (live.length >= 2) return live;
   return rows
     .filter((r) => r.key !== row.key)

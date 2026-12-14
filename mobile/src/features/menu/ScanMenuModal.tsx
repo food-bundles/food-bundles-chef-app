@@ -14,7 +14,14 @@ import { SelectableChip } from '@/components/ui/SelectableChip';
 import { ThemedTextInput } from '@/components/ui/ThemedTextInput';
 import { AttachSheet, type AttachSource } from '@/features/agent/AttachSheet';
 import { AiError, newRequestId } from '@/features/ai/ai-client';
-import { classifyImage, extractMenu, resolveMenu, sendAiFeedback, useAiFeatures, type UploadCallbacks } from '@/features/ai/api';
+import {
+  classifyImage,
+  extractMenu,
+  resolveMenu,
+  sendAiFeedback,
+  useAiFeatures,
+  type UploadCallbacks,
+} from '@/features/ai/api';
 import { ClarificationCard } from '@/features/ai/ClarificationCard';
 import { applyAnswer, currentQuestion } from '@/features/ai/clarify';
 import { PhotoKindPicker, type PickableKind } from '@/features/ai/PhotoKindPicker';
@@ -23,7 +30,13 @@ import type { PreparedImage } from '@/features/ai/image-prep';
 import type { ImageKind, MenuExtraction } from '@/features/ai/schemas';
 import { useAiTask } from '@/features/ai/useAiTask';
 import { useMenuItems } from '@/features/menu/useMenuItems';
-import { createMenu, createMenuItem, listMenus, MENU_ITEM_CATEGORIES, updateMenuItem } from '@/api/menus-api';
+import {
+  createMenu,
+  createMenuItem,
+  listMenus,
+  MENU_ITEM_CATEGORIES,
+  updateMenuItem,
+} from '@/api/menus-api';
 import { queryKeys } from '@/api/query-keys';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
@@ -120,7 +133,8 @@ export function ScanMenuModal({
           onUploaded: () => undefined,
         });
         if (c.status === 'classify_unavailable' || c.kind === null) return { type: 'pick' };
-        if (c.image_quality !== null && c.image_quality !== 'ok') throw new AiError(c.image_quality);
+        if (c.image_quality !== null && c.image_quality !== 'ok')
+          throw new AiError(c.image_quality);
         if (c.kind !== 'menu') return { type: 'other', kind: c.kind };
       }
       skipClassifyRef.current = false;
@@ -150,7 +164,13 @@ export function ScanMenuModal({
     addRows(result.extraction);
   };
   const addRows = (extraction: MenuExtraction) => {
-    const added = buildReviewRows(extraction.items, menu, rows, newRequestId, extraction.request_id);
+    const added = buildReviewRows(
+      extraction.items,
+      menu,
+      rows,
+      newRequestId,
+      extraction.request_id,
+    );
     setRows((prev) => [...prev, ...added]);
     setEmptyPage(added.length === 0);
   };
@@ -228,7 +248,10 @@ export function ScanMenuModal({
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
       uri = result.canceled ? undefined : result.assets[0]?.uri;
     } else {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
       uri = result.canceled ? undefined : result.assets[0]?.uri;
     }
     if (uri) scanPhoto(uri);
@@ -251,7 +274,12 @@ export function ScanMenuModal({
       pages.set(row.requestId, page);
     }
     pages.forEach((counts, requestId) =>
-      sendAiFeedback(kitchenId, { request_id: requestId, feature: 'menu_scan', outcome, ...counts }),
+      sendAiFeedback(kitchenId, {
+        request_id: requestId,
+        feature: 'menu_scan',
+        outcome,
+        ...counts,
+      }),
     );
   };
 
@@ -280,7 +308,8 @@ export function ScanMenuModal({
 
   const handOff = (kind: ImageKind, uri: string) => {
     close();
-    if (kind === 'dish') router.push({ pathname: '/(app)/menu/create-item', params: { photoUri: uri } });
+    if (kind === 'dish')
+      router.push({ pathname: '/(app)/menu/create-item', params: { photoUri: uri } });
     if (kind === 'receipt' || kind === 'delivery_note') {
       router.push({ pathname: '/(app)/receiving/quick', params: { photoUri: uri } });
     }
@@ -315,7 +344,8 @@ export function ScanMenuModal({
     try {
       const menus = await listMenus(kitchenId);
       const menuId =
-        menus.find((m) => m.is_active)?.id ?? (await createMenu(kitchenId, { name: t('createItem.defaultMenuName') })).id;
+        menus.find((m) => m.is_active)?.id ??
+        (await createMenu(kitchenId, { name: t('createItem.defaultMenuName') })).id;
       for (let i = 0; i < plan.creates.length; i += IMPORT_CONCURRENCY) {
         const batch = plan.creates.slice(i, i + IMPORT_CONCURRENCY);
         const created = await Promise.all(
@@ -334,13 +364,22 @@ export function ScanMenuModal({
             ),
           ),
         );
-        created.forEach((item) => outcome.created.push({ id: item.id, menuId: item.menu_id, name: item.name }));
+        created.forEach((item) =>
+          outcome.created.push({ id: item.id, menuId: item.menu_id, name: item.name }),
+        );
       }
       for (const row of plan.updates) {
         const dup = row.duplicateOf;
         if (!dup) continue;
-        await updateMenuItem(kitchenId, dup.menuId, dup.id, { selling_price: String(Number(row.price)) });
-        outcome.updated.push({ id: dup.id, menuId: dup.menuId, name: dup.name, previousPrice: dup.price });
+        await updateMenuItem(kitchenId, dup.menuId, dup.id, {
+          selling_price: String(Number(row.price)),
+        });
+        outcome.updated.push({
+          id: dup.id,
+          menuId: dup.menuId,
+          name: dup.name,
+          previousPrice: dup.price ?? '',
+        });
       }
       void qc.invalidateQueries({ queryKey: queryKeys.menu.items(chefId, kitchenId) });
       reportOutcome('user_imported', [...plan.creates, ...plan.updates]);
@@ -379,7 +418,13 @@ export function ScanMenuModal({
           {resolveError}
         </Text>
       ) : null}
-      <AppButton label={t('clarify.skipAll')} variant="ghost" onPress={skipQuestions} disabled={resolving} accessibilityHint={t('clarify.skipAllHint')} />
+      <AppButton
+        label={t('clarify.skipAll')}
+        variant="ghost"
+        onPress={skipQuestions}
+        disabled={resolving}
+        accessibilityHint={t('clarify.skipAllHint')}
+      />
     </View>
   ) : null;
 
@@ -390,7 +435,9 @@ export function ScanMenuModal({
         actions={[
           {
             kind: 'create',
-            label: importing ? t('menu.scan.importing') : t('menu.scan.importN', { count: importCount }),
+            label: importing
+              ? t('menu.scan.importing')
+              : t('menu.scan.importN', { count: importCount }),
             onPress: () => void doImport(),
             loading: importing,
             disabled: importCount === 0 || busy,
@@ -409,18 +456,25 @@ export function ScanMenuModal({
         }
       >
         <View style={styles.summaryRow}>
-          <Text style={[styles.summary, { color: tokens.text }]}>{t('menu.scan.found', { count: rows.length })}</Text>
+          <Text style={[styles.summary, { color: tokens.text }]}>
+            {t('menu.scan.found', { count: rows.length })}
+          </Text>
           <Text style={[styles.summaryMuted, { color: tokens.textMuted }]}>
             {t('menu.scan.selected', { count: selectedCount })}
           </Text>
         </View>
-        <Text style={[styles.estimate, { color: tokens.warningText }]}>{t('menu.scan.reviewHint')}</Text>
+        <Text style={[styles.estimate, { color: tokens.warningText }]}>
+          {t('menu.scan.reviewHint')}
+        </Text>
         {questionCard}
 
         {busy ? (
           <AiStatusPanel state={task.state} onCancel={task.cancel} onRetry={task.retry} />
         ) : emptyPage ? (
-          <Text style={[styles.summaryMuted, { color: tokens.textMuted }]} accessibilityLiveRegion="polite">
+          <Text
+            style={[styles.summaryMuted, { color: tokens.textMuted }]}
+            accessibilityLiveRegion="polite"
+          >
             {t('menu.scan.noNewItems')}
           </Text>
         ) : null}
@@ -435,7 +489,12 @@ export function ScanMenuModal({
           />
         ))}
 
-        <View style={[styles.list, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}>
+        <View
+          style={[
+            styles.list,
+            { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border },
+          ]}
+        >
           <ListRow
             icon={<Plus size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
@@ -450,7 +509,14 @@ export function ScanMenuModal({
   } else {
     body = (
       <View style={styles.pad}>
-        {photo ? <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+        {photo ? (
+          <Image
+            source={{ uri: photo }}
+            style={styles.photo}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+        ) : null}
 
         {!scanAvailable ? (
           <Card>
@@ -458,21 +524,44 @@ export function ScanMenuModal({
             <AppButton label={t('menu.addManually')} onPress={goManual} />
           </Card>
         ) : busy ? (
-          <AiStatusPanel state={task.state} onCancel={task.cancel} onRetry={task.retry} onManual={goManual} manualLabel={t('menu.addManually')} />
+          <AiStatusPanel
+            state={task.state}
+            onCancel={task.cancel}
+            onRetry={task.retry}
+            onManual={goManual}
+            manualLabel={t('menu.addManually')}
+          />
         ) : questionCard ? (
           questionCard
         ) : picking ? (
           <Card>
             <PhotoKindPicker onPick={onPickKind} />
-            <AppButton label={t('menu.scan.tryAnother')} variant="ghost" onPress={() => setSourceOpen(true)} />
+            <AppButton
+              label={t('menu.scan.tryAnother')}
+              variant="ghost"
+              onPress={() => setSourceOpen(true)}
+            />
           </Card>
         ) : route ? (
-          <RouteNotice kind={route.kind} onHandOff={() => handOff(route.kind, route.uri)} onRetake={() => setSourceOpen(true)} onManual={goManual} />
+          <RouteNotice
+            kind={route.kind}
+            onHandOff={() => handOff(route.kind, route.uri)}
+            onRetake={() => setSourceOpen(true)}
+            onManual={goManual}
+          />
         ) : emptyPage ? (
           <Card>
-            <Text style={[styles.cardTitle, { color: tokens.text }]}>{t('menu.noItemsDetected')}</Text>
-            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>{t('menu.scan.howBody')}</Text>
-            <AppButton label={t('menu.retakePhoto')} variant="secondary" onPress={() => setSourceOpen(true)} />
+            <Text style={[styles.cardTitle, { color: tokens.text }]}>
+              {t('menu.noItemsDetected')}
+            </Text>
+            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>
+              {t('menu.scan.howBody')}
+            </Text>
+            <AppButton
+              label={t('menu.retakePhoto')}
+              variant="secondary"
+              onPress={() => setSourceOpen(true)}
+            />
             <AppButton label={t('menu.addManually')} onPress={goManual} />
           </Card>
         ) : (
@@ -480,18 +569,38 @@ export function ScanMenuModal({
             <View style={[styles.guideIcon, { backgroundColor: tokens.primaryTint }]}>
               <ScanLine size={22} color={tokens.onPrimaryTint} />
             </View>
-            <Text style={[styles.cardTitle, { color: tokens.text }]}>{t('menu.scan.howTitle')}</Text>
-            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>{t('menu.scan.howBody')}</Text>
-            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>{t('menu.scan.multiPage')}</Text>
-            <AppButton label={t('menu.scan.takePhoto')} variant="action" onPress={() => void pick('camera')} />
-            <AppButton label={t('menu.scan.fromGallery')} variant="secondary" onPress={() => void pick('photos')} />
+            <Text style={[styles.cardTitle, { color: tokens.text }]}>
+              {t('menu.scan.howTitle')}
+            </Text>
+            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>
+              {t('menu.scan.howBody')}
+            </Text>
+            <Text style={[styles.cardBody, { color: tokens.textMuted }]}>
+              {t('menu.scan.multiPage')}
+            </Text>
+            <AppButton
+              label={t('menu.scan.takePhoto')}
+              variant="action"
+              onPress={() => void pick('camera')}
+            />
+            <AppButton
+              label={t('menu.scan.fromGallery')}
+              variant="secondary"
+              onPress={() => void pick('photos')}
+            />
           </Card>
         )}
 
         {cameraDenied ? (
           <Card>
-            <Text style={[styles.cardBody, { color: tokens.text }]}>{t('menu.scan.cameraDenied')}</Text>
-            <AppButton label={t('settings.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
+            <Text style={[styles.cardBody, { color: tokens.text }]}>
+              {t('menu.scan.cameraDenied')}
+            </Text>
+            <AppButton
+              label={t('settings.openSettings')}
+              variant="secondary"
+              onPress={() => void Linking.openSettings()}
+            />
           </Card>
         ) : null}
       </View>
@@ -506,8 +615,18 @@ export function ScanMenuModal({
       onRequestClose={requestClose}
       onShow={handleShow}
     >
-      <View style={[styles.root, { backgroundColor: tokens.surface, paddingTop: Platform.OS === 'ios' ? 0 : insets.top }]}>
-        <View style={[styles.header, { borderBottomColor: tokens.border, backgroundColor: tokens.surfaceRaised }]}>
+      <View
+        style={[
+          styles.root,
+          { backgroundColor: tokens.surface, paddingTop: Platform.OS === 'ios' ? 0 : insets.top },
+        ]}
+      >
+        <View
+          style={[
+            styles.header,
+            { borderBottomColor: tokens.border, backgroundColor: tokens.surfaceRaised },
+          ]}
+        >
           <View style={[styles.headerIcon, { backgroundColor: tokens.primaryTint }]}>
             <ScanLine size={16} color={tokens.onPrimaryTint} />
           </View>
@@ -519,7 +638,11 @@ export function ScanMenuModal({
             disabled={importing}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-            style={({ pressed }) => [styles.close, { backgroundColor: tokens.surfaceSunken }, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.close,
+              { backgroundColor: tokens.surfaceSunken },
+              pressed && styles.pressed,
+            ]}
           >
             <X size={18} color={tokens.text} />
           </AppPressable>
@@ -540,14 +663,32 @@ export function ScanMenuModal({
 
 function Card({ children }: { children: ReactNode }) {
   const tokens = useTheme();
-  return <View style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}>{children}</View>;
+  return (
+    <View
+      style={[styles.card, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border }]}
+    >
+      {children}
+    </View>
+  );
 }
 
 const ROUTE_KEYS: Record<ImageKind, { title: string; body: string; action?: string }> = {
   menu: { title: 'menu.noItemsDetected', body: 'menu.scan.howBody' },
-  dish: { title: 'menu.scan.route.dishTitle', body: 'menu.scan.route.dishBody', action: 'menu.scan.route.dishAction' },
-  receipt: { title: 'menu.scan.route.receiptTitle', body: 'menu.scan.route.deliveryBody', action: 'menu.scan.route.deliveryAction' },
-  delivery_note: { title: 'menu.scan.route.deliveryTitle', body: 'menu.scan.route.deliveryBody', action: 'menu.scan.route.deliveryAction' },
+  dish: {
+    title: 'menu.scan.route.dishTitle',
+    body: 'menu.scan.route.dishBody',
+    action: 'menu.scan.route.dishAction',
+  },
+  receipt: {
+    title: 'menu.scan.route.receiptTitle',
+    body: 'menu.scan.route.deliveryBody',
+    action: 'menu.scan.route.deliveryAction',
+  },
+  delivery_note: {
+    title: 'menu.scan.route.deliveryTitle',
+    body: 'menu.scan.route.deliveryBody',
+    action: 'menu.scan.route.deliveryAction',
+  },
   stock_shelf: { title: 'menu.scan.route.otherTitle', body: 'menu.scan.howBody' },
   other: { title: 'menu.scan.route.otherTitle', body: 'menu.scan.howBody' },
 };
@@ -573,9 +714,13 @@ function RouteNotice({
         {t(copy.title)}
       </Text>
       <Text style={[styles.cardBody, { color: tokens.textMuted }]}>{t(copy.body)}</Text>
-      {copy.action ? <AppButton label={t(copy.action)} variant="action" onPress={onHandOff} /> : null}
+      {copy.action ? (
+        <AppButton label={t(copy.action)} variant="action" onPress={onHandOff} />
+      ) : null}
       <AppButton label={t('menu.scan.tryAnother')} variant="secondary" onPress={onRetake} />
-      {!copy.action ? <AppButton label={t('menu.addManually')} variant="ghost" onPress={onManual} /> : null}
+      {!copy.action ? (
+        <AppButton label={t('menu.addManually')} variant="ghost" onPress={onManual} />
+      ) : null}
     </Card>
   );
 }
@@ -596,7 +741,8 @@ function ReviewRowCard({
   const currency = useKitchenStore((s) => s.activeKitchen?.currency ?? '');
   const warn = (flag: RowFlag) => flags.includes(flag);
   const nameWarn = warn('check_name');
-  const priceWarn = warn('check_price') || warn('no_price') || warn('price_high') || warn('price_low');
+  const priceWarn =
+    warn('check_price') || warn('no_price') || warn('price_high') || warn('price_low');
   const CheckIcon = row.selected ? CheckSquare : Square;
   const checkboxLabel = row.duplicateOf
     ? t('menu.scan.updatePriceOf', { name: row.duplicateOf.name })
@@ -643,7 +789,11 @@ function ReviewRowCard({
               accessibilityLabel={t('menu.scan.priceLabel', { name: row.name, currency })}
               style={[
                 styles.priceInput,
-                { color: tokens.text, backgroundColor: tokens.surface, borderColor: priceWarn ? tokens.warning : tokens.border },
+                {
+                  color: tokens.text,
+                  backgroundColor: tokens.surface,
+                  borderColor: priceWarn ? tokens.warning : tokens.border,
+                },
               ]}
             />
             <Text style={[styles.unit, { color: tokens.textMuted }]}>RWF</Text>
@@ -669,9 +819,13 @@ function ReviewRowCard({
             return (
               <View key={flag} style={styles.flag}>
                 <AlertTriangle size={14} color={info ? tokens.textMuted : tokens.warningText} />
-                <Text style={[styles.flagText, { color: info ? tokens.textMuted : tokens.warningText }]}>
+                <Text
+                  style={[styles.flagText, { color: info ? tokens.textMuted : tokens.warningText }]}
+                >
                   {t(FLAG_KEYS[flag], {
-                    price: row.duplicateOf ? formatMoney(row.duplicateOf.price, currency, i18n.language) : '',
+                    price: row.duplicateOf
+                      ? formatMoney(row.duplicateOf.price, currency, i18n.language)
+                      : '',
                   })}
                 </Text>
               </View>
@@ -705,18 +859,41 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerTitle: { flex: 1, fontSize: fontSize.lg, fontWeight: fontWeight.bold },
-  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.7 },
   pad: { padding: spacing.md, gap: spacing.md },
   question: { gap: spacing.sm },
   photo: { width: '100%', height: 180, borderRadius: radius.lg },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: spacing.sm },
-  guideIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  guideIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardTitle: { fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   cardBody: { fontSize: fontSize.base, lineHeight: 22 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
   summary: { fontSize: fontSize.base, fontWeight: fontWeight.semibold },
   summaryMuted: { fontSize: fontSize.sm },
   estimate: { fontSize: fontSize.sm, lineHeight: 20 },
@@ -724,7 +901,13 @@ const styles = StyleSheet.create({
   list: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { borderRadius: radius.lg, borderWidth: 1.5, padding: spacing.md, gap: spacing.sm },
   rowTop: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  checkbox: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -spacing.sm },
+  checkbox: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -spacing.sm,
+  },
   rowFields: { flex: 1, gap: spacing.sm },
   nameInput: {
     fontSize: fontSize.base,

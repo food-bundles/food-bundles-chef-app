@@ -1,12 +1,15 @@
 import { useMemo } from 'react';
-import { View, Text, FlatList, StyleSheet, Pressable } from 'react-native';
-import { router } from 'expo-router';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, TrendingUp } from 'lucide-react-native';
+import { TrendingUp } from 'lucide-react-native';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
 import { formatMoney } from '@/lib/money';
-import { generateStatusReport, calculateTopDishes, calculateRevenue } from '@/domain/rules/command-reports';
+import {
+  generateStatusReport,
+  calculateTopDishes,
+  calculateRevenue,
+} from '@/domain/rules/command-reports';
 import type { CommandDto } from '@/api/commands-api';
 import type { CommandStatus } from '@/domain/rules/commands';
 
@@ -20,8 +23,18 @@ export function CommandStatusReport({ commands, status }: Props) {
   const tk = useTheme();
 
   const report = useMemo(() => generateStatusReport(commands, status), [commands, status]);
-  const topDishes = useMemo(() => calculateTopDishes(commands.filter((c) => c.status === status), 5), [commands, status]);
-  const revenue = useMemo(() => calculateRevenue(commands.filter((c) => c.status === status)), [commands, status]);
+  const topDishes = useMemo(
+    () =>
+      calculateTopDishes(
+        commands.filter((c) => c.status === status),
+        5,
+      ),
+    [commands, status],
+  );
+  const revenue = useMemo(
+    () => calculateRevenue(commands.filter((c) => c.status === status)),
+    [commands, status],
+  );
 
   if (report.count === 0) {
     return (
@@ -37,13 +50,27 @@ export function CommandStatusReport({ commands, status }: Props) {
     <View style={styles.root}>
       {/* Summary Cards */}
       <View style={styles.summaryRow}>
-        <View style={[styles.summaryCard, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
-          <Text style={[styles.summaryLabel, { color: tk.textMuted }]}>{t('reports.totalCommands')}</Text>
+        <View
+          style={[
+            styles.summaryCard,
+            { backgroundColor: tk.surfaceRaised, borderColor: tk.border },
+          ]}
+        >
+          <Text style={[styles.summaryLabel, { color: tk.textMuted }]}>
+            {t('reports.totalCommands')}
+          </Text>
           <Text style={[styles.summaryValue, { color: tk.text }]}>{report.count}</Text>
         </View>
         {revenue.length > 0 && (
-          <View style={[styles.summaryCard, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
-            <Text style={[styles.summaryLabel, { color: tk.textMuted }]}>{t('reports.totalSold')}</Text>
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: tk.surfaceRaised, borderColor: tk.border },
+            ]}
+          >
+            <Text style={[styles.summaryLabel, { color: tk.textMuted }]}>
+              {t('reports.totalSold')}
+            </Text>
             {revenue.map((r) => (
               <Text key={r.currency} style={[styles.summaryValue, { color: tk.text }]}>
                 {formatMoney(r.amount, r.currency, i18n.language)}
@@ -55,7 +82,9 @@ export function CommandStatusReport({ commands, status }: Props) {
 
       {/* Top Dishes */}
       {topDishes.length > 0 && (
-        <View style={[styles.section, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
+        <View
+          style={[styles.section, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
+        >
           <View style={styles.sectionHeader}>
             <TrendingUp size={18} color={tk.text} />
             <Text style={[styles.sectionTitle, { color: tk.text }]}>{t('reports.topDishes')}</Text>
@@ -65,11 +94,11 @@ export function CommandStatusReport({ commands, status }: Props) {
               <View style={styles.dishLeft}>
                 <Text style={[styles.dishName, { color: tk.text }]}>{dish.dishName}</Text>
                 <Text style={[styles.dishMeta, { color: tk.textMuted }]}>
-                  {t('reports.portionsSold', { count: dish.qty })}
+                  {t('reports.portionsSold', { count: dish.portionsOrdered })}
                 </Text>
               </View>
               <Text style={[styles.dishTotal, { color: tk.text }]}>
-                {formatMoney(dish.total, dish.currency, i18n.language)}
+                {formatMoney(dish.revenue, dish.currency, i18n.language)}
               </Text>
             </View>
           ))}
@@ -80,13 +109,7 @@ export function CommandStatusReport({ commands, status }: Props) {
       <View style={[styles.section, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
         <Text style={[styles.sectionTitle, { color: tk.text }]}>{t('reports.allCommands')}</Text>
         {report.commands.map((cmd) => (
-          <Pressable
-            key={cmd.id}
-            onPress={() => router.push(`/(app)/commands/${cmd.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={t('reports.viewCommandLabel', { no: cmd.number })}
-            style={[styles.commandRow, { borderTopColor: tk.border }]}
-          >
+          <View key={cmd.id} style={[styles.commandRow, { borderTopColor: tk.border }]}>
             <View style={styles.commandLeft}>
               <Text style={[styles.commandNumber, { color: tk.text }]}>
                 {t('reports.commandNo', { no: cmd.number })}
@@ -98,11 +121,13 @@ export function CommandStatusReport({ commands, status }: Props) {
                     : t('commands.dineIn')
                   : t('commands.toGo')}
                 {' · '}
-                {new Date(cmd.created_at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
+                {new Date(cmd.created_at).toLocaleTimeString(i18n.language, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </Text>
             </View>
-            <ChevronRight size={20} color={tk.textMuted} />
-          </Pressable>
+          </View>
         ))}
       </View>
     </View>

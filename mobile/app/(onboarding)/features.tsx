@@ -72,6 +72,8 @@ export default function OnboardingFeaturesScreen() {
     commands: false,
     menu: false,
     receiving: false,
+    assistant: true,
+    selling_prices: false,
   });
 
   const toggleFeature = (key: keyof KitchenFeaturesDto) => {

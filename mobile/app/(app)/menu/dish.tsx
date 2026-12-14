@@ -86,7 +86,7 @@ export default function DishRecipeScreen() {
   useEffect(() => {
     if (loaded || !id || !item || !recipe.data || !ingredients.data) return;
     setName(item.name);
-    setPrice(item.selling_price_money?.amount ?? item.selling_price);
+    setPrice(item.selling_price_money?.amount ?? item.selling_price ?? '');
     setCategory(item.category ?? null);
     setActive(item.is_active);
     setLines(draftsFromRecipe(recipe.data, ingredients.data));
