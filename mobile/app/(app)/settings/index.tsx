@@ -20,6 +20,7 @@ import {
   Shield,
   Sliders,
   Smartphone,
+  Store,
   Sun,
   Trash2,
   Volume2,
@@ -289,6 +290,13 @@ export default function SettingsScreen() {
             title={t('settings.regional.title')}
             subtitle={t('settings.regional.subtitle')}
             onPress={() => router.push('/(app)/settings/regional')}
+          />
+          <ListRow
+            icon={<Store size={18} color={tokens.link} />}
+            iconBg={tokens.primaryTint}
+            title={t('foodBundles.connect.title')}
+            subtitle={t('foodBundles.connect.rowSubtitle')}
+            onPress={() => router.push('/(app)/settings/food-bundles')}
           />
           <ListRow
             icon={<Globe size={18} color={tokens.link} />}

@@ -119,6 +119,33 @@
       "network": "Nta murandasi uhuza na Food Bundles. Reba interineti wongere ugerageze.",
       "server": "Food Bundles ntisubiza. Ongera ugerageze mu kanya.",
       "malformed": "Food Bundles yohereje igisubizo kitari cyitezwe. Ongera ugerageze nyuma."
+    },
+    "connect": {
+      "title": "Food Bundles",
+      "rowSubtitle": "Huza resitora utumiza ku izina ryayo",
+      "intro": "Injira ukoresheje konti ya Food Bundles resitora yagukoreye. Ibyo utumije bizajya bijya kuri Food Bundles ku izina ry'iyo resitora.",
+      "identifierLabel": "Telefoni, imeyili cyangwa TIN",
+      "identifierPlaceholder": "+250 7XX XXX XXX",
+      "passwordLabel": "Ijambo ry'ibanga cyangwa kode",
+      "passwordNote": "Ijambo ry'ibanga ryawe rijya kuri Food Bundles gusa. Iyi porogaramu ntiribika.",
+      "required": "Birakenewe",
+      "signIn": "Injira",
+      "signingIn": "Kwinjira…",
+      "wrongCredentials": "Telefoni, imeyili cyangwa ijambo ry'ibanga si byo.",
+      "notAffiliateTitle": "Iyi konti ntishobora gutumiza ku izina rya resitora",
+      "notAffiliateBody": "Saba resitora ikwandike nk'umufatanyabikorwa muri Food Bundles, hanyuma winjire ukoresheje kode bakoherereje.",
+      "noAccount": "Nta konti ufite?",
+      "askRestaurant": "Saba resitora inyandike",
+      "askRestaurantHint": "Ifungura gusangiza ubutumwa bugenewe resitora",
+      "askMessage": "Muraho, mwanyandika nk'umufatanyabikorwa kuri Food Bundles kugira ngo njye ntumiza ku gikoni cyacu {{kitchen}}. Izina: {{name}}. Telefoni: {{phone}}.",
+      "connectedAffiliate": "Wahujwe na konti y'umufatanyabikorwa resitora yaguhaye.",
+      "connectedRestaurant": "Wahujwe na konti ya resitora ubwayo.",
+      "restaurantUnnamed": "Resitora",
+      "canOrder": "Ushobora kohereza ibyo utumiza kuri Food Bundles ku izina ry'iyi resitora.",
+      "cannotOrder": "Resitora ntirakwemerera gutumiza. Bayisabe ifungure gutumiza kuri konti yawe.",
+      "disconnect": "Hagarika guhuza",
+      "disconnectTitle": "Hagarika Food Bundles?",
+      "disconnectMessage": "Ntuzongera gutumiza ku izina rya {{restaurant}} kugeza wongeye kwinjira."
     }
   }
 }

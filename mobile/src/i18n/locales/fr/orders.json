@@ -119,6 +119,33 @@
       "network": "Pas de connexion à Food Bundles. Vérifiez internet et réessayez.",
       "server": "Food Bundles ne répond pas. Réessayez dans un instant.",
       "malformed": "Food Bundles a envoyé une réponse inattendue. Réessayez plus tard."
+    },
+    "connect": {
+      "title": "Food Bundles",
+      "rowSubtitle": "Connecter le restaurant pour lequel vous commandez",
+      "intro": "Connectez-vous avec le compte Food Bundles que le restaurant a créé pour vous. Vos commandes partent alors chez Food Bundles pour ce restaurant.",
+      "identifierLabel": "Téléphone, e-mail ou NIF",
+      "identifierPlaceholder": "+250 7XX XXX XXX",
+      "passwordLabel": "Mot de passe ou code",
+      "passwordNote": "Votre mot de passe est envoyé uniquement à Food Bundles. Cette application ne le garde pas.",
+      "required": "Obligatoire",
+      "signIn": "Se connecter",
+      "signingIn": "Connexion…",
+      "wrongCredentials": "Téléphone, e-mail ou mot de passe incorrect.",
+      "notAffiliateTitle": "Ce compte ne peut pas commander pour un restaurant",
+      "notAffiliateBody": "Demandez au restaurant de vous ajouter comme affilié dans Food Bundles, puis connectez-vous avec le code qu'il vous envoie.",
+      "noAccount": "Pas encore de compte ?",
+      "askRestaurant": "Demander au restaurant de m'ajouter",
+      "askRestaurantHint": "Ouvre le partage avec un message pour le restaurant",
+      "askMessage": "Bonjour, merci de m'ajouter comme affilié sur Food Bundles pour que je puisse commander pour notre cuisine {{kitchen}}. Nom : {{name}}. Téléphone : {{phone}}.",
+      "connectedAffiliate": "Connecté avec le compte affilié que le restaurant vous a donné.",
+      "connectedRestaurant": "Connecté avec le compte du restaurant.",
+      "restaurantUnnamed": "Restaurant",
+      "canOrder": "Vous pouvez envoyer des commandes à Food Bundles pour ce restaurant.",
+      "cannotOrder": "Le restaurant ne vous a pas encore autorisé à commander. Demandez-lui d'activer les commandes pour votre compte.",
+      "disconnect": "Déconnecter",
+      "disconnectTitle": "Déconnecter Food Bundles ?",
+      "disconnectMessage": "Vous ne commanderez plus pour {{restaurant}} jusqu'à votre prochaine connexion."
     }
   }
 }

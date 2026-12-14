@@ -132,6 +132,8 @@ export interface FbSession {
   token: string;
   /** The account id behind the token (the affiliator profile id for an affiliator). */
   accountId: string;
+  /** Name on the account (for a restaurant account, the restaurant's name). */
+  name: string | null;
   role: string;
   /** Other roles of the same person (e.g. AFFILIATOR when another opened at login). */
   roles: string[];
@@ -149,6 +151,7 @@ export async function fbLogin(identifier: string, password: string): Promise<FbS
   return {
     token: res.token,
     accountId: res.data.user.id,
+    name: res.data.user.name ?? null,
     role: res.data.activeRole,
     roles: res.data.roles.map((r) => r.role),
   };
@@ -165,6 +168,7 @@ export async function fbSwitchRole(token: string, role: string): Promise<FbSessi
   return {
     token: res.token,
     accountId: res.data.user.id,
+    name: res.data.user.name ?? null,
     role: res.data.activeRole,
     roles: res.data.roles.map((r) => r.role),
   };

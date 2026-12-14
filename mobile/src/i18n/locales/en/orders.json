@@ -119,6 +119,33 @@
       "network": "No connection to Food Bundles. Check your internet and try again.",
       "server": "Food Bundles is not responding. Try again in a moment.",
       "malformed": "Food Bundles sent an unexpected reply. Try again later."
+    },
+    "connect": {
+      "title": "Food Bundles",
+      "rowSubtitle": "Connect the restaurant you order for",
+      "intro": "Sign in with the Food Bundles account the restaurant made for you. Your orders then go to Food Bundles for that restaurant.",
+      "identifierLabel": "Phone, email or TIN",
+      "identifierPlaceholder": "+250 7XX XXX XXX",
+      "passwordLabel": "Password or code",
+      "passwordNote": "Your password is only sent to Food Bundles. This app does not keep it.",
+      "required": "Required",
+      "signIn": "Sign in",
+      "signingIn": "Signing in…",
+      "wrongCredentials": "Wrong phone, email or password.",
+      "notAffiliateTitle": "This account can't order for a restaurant",
+      "notAffiliateBody": "Ask the restaurant to add you as an affiliate in Food Bundles, then sign in with the code they send you.",
+      "noAccount": "No account yet?",
+      "askRestaurant": "Ask the restaurant to add me",
+      "askRestaurantHint": "Opens the share sheet with a message for the restaurant",
+      "askMessage": "Hello, please add me as an affiliate on Food Bundles so I can order for our kitchen {{kitchen}}. Name: {{name}}. Phone: {{phone}}.",
+      "connectedAffiliate": "Connected with the affiliate account the restaurant gave you.",
+      "connectedRestaurant": "Connected with the restaurant's own account.",
+      "restaurantUnnamed": "Restaurant",
+      "canOrder": "You can send orders to Food Bundles for this restaurant.",
+      "cannotOrder": "The restaurant has not allowed you to place orders yet. Ask them to turn on ordering for your account.",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect Food Bundles?",
+      "disconnectMessage": "You will stop ordering for {{restaurant}} until you sign in again."
     }
   }
 }

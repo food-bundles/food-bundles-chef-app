@@ -1,0 +1,87 @@
+import { FbError } from '@/api/fb-client';
+import { fbCanPlaceOrders, fbConnectStep } from '@/features/food-bundles/fb-connect';
+import { FB_SESSION_KEY, useFbSessionStore, type FbLink } from '@/features/food-bundles/fb-session';
+
+const mockStore: Record<string, string> = {};
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn((key: string) => Promise.resolve(mockStore[key] ?? null)),
+  setItemAsync: jest.fn((key: string, value: string) => {
+    mockStore[key] = value;
+    return Promise.resolve();
+  }),
+  deleteItemAsync: jest.fn((key: string) => {
+    delete mockStore[key];
+    return Promise.resolve();
+  }),
+}));
+
+describe('fbConnectStep', () => {
+  it('uses an active affiliate account', () => {
+    expect(fbConnectStep('AFFILIATOR', [])).toBe('affiliate');
+  });
+
+  it('switches to the affiliate role when the person has one', () => {
+    expect(fbConnectStep('RESTAURANT', ['RESTAURANT', 'AFFILIATOR'])).toBe('switch_to_affiliate');
+    expect(fbConnectStep('FARMER', ['AFFILIATOR'])).toBe('switch_to_affiliate');
+  });
+
+  it("accepts the restaurant's or hotel's own account", () => {
+    expect(fbConnectStep('RESTAURANT', ['RESTAURANT'])).toBe('restaurant');
+    expect(fbConnectStep('HOTEL', [])).toBe('restaurant');
+  });
+
+  it('asks to be added when no role can order', () => {
+    expect(fbConnectStep('FARMER', ['FARMER'])).toBe('not_affiliate');
+    expect(fbConnectStep('ADMIN', [])).toBe('not_affiliate');
+  });
+});
+
+describe('fbCanPlaceOrders', () => {
+  it('needs orders.place for an affiliate', () => {
+    expect(fbCanPlaceOrders('affiliate', ['orders.view'])).toBe(false);
+    expect(fbCanPlaceOrders('affiliate', ['orders.view', 'orders.place'])).toBe(true);
+  });
+
+  it('always allows a restaurant account', () => {
+    expect(fbCanPlaceOrders('restaurant', [])).toBe(true);
+  });
+});
+
+const link: FbLink = {
+  token: 'tok',
+  accountId: 'a1',
+  kind: 'affiliate',
+  restaurantName: 'Chez Lando',
+  permissions: ['orders.place'],
+};
+
+describe('useFbSessionStore', () => {
+  beforeEach(async () => {
+    await useFbSessionStore.getState().clear();
+    useFbSessionStore.setState({ hasHydrated: false });
+  });
+
+  it('saves to secure storage and restores on hydrate', async () => {
+    await useFbSessionStore.getState().save(link);
+    expect(JSON.parse(mockStore[FB_SESSION_KEY]!)).toEqual(link);
+    useFbSessionStore.setState({ link: null, hasHydrated: false });
+    await useFbSessionStore.getState().hydrate();
+    expect(useFbSessionStore.getState().link).toEqual(link);
+    expect(useFbSessionStore.getState().hasHydrated).toBe(true);
+  });
+
+  it('ignores a corrupt stored value', async () => {
+    mockStore[FB_SESSION_KEY] = '{"token":1}';
+    await useFbSessionStore.getState().hydrate();
+    expect(useFbSessionStore.getState().link).toBeNull();
+  });
+
+  it('clears the connection on a 401 only', async () => {
+    await useFbSessionStore.getState().save(link);
+    expect(await useFbSessionStore.getState().handleError(new FbError('server'))).toBe(false);
+    expect(useFbSessionStore.getState().link).toEqual(link);
+    expect(await useFbSessionStore.getState().handleError(new FbError('auth'))).toBe(true);
+    expect(useFbSessionStore.getState().link).toBeNull();
+    expect(mockStore[FB_SESSION_KEY]).toBeUndefined();
+  });
+});

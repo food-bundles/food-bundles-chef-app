@@ -61,6 +61,7 @@ describe('fbLogin', () => {
     expect(session).toEqual({
       token: 'tok',
       accountId: 'u1',
+      name: null,
       role: 'RESTAURANT',
       roles: ['AFFILIATOR'],
     });
