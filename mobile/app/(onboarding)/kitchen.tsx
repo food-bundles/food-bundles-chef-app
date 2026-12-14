@@ -15,6 +15,7 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { deviceRegionDefaults } from '@/lib/regions';
 import { loadOnboardingState, saveOnboardingState } from '@/store/onboarding-store';
 import { useSessionStore } from '@/store/session-store';
+import { useKitchenDraftStore } from '@/features/kitchens/kitchen-draft-store';
 import { colors, authPalette } from '@/lib/theme';
 
 export default function OnboardingKitchenScreen() {
@@ -23,7 +24,10 @@ export default function OnboardingKitchenScreen() {
   const insets = useSafeAreaInsets();
   const chef = useSessionStore((s) => s.chef);
   const createKitchen = useCreateKitchen();
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const draft = useKitchenDraftStore((s) => s.draft);
+  const saveDraft = useKitchenDraftStore((s) => s.saveDraft);
+  const clearDraft = useKitchenDraftStore((s) => s.clearDraft);
+  const [photoUri, setPhotoUri] = useState<string | null>(draft?.photoUri ?? null);
 
   // Auto-detect region from device or phone number
   const chefPhone = chef?.phoneNumber;
@@ -33,10 +37,11 @@ export default function OnboardingKitchenScreen() {
     control,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<KitchenFormValues>({
     resolver: zodResolver(kitchenSchema),
-    defaultValues: {
+    defaultValues: draft ?? {
       name: '',
       address: '',
       cuisineType: '',
@@ -48,6 +53,25 @@ export default function OnboardingKitchenScreen() {
       closingTime: DEFAULT_CLOSING_TIME,
     },
   });
+
+  // Auto-save draft as form values change
+  useEffect(() => {
+    const subscription = watch((value) => {
+      saveDraft({
+        name: value.name ?? '',
+        address: value.address ?? '',
+        cuisineType: value.cuisineType ?? '',
+        seatingCapacity: value.seatingCapacity ?? '',
+        country: value.country ?? 'RW',
+        currency: value.currency ?? 'RWF',
+        timezone: value.timezone ?? 'Africa/Kigali',
+        openingTime: value.openingTime ?? DEFAULT_OPENING_TIME,
+        closingTime: value.closingTime ?? DEFAULT_CLOSING_TIME,
+        photoUri,
+      });
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, saveDraft, photoUri]);
 
   const pickPhoto = async (fromCamera: boolean) => {
     const perm = fromCamera
@@ -66,7 +90,10 @@ export default function OnboardingKitchenScreen() {
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
     const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) setPhotoUri(asset.uri);
+    if (asset) {
+      setPhotoUri(asset.uri);
+      saveDraft({ photoUri: asset.uri });
+    }
   };
 
   const showPhotoPicker = () =>
@@ -88,6 +115,9 @@ export default function OnboardingKitchenScreen() {
         opening_time: values.openingTime,
         closing_time: values.closingTime,
       });
+
+      // Clear draft after successful creation
+      clearDraft();
 
       // Mark kitchen step complete
       if (chef?.id) {
