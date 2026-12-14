@@ -108,5 +108,17 @@
     "msgFooter": "Tumiza cyangwa wishyure: food.rw",
     "orderNote": "Ibisabwa byasangijwe kuri WhatsApp",
     "sendError": "Ntibyashobotse kubika ibisabwa. Reba murandasi wongere ugerageze."
+  },
+  "foodBundles": {
+    "errors": {
+      "not_configured": "Food Bundles ntirashyirwa muri iyi porogaramu.",
+      "auth": "Kwinjira kwawe muri Food Bundles ntikugifite agaciro. Ongera winjire.",
+      "forbidden": "Resitora ntiyemereye konti yawe iki gikorwa.",
+      "not_found": "Food Bundles ntiyabonye iki.",
+      "bad_request": "Food Bundles yanze iki cyifuzo. Reba amakuru wongere ugerageze.",
+      "network": "Nta murandasi uhuza na Food Bundles. Reba interineti wongere ugerageze.",
+      "server": "Food Bundles ntisubiza. Ongera ugerageze mu kanya.",
+      "malformed": "Food Bundles yohereje igisubizo kitari cyitezwe. Ongera ugerageze nyuma."
+    }
   }
 }

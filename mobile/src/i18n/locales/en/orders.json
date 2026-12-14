@@ -108,5 +108,17 @@
     "msgFooter": "Order or pay: food.rw",
     "orderNote": "Requisition shared on WhatsApp",
     "sendError": "Couldn't save the requisition. Check your connection and try again."
+  },
+  "foodBundles": {
+    "errors": {
+      "not_configured": "Food Bundles is not set up in this app yet.",
+      "auth": "Your Food Bundles sign-in is not valid. Sign in again.",
+      "forbidden": "The restaurant has not allowed this for your account.",
+      "not_found": "Food Bundles could not find this.",
+      "bad_request": "Food Bundles refused this request. Check the details and try again.",
+      "network": "No connection to Food Bundles. Check your internet and try again.",
+      "server": "Food Bundles is not responding. Try again in a moment.",
+      "malformed": "Food Bundles sent an unexpected reply. Try again later."
+    }
   }
 }
