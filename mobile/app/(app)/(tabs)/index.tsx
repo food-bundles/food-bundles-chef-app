@@ -15,6 +15,7 @@ import { ChefHat } from 'lucide-react-native';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { isFeatureVisible } from '@/domain/rules/visible-features';
 import { useHome } from '@/features/home/useHome';
 import {
   BeforeServiceCard,
@@ -53,13 +54,17 @@ export default function HomeScreen() {
     receiving: false,
     commands: false,
     requisition: true,
+    stock: true,
+    menu: false,
+    assistant: true,
+    selling_prices: false,
   };
 
   // Build enabled tabs list based on feature flags
   const enabledTabs: TabName[] = [];
-  if (effectiveFeatures.receiving) enabledTabs.push('receive');
-  if (effectiveFeatures.commands) enabledTabs.push('commands');
-  if (effectiveFeatures.requisition) enabledTabs.push('requisition');
+  if (isFeatureVisible(effectiveFeatures, 'receiving')) enabledTabs.push('receive');
+  if (isFeatureVisible(effectiveFeatures, 'commands')) enabledTabs.push('commands');
+  if (isFeatureVisible(effectiveFeatures, 'requisition')) enabledTabs.push('requisition');
 
   // Sync tab selection with time and app lifecycle
   useTabSelectionSync(home.openingTime, home.closingTime, enabledTabs);
@@ -94,28 +99,38 @@ export default function HomeScreen() {
 
   let card: ReactNode;
   if (home.state === 'before_service') {
-    card = home.delivery ? (
-      <BeforeServiceCard
-        delivery={home.delivery}
-        onReceive={() => router.push('/(app)/(tabs)/receive')}
-        onSkip={home.skipDelivery}
-      />
-    ) : (
-      <NoDeliveryCard onAddElsewhere={() => router.push('/(app)/(tabs)/receive')} />
-    );
+    // Only show delivery/receiving cards if receiving feature is enabled
+    if (isFeatureVisible(effectiveFeatures, 'receiving')) {
+      card = home.delivery ? (
+        <BeforeServiceCard
+          delivery={home.delivery}
+          onReceive={() => router.push('/(app)/(tabs)/receive')}
+          onSkip={home.skipDelivery}
+        />
+      ) : (
+        <NoDeliveryCard onAddElsewhere={() => router.push('/(app)/(tabs)/receive')} />
+      );
+    } else {
+      card = null;
+    }
   } else if (home.state === 'service') {
-    card = (
-      <ServiceCard
-        counts={home.commandCounts}
-        newest={
-          home.newestCommand ? <CommandSummaryCard command={home.newestCommand} /> : undefined
-        }
-        onOpenCommands={() => router.push('/(app)/(tabs)/commands')}
-        onOpenStatus={(status) =>
-          router.push({ pathname: '/(app)/(tabs)/commands', params: { filterStatus: status } })
-        }
-      />
-    );
+    // Only show commands card if commands feature is enabled
+    if (isFeatureVisible(effectiveFeatures, 'commands')) {
+      card = (
+        <ServiceCard
+          counts={home.commandCounts}
+          newest={
+            home.newestCommand ? <CommandSummaryCard command={home.newestCommand} /> : undefined
+          }
+          onOpenCommands={() => router.push('/(app)/(tabs)/commands')}
+          onOpenStatus={(status) =>
+            router.push({ pathname: '/(app)/(tabs)/commands', params: { filterStatus: status } })
+          }
+        />
+      );
+    } else {
+      card = null;
+    }
   } else {
     card = (
       <EndOfDayCard
@@ -135,6 +150,11 @@ export default function HomeScreen() {
         chefPhotoUri={null}
         onSettings={() => router.push('/(app)/settings')}
         onProfile={() => router.push('/(app)/profile')}
+        onAssistant={
+          isFeatureVisible(effectiveFeatures, 'assistant')
+            ? () => router.push('/(app)/agent')
+            : undefined
+        }
       />
       <ScrollView
         contentContainerStyle={styles.content}
