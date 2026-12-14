@@ -22,8 +22,9 @@ export interface RegionMapping {
  */
 export function mapCountryToRegion(countryCode: string | null | undefined): RegionMapping {
   const code = (countryCode ?? 'RW').toUpperCase();
-  const currency = COMPREHENSIVE_CURRENCY_MAP[code] ?? COMPREHENSIVE_CURRENCY_MAP.RW;
-  const timezone = COMPREHENSIVE_TIMEZONE_MAP[code] ?? COMPREHENSIVE_TIMEZONE_MAP.RW;
+  const currency = COMPREHENSIVE_CURRENCY_MAP[code] ?? COMPREHENSIVE_CURRENCY_MAP.RW ?? 'RWF';
+  const timezone =
+    COMPREHENSIVE_TIMEZONE_MAP[code] ?? COMPREHENSIVE_TIMEZONE_MAP.RW ?? 'Africa/Kigali';
 
   return {
     country: code,
