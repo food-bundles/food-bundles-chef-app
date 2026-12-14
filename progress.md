@@ -5,6 +5,39 @@
 
 ---
 
+## TypeScript Errors: before 65, after 49
+
+**Errors fixed:** 16 total across 7 commits
+
+**Real bugs found:**
+
+1. **ChefSession missing country field**: Code accessed `chef?.country` but type didn't have it (kitchens/create, onboarding/kitchen)
+2. **verify-otp not storing country**: After getMe(), country from profile response was not stored in session
+3. **Country lookup wrong property**: Used `c.code` instead of `c.iso` in phone-number.tsx fallback
+
+**Errors by group:**
+
+- Group 1 (TextInput refs): 6 errors → Fixed with `ComponentRef<typeof TextInput>`
+- Group 2 (useEffect returns): 3 errors → Fixed with explicit `return undefined`
+- Group 3 (i18n type): 1 error → Fixed by extracting ordinal to variable
+- Group 4 (ChefSession.country): 2 errors → Fixed by adding country: string | null to interface
+- Group 5 (duplicate styles): 12 errors → Fixed by removing copy-paste duplicate block
+- Group 6 (ChefSession objects): 14 errors → Fixed by adding country: null to all chef objects
+- Audit fixes: Country.code → Country.iso
+
+**Remaining errors:** 49
+
+- Theme tokens missing (PasscodeSuggestionModal, onboarding/features): 11 errors
+- Test type issues (command-revenue, command-reports, region-mapping): 14 errors
+- Null/undefined handling (menu, sales, features): 9 errors
+- Domain logic (region-mapping, time-sensitive-tabs): 6 errors
+- Missing imports/wrong types (HomeViews, CommandStatusReport, etc): 6 errors
+- i18n type (commands/saved still persists): 1 error
+- ui-gallery HomeHeader props: 1 error
+- scan-review.ts price: 1 error
+
+---
+
 ## Open Items (Phase 2 Remaining)
 
 - [ ] Dish create/edit screen: conditional price field based on `features.selling_prices`
@@ -18,9 +51,11 @@
 ## Phase Status
 
 ### Phase 0c: Persist drafts ✅ Built (not verified)
+
 **Commit:** cccfa1a
 
 **What was built:**
+
 - `kitchen-draft-store.ts`: AsyncStorage persistence with Zustand persist middleware
 - Auto-save kitchen creation form state on every change
 - Clear draft after successful kitchen creation
@@ -28,6 +63,7 @@
 - Traced onboarding flow: kitchen → language → /(app)/(tabs) (no loops)
 
 **Files changed:**
+
 - `mobile/src/features/kitchens/kitchen-draft-store.ts` (new)
 - `mobile/src/features/purchasing/requisition-draft.ts` (added persist)
 - `mobile/src/app/onboarding/kitchen.tsx` (use draft store)
@@ -36,21 +72,25 @@
 ---
 
 ### Phase 0d: Comprehensive country mappings + precedence ✅ Built (not verified)
+
 **Commit:** cbf2c8c
 
 **What was built:**
+
 - `comprehensive-country-mappings.ts`: All 196 countries → currency + timezone
 - Fixed region precedence: chef saved country > phone dial code > device > Rwanda (was device > phone > Rwanda)
 - Updated `deviceRegionDefaults()` signature to accept `chefSavedCountry` first param
 - Unit test verifying all countries in COUNTRIES array have mappings
 
 **Precedence order (correct):**
+
 1. Chef's saved kitchen country (explicit choice)
 2. Phone number dial code (semi-explicit)
 3. Device country (implicit)
 4. Rwanda (fallback)
 
 **Files changed:**
+
 - `mobile/src/domain/rules/comprehensive-country-mappings.ts` (new)
 - `mobile/src/domain/rules/comprehensive-country-mappings.test.ts` (new)
 - `mobile/src/domain/rules/region-mapping.ts` (import comprehensive maps, updated getRegionDefaults)
@@ -63,6 +103,7 @@
 ### Phase 1: Feature flags mobile defaults ✅ Partial (backend complete, mobile gaps remain)
 
 **Backend:** Already correct (verified)
+
 - `backend/app/modules/kitchens/models.py`: `features` JSONB field exists
 - `backend/app/modules/kitchens/schemas.py`: KitchenFeaturesResponse defaults correct:
   - `stock: True`
@@ -75,6 +116,7 @@
 **Mobile:** Fallback constants match backend (verified)
 
 **Remaining gaps (not built):**
+
 - `visibleFeatures()` pure function (domain/rules/)
 - Hide disabled features in Home screen
 - Deep link blocked screen (modal when user taps disabled feature)
@@ -83,11 +125,13 @@
 ---
 
 ### Phase 2: Optional menu prices ✅ Built (not verified)
+
 **Commit:** 3b626a0
 
 **What was built:**
 
 #### Backend:
+
 - MenuItemCreate/Update schemas: `selling_price` now optional (Decimal | None)
 - MenuItemResponse schema: `selling_price` now nullable
 - KitchenFeaturesResponse: added `selling_prices: bool = False`
@@ -95,6 +139,7 @@
 - Test: `test_menu_prices_optional.py` (create without price, update to clear, feature flag check)
 
 #### Mobile:
+
 - `dish-form.ts`: Empty price sends `undefined` (not required)
 - `MenuItemCard.tsx`: Displays `—` when `selling_price` is null
 - `kitchens-api.ts`: KitchenFeaturesDto includes `selling_prices` boolean
@@ -103,6 +148,7 @@
 **Migration:** `m8h3j5k2n9p1_make_menu_item_price_optional.py` already exists (makes selling_price nullable)
 
 **Files changed:**
+
 - `backend/app/modules/menus/schemas.py`
 - `backend/app/modules/kitchens/schemas.py`
 - `backend/tests/test_menu_prices_optional.py` (new)
@@ -112,6 +158,7 @@
 - `mobile/src/features/menu/dish-form.ts`
 
 **Remaining mobile work (Open Items above):**
+
 - Conditional price field in dish create/edit screen
 - Settings > Features toggle for "Selling prices"
 - Commands price display handling
@@ -123,6 +170,7 @@
 ---
 
 ### Phase 3: Not started
+
 **Instructions:** Do not start Phase 3 this session
 
 ---
@@ -132,6 +180,7 @@
 **Total:** 65 errors across 10 files (not in scope for this session)
 
 **Files with errors:**
+
 1. PasscodeSuggestionModal.tsx (2 errors) - missing fontSize.md
 2. command-revenue.test.ts (1 error) - type mismatch
 3. command-reports.test.ts (8 errors) - undefined checks
@@ -159,6 +208,7 @@
 ## Verification Needed
 
 ### Backend
+
 - [ ] Run `pytest tests/test_menu_prices_optional.py` (requires pytest_asyncio)
 - [ ] Verify migration m8h3j5k2n9p1 applied successfully
 - [ ] API test: POST menu item without selling_price → 201
@@ -166,6 +216,7 @@
 - [ ] API test: GET `/kitchens/{id}/features` includes `selling_prices: false`
 
 ### Mobile
+
 - [ ] Run `npx tsc --noEmit` and confirm no NEW errors (currently 65 pre-existing)
 - [ ] Test dish creation with empty price field
 - [ ] Test MenuItemCard display with null price (should show "—")
@@ -173,6 +224,7 @@
 - [ ] Test requisition draft persistence
 
 ### Integration
+
 - [ ] Phase 0c: Close app mid-kitchen-creation → reopen → draft restored
 - [ ] Phase 0d: Create kitchen from various device countries → verify correct defaults
 - [ ] Phase 2: Create dish without price on mobile → backend stores NULL → card shows "—"
