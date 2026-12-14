@@ -37,6 +37,8 @@ function FeatureRow({ label, description, value, onValueChange, disabled }: Feat
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={description}
         trackColor={{ false: tokens.border, true: tokens.primary }}
         thumbColor={tokens.surfaceRaised}
       />
@@ -139,6 +141,13 @@ export default function FeaturesScreen() {
               )}
               value={features?.receiving ?? false}
               onValueChange={(value) => handleToggle('receiving', value)}
+            />
+
+            <FeatureRow
+              label={t('settings.features.sellingPrices')}
+              description={t('settings.features.sellingPricesDesc')}
+              value={features?.selling_prices ?? false}
+              onValueChange={(value) => handleToggle('selling_prices', value)}
             />
           </View>
 

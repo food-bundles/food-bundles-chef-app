@@ -47,6 +47,26 @@
     "sectionAccount": "Account",
     "deleteAccountBody": "To permanently delete your account and all kitchen data, contact {{email}}. This cannot be undone.",
     "version": "Version {{version}}",
-    "galleryHint": "Long-press to open the UI gallery (development builds only)"
+    "galleryHint": "Long-press to open the UI gallery (development builds only)",
+    "features": {
+      "title": "Features",
+      "coreFeatures": "Core features",
+      "optionalFeatures": "Optional features",
+      "aiFeatures": "AI features",
+      "stock": "Stock",
+      "stockDesc": "View and manage inventory levels",
+      "requisition": "Requisition",
+      "requisitionDesc": "Create and send purchase requisitions",
+      "commands": "Commands",
+      "commandsDesc": "Record and track customer orders",
+      "menu": "Menu",
+      "menuDesc": "Manage menu items and recipes",
+      "receiving": "Receiving",
+      "receivingDesc": "Log deliveries and inspect quality",
+      "sellingPrices": "Selling prices",
+      "sellingPricesDesc": "Show and enter selling prices on dishes, commands and reports",
+      "assistant": "AI Assistant",
+      "assistantDesc": "Get AI-powered kitchen assistance"
+    }
   }
 }

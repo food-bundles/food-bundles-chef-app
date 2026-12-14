@@ -47,6 +47,26 @@
     "sectionAccount": "Compte",
     "deleteAccountBody": "Pour supprimer définitivement votre compte et toutes les données de vos cuisines, contactez {{email}}. Cette action est irréversible.",
     "version": "Version {{version}}",
-    "galleryHint": "Appui long pour ouvrir la galerie d'interface (versions de développement uniquement)"
+    "galleryHint": "Appui long pour ouvrir la galerie d'interface (versions de développement uniquement)",
+    "features": {
+      "title": "Fonctionnalités",
+      "coreFeatures": "Fonctionnalités principales",
+      "optionalFeatures": "Fonctionnalités facultatives",
+      "aiFeatures": "Fonctionnalités IA",
+      "stock": "Stock",
+      "stockDesc": "Voir et gérer les niveaux de stock",
+      "requisition": "Réquisition",
+      "requisitionDesc": "Créer et envoyer des réquisitions d'achat",
+      "commands": "Commandes",
+      "commandsDesc": "Enregistrer et suivre les commandes des clients",
+      "menu": "Menu",
+      "menuDesc": "Gérer les plats et les recettes",
+      "receiving": "Réception",
+      "receivingDesc": "Enregistrer les livraisons et contrôler la qualité",
+      "sellingPrices": "Prix de vente",
+      "sellingPricesDesc": "Afficher et saisir les prix de vente des plats, commandes et rapports",
+      "assistant": "Assistant IA",
+      "assistantDesc": "Obtenir l'aide de l'IA en cuisine"
+    }
   }
 }

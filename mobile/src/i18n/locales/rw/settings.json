@@ -47,6 +47,26 @@
     "sectionAccount": "Konti",
     "deleteAccountBody": "Kugira ngo usibe burundu konti yawe n'amakuru yose y'ibikoni byawe, andikira {{email}}. Ntibishobora gusubizwa inyuma.",
     "version": "Verisiyo {{version}}",
-    "galleryHint": "Kanda igihe kirekire ufungure imbonerahamwe y'imiterere (ku miterere y'iterambere gusa)"
+    "galleryHint": "Kanda igihe kirekire ufungure imbonerahamwe y'imiterere (ku miterere y'iterambere gusa)",
+    "features": {
+      "title": "Ibikorwa",
+      "coreFeatures": "Ibikorwa by'ingenzi",
+      "optionalFeatures": "Ibikorwa by'inyongera",
+      "aiFeatures": "Ibikorwa bya AI",
+      "stock": "Ububiko",
+      "stockDesc": "Reba kandi ucunge ibiri mu bubiko",
+      "requisition": "Ibisabwa",
+      "requisitionDesc": "Kora kandi wohereze ibisabwa kugura",
+      "commands": "Komande",
+      "commandsDesc": "Andika kandi ukurikirane komande z'abakiriya",
+      "menu": "Menu",
+      "menuDesc": "Cunga amafunguro n'uko ategurwa",
+      "receiving": "Kwakira",
+      "receivingDesc": "Andika ibyakiriwe kandi ugenzure ubuziranenge",
+      "sellingPrices": "Ibiciro byo kugurisha",
+      "sellingPricesDesc": "Erekana kandi wandike ibiciro byo kugurisha ku mafunguro, komande na raporo",
+      "assistant": "Umufasha wa AI",
+      "assistantDesc": "Bona ubufasha bwa AI mu gikoni"
+    }
   }
 }
