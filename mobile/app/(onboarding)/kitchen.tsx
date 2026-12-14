@@ -31,7 +31,8 @@ export default function OnboardingKitchenScreen() {
 
   // Auto-detect region from device or phone number
   const chefPhone = chef?.phoneNumber;
-  const deviceRegion = deviceRegionDefaults(chefPhone);
+  const chefCountry = chef?.country; // Saved country from backend profile
+  const deviceRegion = deviceRegionDefaults(chefCountry, chefPhone);
 
   const {
     control,

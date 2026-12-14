@@ -52,8 +52,11 @@ export interface RegionDefaults {
   timezone: string | null;
 }
 
-/** Suggestions from the device (the chef confirms them); null when the device doesn't say. */
-export function deviceRegionDefaults(): RegionDefaults {
+/**
+ * Gets device locale information.
+ * @returns Device country, currency, and timezone (null when device doesn't provide them)
+ */
+function getDeviceLocale(): RegionDefaults {
   let country: string | null = null;
   let currency: string | null = null;
   let timezone: string | null = null;
@@ -70,4 +73,30 @@ export function deviceRegionDefaults(): RegionDefaults {
   }
   if (!timezone && country) timezone = countryZones(country)[0] ?? null;
   return { country, currency, timezone };
+}
+
+/**
+ * Gets region defaults with correct precedence:
+ * (1) chef's saved country (from backend profile),
+ * (2) phone number dial code,
+ * (3) device region,
+ * (4) Rwanda fallback.
+ *
+ * @param chefSavedCountry - Chef's saved country code from their profile (optional)
+ * @param phoneNumber - Chef's phone number with country code (e.g. "+250788123456")
+ * @returns Region defaults (country, currency, timezone)
+ */
+export function deviceRegionDefaults(
+  chefSavedCountry?: string | null,
+  phoneNumber?: string | null,
+): RegionDefaults {
+  const deviceLocale = getDeviceLocale();
+
+  const mapping = getRegionDefaultsFromMapping(chefSavedCountry, phoneNumber, deviceLocale.country);
+
+  return {
+    country: mapping.country,
+    currency: mapping.currency,
+    timezone: mapping.timezone,
+  };
 }
