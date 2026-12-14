@@ -233,3 +233,48 @@ async def test_sync_wrong_kitchen_returns_403(client: AsyncClient, monkeypatch) 
         headers=_h(tokens_a),
     )
     assert r.status_code == 403
+
+
+async def test_sync_create_menu_item_without_price(client: AsyncClient, monkeypatch) -> None:
+    """Feedback round 2: a dish queued offline without a selling price is applied, not failed."""
+    h = _h(await _auth(client, monkeypatch, "+250780003009"))
+    kid = (
+        await client.post(
+            "/api/v1/kitchens",
+            json={
+                "name": "No Price Kitchen",
+                "currency": "RWF",
+                "timezone": "Africa/Kigali",
+                "country": "RW",
+            },
+            headers=h,
+        )
+    ).json()["id"]
+    menu = (
+        await client.post(f"/api/v1/kitchens/{kid}/menus", json={"name": "Menu"}, headers=h)
+    ).json()
+
+    r = await client.post(
+        "/api/v1/sync",
+        json={
+            "kitchen_id": kid,
+            "mutations": [
+                {
+                    "operation_id": str(uuid.uuid4()),
+                    "operation_type": "create_menu_item",
+                    "resource_id": kid,
+                    "payload": {"menu_id": menu["id"], "name": "Isombe"},
+                    "queued_at": "2026-12-14T08:00:00Z",
+                    "client_status": "pending",
+                }
+            ],
+        },
+        headers=h,
+    )
+    assert r.status_code == 200
+    result = r.json()["results"][0]
+    assert result["status"] == "applied", result
+
+    items = (await client.get(f"/api/v1/kitchens/{kid}/menus/{menu['id']}/items", headers=h)).json()
+    created = next(i for i in items if i["name"] == "Isombe")
+    assert created["selling_price"] is None
