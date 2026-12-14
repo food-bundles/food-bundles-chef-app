@@ -2,7 +2,15 @@ import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Box, FileText, House, ShoppingCart, Truck, type LucideIcon } from 'lucide-react-native';
+import {
+  Box,
+  FileText,
+  House,
+  ShoppingCart,
+  Truck,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
@@ -28,12 +36,14 @@ export default function TabsLayout() {
   const tabBarHeight = barHeight + insets.bottom + (insets.bottom === 0 ? androidExtra : 0);
 
   // Default features for new kitchens (before features are loaded)
+  // Per requirements: Commands/Menu/Receive OFF by default
   const effectiveFeatures = features ?? {
     stock: true,
     requisition: true,
     receiving: false,
     commands: false,
     menu: false,
+    assistant: true,
   };
 
   // Build tabs array based on feature flags
@@ -55,6 +65,10 @@ export default function TabsLayout() {
 
   if (effectiveFeatures.requisition) {
     tabs.push({ name: 'requisition', labelKey: 'tabs.requisition', Icon: ShoppingCart });
+  }
+
+  if (effectiveFeatures.menu) {
+    tabs.push({ name: 'menu', labelKey: 'tabs.menu', Icon: UtensilsCrossed });
   }
 
   return (
@@ -92,6 +106,7 @@ export default function TabsLayout() {
         {/* Hidden tabs - still accessible via routes but not shown in bar */}
         {!effectiveFeatures.receiving && <Tabs.Screen name="receive" options={{ href: null }} />}
         {!effectiveFeatures.commands && <Tabs.Screen name="commands" options={{ href: null }} />}
+        {!effectiveFeatures.menu && <Tabs.Screen name="menu" options={{ href: null }} />}
       </Tabs>
       <OfflineBanner bottom={tabBarHeight + 12} />
     </View>

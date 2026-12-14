@@ -1,6 +1,6 @@
 /**
  * Tab selection logic - separates "recommended by time" from "selected by user".
- * 
+ *
  * Behavior:
  * - Selected starts as the time-recommended tab
  * - Tapping a tab selects it and shows that tab's content
@@ -34,41 +34,43 @@ export interface GetRecommendedTabInput {
  */
 export function getRecommendedTab(input: GetRecommendedTabInput): TabName {
   const { openingTime, closingTime, now, enabledTabs } = input;
-  
+
   if (enabledTabs.length === 0) {
     // Fallback: if no tabs enabled, return 'commands' (should never happen in practice)
     return 'commands';
   }
-  
+
   // Get time-based recommendation
   const recommended = getActiveTab(openingTime, closingTime, now);
-  
+
   // If recommended tab is enabled, use it
   if (enabledTabs.includes(recommended)) {
     return recommended;
   }
-  
+
   // Otherwise, find nearest enabled tab in priority order
   const priorityOrder: TabName[] = ['receive', 'commands', 'requisition'];
   const recommendedIndex = priorityOrder.indexOf(recommended);
-  
+
   // Search forward then backward from recommended position
   for (let offset = 1; offset < priorityOrder.length; offset++) {
     // Try forward
     const forwardIndex = (recommendedIndex + offset) % priorityOrder.length;
-    if (enabledTabs.includes(priorityOrder[forwardIndex])) {
-      return priorityOrder[forwardIndex];
+    const forwardTab = priorityOrder[forwardIndex];
+    if (forwardTab && enabledTabs.includes(forwardTab)) {
+      return forwardTab;
     }
-    
+
     // Try backward
     const backwardIndex = (recommendedIndex - offset + priorityOrder.length) % priorityOrder.length;
-    if (enabledTabs.includes(priorityOrder[backwardIndex])) {
-      return priorityOrder[backwardIndex];
+    const backwardTab = priorityOrder[backwardIndex];
+    if (backwardTab && enabledTabs.includes(backwardTab)) {
+      return backwardTab;
     }
   }
-  
-  // Last resort: return first enabled tab
-  return enabledTabs[0];
+
+  // Last resort: return first enabled tab (or 'commands' if none enabled - should not happen)
+  return enabledTabs[0] ?? 'commands';
 }
 
 /**
@@ -76,7 +78,7 @@ export function getRecommendedTab(input: GetRecommendedTabInput): TabName {
  */
 export function initializeTabSelection(input: GetRecommendedTabInput): TabSelectionState {
   const recommended = getRecommendedTab(input);
-  
+
   return {
     selected: recommended,
     recommended,
@@ -90,7 +92,7 @@ export function initializeTabSelection(input: GetRecommendedTabInput): TabSelect
 export function selectTab(
   currentState: TabSelectionState,
   tabName: TabName,
-  now: Date
+  now: Date,
 ): TabSelectionState {
   return {
     ...currentState,
@@ -105,10 +107,10 @@ export function selectTab(
  */
 export function updateForTimePassing(
   currentState: TabSelectionState,
-  input: GetRecommendedTabInput
+  input: GetRecommendedTabInput,
 ): TabSelectionState {
   const newRecommended = getRecommendedTab(input);
-  
+
   // If recommended tab changed, reset selection to new recommended
   if (newRecommended !== currentState.recommended) {
     return {
@@ -117,7 +119,7 @@ export function updateForTimePassing(
       lastUpdateTime: input.now.getTime(),
     };
   }
-  
+
   // No change in recommendation, keep current selection
   return {
     ...currentState,
@@ -131,11 +133,11 @@ export function updateForTimePassing(
  */
 export function updateForAppResume(
   currentState: TabSelectionState,
-  input: GetRecommendedTabInput
+  input: GetRecommendedTabInput,
 ): TabSelectionState {
   const thirtyMinutesMs = 30 * 60 * 1000;
   const timeSinceLastUpdate = input.now.getTime() - currentState.lastUpdateTime;
-  
+
   // If more than 30 minutes passed, reset to recommended
   if (timeSinceLastUpdate > thirtyMinutesMs) {
     const newRecommended = getRecommendedTab(input);
@@ -145,7 +147,7 @@ export function updateForAppResume(
       lastUpdateTime: input.now.getTime(),
     };
   }
-  
+
   // Less than 30 minutes: just update recommended but keep selection
   const newRecommended = getRecommendedTab(input);
   return {
@@ -161,10 +163,10 @@ export function updateForAppResume(
  */
 export function updateForEnabledTabsChange(
   currentState: TabSelectionState,
-  input: GetRecommendedTabInput
+  input: GetRecommendedTabInput,
 ): TabSelectionState {
   const { enabledTabs } = input;
-  
+
   // If currently selected tab is still enabled, keep it
   if (enabledTabs.includes(currentState.selected)) {
     const newRecommended = getRecommendedTab(input);
@@ -173,7 +175,7 @@ export function updateForEnabledTabsChange(
       recommended: newRecommended,
     };
   }
-  
+
   // Selected tab is now disabled, reset to recommended
   const newRecommended = getRecommendedTab(input);
   return {

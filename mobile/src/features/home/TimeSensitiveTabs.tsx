@@ -50,14 +50,14 @@ export function TimeSensitiveTabs({
     label: string;
     badge?: number;
   }> = [
-    { name: 'receive', label: t('home.tabReceive'), badge: receiveBadge },
-    { name: 'commands', label: t('home.tabCommands'), badge: commandsBadge },
-    { name: 'requisition', label: t('home.tabRequisition'), badge: requisitionBadge },
+    { name: 'receive' as const, label: t('home.tabReceive'), badge: receiveBadge },
+    { name: 'commands' as const, label: t('home.tabCommands'), badge: commandsBadge },
+    { name: 'requisition' as const, label: t('home.tabRequisition'), badge: requisitionBadge },
   ].filter((tab) => enabledTabs.includes(tab.name));
 
   const handleTabPress = (tab: TabName) => {
     selectTab(tab);
-    router.push(TAB_ROUTES[tab]);
+    router.push(TAB_ROUTES[tab] as any);
   };
 
   return (

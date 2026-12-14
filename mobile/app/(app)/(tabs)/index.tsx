@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { ChefHat } from 'lucide-react-native';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
 import { useHome } from '@/features/home/useHome';
 import {
   BeforeServiceCard,
@@ -46,9 +47,19 @@ export default function HomeScreen() {
   const home = useHome();
   const [refreshing, setRefreshing] = useState(false);
 
-  // TODO Phase 1: Get enabled tabs from feature flags
-  // For now, all tabs are enabled by default
-  const enabledTabs: TabName[] = ['receive', 'commands', 'requisition'];
+  // Get feature flags to determine which tabs are enabled
+  const { data: features } = useFeatureFlags(kitchen?.id);
+  const effectiveFeatures = features ?? {
+    receiving: false,
+    commands: false,
+    requisition: true,
+  };
+
+  // Build enabled tabs list based on feature flags
+  const enabledTabs: TabName[] = [];
+  if (effectiveFeatures.receiving) enabledTabs.push('receive');
+  if (effectiveFeatures.commands) enabledTabs.push('commands');
+  if (effectiveFeatures.requisition) enabledTabs.push('requisition');
 
   // Sync tab selection with time and app lifecycle
   useTabSelectionSync(home.openingTime, home.closingTime, enabledTabs);
