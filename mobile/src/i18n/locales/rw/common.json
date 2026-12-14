@@ -7,6 +7,7 @@
     "confirm": "Emeza",
     "save": "Bika",
     "back": "Subira",
+    "goBack": "Subira inyuma",
     "continue": "Komeza",
     "done": "Byarangiye",
     "edit": "Hindura",
@@ -42,6 +43,15 @@
     "decrease": "Gabanya: {{subject}}",
     "increase": "Ongera: {{subject}}",
     "dismissDialog": "Funga idirishya"
+  },
+  "featureBlocked": {
+    "title": "Ibikorwa byahagaritswe",
+    "heading": "{{feature}} irahagaritswe",
+    "commandsDesc": "Komande zigukorera gufata no gucunga amatumizo y'abakiriya.",
+    "menuDesc": "Menu igukorera gucunga ibyokurya n'ibiciro byawe.",
+    "receivingDesc": "Kwakira bigufasha gukurikirana ibizanwa n'ububiko bwinjiye.",
+    "hint": "Ushobora gukoresha ibi bikorwa muigenamiterere igihe waba witeguye.",
+    "openSettings": "Fungura Igenamiterere"
   },
   "tabs": {
     "dashboard": "Ikibaho",

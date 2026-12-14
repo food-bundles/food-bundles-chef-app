@@ -7,6 +7,7 @@
     "confirm": "Confirm",
     "save": "Save",
     "back": "Back",
+    "goBack": "Go back",
     "continue": "Continue",
     "done": "Done",
     "edit": "Edit",
@@ -42,6 +43,15 @@
     "decrease": "Decrease {{subject}}",
     "increase": "Increase {{subject}}",
     "dismissDialog": "Close dialog"
+  },
+  "featureBlocked": {
+    "title": "Feature Disabled",
+    "heading": "{{feature}} is turned off",
+    "commandsDesc": "Commands lets you take and manage orders from customers.",
+    "menuDesc": "Menu lets you manage your dishes and pricing.",
+    "receivingDesc": "Receiving helps you track deliveries and stock intake.",
+    "hint": "You can turn this feature on in Settings whenever you're ready.",
+    "openSettings": "Open Settings"
   },
   "tabs": {
     "dashboard": "Dashboard",
