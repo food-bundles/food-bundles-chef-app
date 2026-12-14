@@ -130,12 +130,13 @@ async def get_kitchen_features(
     # Return features with defaults for any missing keys
     features = kitchen.features or {}
     return KitchenFeaturesResponse(
-        stock=features.get('stock', True),
-        requisition=features.get('requisition', True),
-        commands=features.get('commands', False),
-        menu=features.get('menu', False),
-        receiving=features.get('receiving', False),
-        assistant=features.get('assistant', True),
+        stock=features.get("stock", True),
+        requisition=features.get("requisition", True),
+        commands=features.get("commands", False),
+        menu=features.get("menu", False),
+        receiving=features.get("receiving", False),
+        assistant=features.get("assistant", True),
+        selling_prices=features.get("selling_prices", False),
     )
 
 
@@ -150,10 +151,11 @@ async def update_kitchen_features(
     kitchen = await service.update_kitchen_features(current_chef, kitchen_id, body)
     features = kitchen.features or {}
     return KitchenFeaturesResponse(
-        stock=features.get('stock', True),
-        requisition=features.get('requisition', True),
-        commands=features.get('commands', False),
-        menu=features.get('menu', False),
-        receiving=features.get('receiving', False),
-        assistant=features.get('assistant', True),
+        stock=features.get("stock", True),
+        requisition=features.get("requisition", True),
+        commands=features.get("commands", False),
+        menu=features.get("menu", False),
+        receiving=features.get("receiving", False),
+        assistant=features.get("assistant", True),
+        selling_prices=features.get("selling_prices", False),
     )
