@@ -1,4 +1,11 @@
-import { FbError, fbErrorKind, fbErrorMessageKey, fbListProducts, fbLogin } from '@/api/fb-client';
+import {
+  FbError,
+  fbAffiliateAccount,
+  fbErrorKind,
+  fbErrorMessageKey,
+  fbListProducts,
+  fbLogin,
+} from '@/api/fb-client';
 
 jest.mock('@/api/config', () => ({
   FB_API_BASE_URL: 'https://fb.test',
@@ -125,5 +132,27 @@ describe('fbListProducts', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
     expect(res.totalPages).toBe(1);
     expect(res.products[0]?.latestMarketPrices[0]?.marketPrice).toBe(1500);
+  });
+});
+
+describe('fbAffiliateAccount', () => {
+  it('returns the restaurant name and id and the permissions', async () => {
+    fetchMock.mockResolvedValue(
+      respond(200, {
+        data: {
+          name: 'Chef Ana',
+          restaurant: { id: 'r1', name: 'Chez Lando', email: null },
+          permissions: ['orders.place'],
+        },
+      }),
+    );
+    const account = await fbAffiliateAccount('tok', 'a 1');
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://fb.test/affiliators/a%201');
+    expect(account).toEqual({
+      name: 'Chef Ana',
+      restaurantName: 'Chez Lando',
+      restaurantId: 'r1',
+      permissions: ['orders.place'],
+    });
   });
 });

@@ -177,7 +177,7 @@ export async function fbSwitchRole(token: string, role: string): Promise<FbSessi
 const affiliatorSchema = z.object({
   data: z.object({
     name: z.string(),
-    restaurant: z.object({ name: z.string() }).passthrough(),
+    restaurant: z.object({ id: z.string(), name: z.string() }).passthrough(),
     permissions: z.array(z.string()).optional().default([]),
     status: z.string().optional(),
   }),
@@ -188,6 +188,8 @@ export interface FbAffiliateAccount {
   name: string;
   /** Name of the restaurant the chef orders for (never its id). */
   restaurantName: string;
+  /** Food Bundles restaurant id: stored on the chef profile, never shown. */
+  restaurantId: string;
   permissions: string[];
 }
 
@@ -203,6 +205,7 @@ export async function fbAffiliateAccount(
   return {
     name: res.data.name,
     restaurantName: res.data.restaurant.name,
+    restaurantId: res.data.restaurant.id,
     permissions: res.data.permissions,
   };
 }

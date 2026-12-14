@@ -5,7 +5,8 @@ import { fbConnectStep } from './fb-connect';
 import { useFbSessionStore, type FbLink } from './fb-session';
 
 export type FbConnectResult =
-  | { status: 'connected'; link: FbLink }
+  /** `restaurantId` is the Food Bundles restaurant id, saved on the chef profile only. */
+  | { status: 'connected'; link: FbLink; restaurantId: string }
   /** Signed in, but the account cannot order for a restaurant. Nothing is saved. */
   | { status: 'not_affiliate' };
 
@@ -16,8 +17,10 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
     return linkFor(await fbSwitchRole(session.token, 'AFFILIATOR'));
   }
   if (step === 'restaurant') {
+    // For a restaurant account the signed-in id is the restaurant's id.
     return {
       status: 'connected',
+      restaurantId: session.accountId,
       link: {
         token: session.token,
         accountId: session.accountId,
@@ -30,6 +33,7 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
   const account = await fbAffiliateAccount(session.token, session.accountId);
   return {
     status: 'connected',
+    restaurantId: account.restaurantId,
     link: {
       token: session.token,
       accountId: session.accountId,
@@ -43,7 +47,7 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
 /**
  * Sign in to Food Bundles and connect the restaurant account. The password is only
  * sent to Food Bundles and never kept. On success the token is saved in secure
- * storage and the restaurant's name is recorded on the chef's profile.
+ * storage and the restaurant (name and id) is recorded on the chef's profile.
  */
 export function useFbConnect() {
   const save = useFbSessionStore((s) => s.save);
@@ -54,7 +58,10 @@ export function useFbConnect() {
       await save(result.link);
       if (result.link.restaurantName) {
         try {
-          await updateProfile({ restaurant_name: result.link.restaurantName });
+          await updateProfile({
+            restaurant_id: result.restaurantId,
+            restaurant_name: result.link.restaurantName,
+          });
         } catch {
           // The connection itself is saved; the profile label is refreshed on the next connect.
         }

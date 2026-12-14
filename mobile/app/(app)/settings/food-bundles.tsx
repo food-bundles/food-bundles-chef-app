@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Share2, Store } from 'lucide-react-native';
 import { FbError, fbErrorMessageKey } from '@/api/fb-client';
 import { isFoodBundlesConfigured } from '@/api/config';
+import { updateProfile } from '@/api/auth-api';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppHeader, AppScreen } from '@/components/ui/AppScreen';
@@ -62,6 +63,16 @@ export default function FoodBundlesConnectScreen() {
     );
   }
 
+  // Forget the connection here, and the restaurant link on the chef's profile.
+  const disconnect = async () => {
+    await clear();
+    try {
+      await updateProfile({ restaurant_id: null, restaurant_name: null });
+    } catch {
+      // Offline: the connection is gone; the profile link is replaced on the next connect.
+    }
+  };
+
   const askRestaurant = () =>
     void Share.share({
       message: t('foodBundles.connect.askMessage', {
@@ -96,7 +107,7 @@ export default function FoodBundlesConnectScreen() {
       {
         kind: 'remove',
         label: t('foodBundles.connect.disconnect'),
-        onPress: () => void clear(),
+        onPress: () => void disconnect(),
         confirm: {
           title: t('foodBundles.connect.disconnectTitle'),
           message: t('foodBundles.connect.disconnectMessage', { restaurant: link.restaurantName }),
