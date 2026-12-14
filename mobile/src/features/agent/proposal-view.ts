@@ -76,6 +76,15 @@ function dayLabel(iso: string, t: Translate, lang: string): string {
   return formatDate(`${iso}T12:00:00`, lang);
 }
 
+/** Tab label of a switchable feature (the same words the chef sees in Settings > Features). */
+function featureLabel(feature: unknown, t: Translate): string {
+  const name = asText(feature);
+  if (name === 'commands') return t('tabs.commands');
+  if (name === 'menu') return t('tabs.menu');
+  if (name === 'receiving') return t('tabs.receive');
+  return name;
+}
+
 /** Localised one-line title for the card, built from params. */
 /** The currency of a proposed menu price (set by the server), else the kitchen's. */
 function priceCurrency(params: Params): string {
@@ -131,6 +140,8 @@ export function proposalTitle(p: ActionProposal, t: Translate, lang: string): st
         count: asList(params.lines).length,
         ref: orderRef(params.order_id),
       });
+    case 'enable_feature':
+      return t('agent.card.title.enableFeature', { feature: featureLabel(params.feature, t) });
     case 'undo':
       return t('agent.card.title.undo', { description: asText(params.description) || p.summary });
   }
@@ -215,6 +226,8 @@ export function proposalDetails(p: ActionProposal, t: Translate, lang: string): 
           };
         }),
       ];
+    case 'enable_feature':
+      return [row('agent.card.feature', featureLabel(params.feature, t))];
     case 'undo':
       return [];
   }
@@ -298,6 +311,7 @@ export function editableFields(p: ActionProposal, t: Translate): EditableField[]
     case 'submit_order':
     case 'cancel_order':
     case 'start_delivery':
+    case 'enable_feature':
     case 'undo':
       return [];
   }

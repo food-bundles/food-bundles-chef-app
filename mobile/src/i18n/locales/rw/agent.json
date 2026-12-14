@@ -96,7 +96,8 @@
         "startDelivery": "Tangira kwakira itumiza {{ref}}",
         "receiveDelivery_one": "Akira umurongo {{count}} w'itumiza {{ref}}",
         "receiveDelivery_other": "Akira imirongo {{count}} y'itumiza {{ref}}",
-        "undo": "Subiza inyuma: {{description}}"
+        "undo": "Subiza inyuma: {{description}}",
+        "enableFeature": "Fungura {{feature}}"
       },
       "dish": "Ifunguro",
       "portions": "Amasahani",
@@ -146,7 +147,8 @@
       "confirmA11y": "Emeza: {{title}}",
       "discardEdit": "Reka impinduka",
       "saveEdit": "Bika impinduka",
-      "converted": "Byahinduwe"
+      "converted": "Byahinduwe",
+      "feature": "Igikorwa"
     }
   }
 }

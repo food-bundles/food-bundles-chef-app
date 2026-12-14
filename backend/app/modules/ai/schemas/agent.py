@@ -42,6 +42,9 @@ class ActionType(StrEnum):
     ADD_MENU_ITEM = "add_menu_item"
     LINK_RECIPE_INGREDIENT = "link_recipe_ingredient"
     UNDO = "undo"
+    # Proposed by the SERVER only (feature_suggestions), never by the model: it is not in
+    # ACTION_PARAMS, so a model turn that picks it fails validation.
+    ENABLE_FEATURE = "enable_feature"
 
 
 # ── Per-action parameter shapes ────────────────────────────────────────────────
@@ -133,6 +136,12 @@ class ReceivingLineParams(BaseModel):
 class ReceiveDeliveryParams(BaseModel):
     order_id: str
     lines: list[ReceivingLineParams]
+
+
+class EnableFeatureParams(BaseModel):
+    """Turn on a feature hidden in Settings > Features. The app calls the features endpoint."""
+
+    feature: Literal["commands", "menu", "receiving"]
 
 
 class UndoParams(BaseModel):

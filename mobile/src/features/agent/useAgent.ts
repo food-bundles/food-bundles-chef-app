@@ -84,6 +84,10 @@ export function useConfirmAction() {
         invalidate(queryKeys.orders.list(chefId, kitchenId));
         invalidate(queryKeys.deliveries.list(chefId, kitchenId));
       }
+      if (type === 'enable_feature') {
+        // Tabs, Home cards and the route guard read these flags: they update at once.
+        invalidate(queryKeys.kitchens.features(kitchenId));
+      }
       if (type === 'start_delivery' || type === 'receive_delivery') {
         invalidate(queryKeys.deliveries.list(chefId, kitchenId));
         invalidate(queryKeys.orders.list(chefId, kitchenId));

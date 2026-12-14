@@ -96,7 +96,8 @@
         "startDelivery": "Start receiving order {{ref}}",
         "receiveDelivery_one": "Receive {{count}} line for order {{ref}}",
         "receiveDelivery_other": "Receive {{count}} lines for order {{ref}}",
-        "undo": "Undo: {{description}}"
+        "undo": "Undo: {{description}}",
+        "enableFeature": "Turn on {{feature}}"
       },
       "dish": "Dish",
       "portions": "Portions",
@@ -146,7 +147,8 @@
       "confirmA11y": "Confirm: {{title}}",
       "discardEdit": "Discard changes",
       "saveEdit": "Save changes",
-      "converted": "Converted"
+      "converted": "Converted",
+      "feature": "Feature"
     }
   }
 }

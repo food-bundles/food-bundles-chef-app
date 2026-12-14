@@ -11,7 +11,9 @@ import { createIngredient } from '@/api/ingredients-api';
 import { createOrder, submitOrder, cancelOrder } from '@/api/orders-api';
 import { startDelivery, receiveDelivery } from '@/api/receiving-api';
 import { addRecipeLine, createMenu, createMenuItem, listMenus, MENU_ITEM_CATEGORIES } from '@/api/menus-api';
+import { updateKitchenFeatures } from '@/api/kitchens-api';
 import { ApiError } from '@/api/errors';
+import { isGatedFeature } from '@/domain/rules/visible-features';
 import { activeKitchenToday } from '@/features/kitchens/kitchen-today';
 import type { ActionProposal } from '@/api/agent-api';
 
@@ -150,6 +152,14 @@ export async function executeAction(kitchenId: string, proposal: ActionProposal,
         opts,
       );
       return;
+
+    case 'enable_feature': {
+      // Server-proposed "turn this on?" card (Settings > Features). PUT is idempotent.
+      const feature = str(p, 'feature');
+      if (!isGatedFeature(feature)) throw new Error(`Unknown feature "${feature}"`);
+      await updateKitchenFeatures(kitchenId, { [feature]: true });
+      return;
+    }
 
     case 'undo': {
       const originalType = str(p, 'action_type');

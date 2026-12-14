@@ -82,6 +82,7 @@ const actionTypeSchema = z.enum([
   'receive_delivery',
   'add_menu_item',
   'link_recipe_ingredient',
+  'enable_feature',
   'undo',
 ]);
 

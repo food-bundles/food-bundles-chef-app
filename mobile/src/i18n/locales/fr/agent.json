@@ -96,7 +96,8 @@
         "startDelivery": "Commencer la réception de la commande {{ref}}",
         "receiveDelivery_one": "Réceptionner {{count}} ligne de la commande {{ref}}",
         "receiveDelivery_other": "Réceptionner {{count}} lignes de la commande {{ref}}",
-        "undo": "Annuler : {{description}}"
+        "undo": "Annuler : {{description}}",
+        "enableFeature": "Activer {{feature}}"
       },
       "dish": "Plat",
       "portions": "Portions",
@@ -146,7 +147,8 @@
       "confirmA11y": "Confirmer : {{title}}",
       "discardEdit": "Annuler les modifications",
       "saveEdit": "Enregistrer les modifications",
-      "converted": "Converti"
+      "converted": "Converti",
+      "feature": "Fonctionnalité"
     }
   }
 }
