@@ -5,9 +5,9 @@
 
 ---
 
-## TypeScript Errors: before 65, after 49
+## TypeScript Errors: before 65, after 48
 
-**Errors fixed:** 16 total across 7 commits
+**Errors fixed:** 17 total across 8 commits (26% reduction)
 
 **Real bugs found:**
 
@@ -19,13 +19,13 @@
 
 - Group 1 (TextInput refs): 6 errors → Fixed with `ComponentRef<typeof TextInput>`
 - Group 2 (useEffect returns): 3 errors → Fixed with explicit `return undefined`
-- Group 3 (i18n type): 1 error → Fixed by extracting ordinal to variable
+- Group 3 (i18n type): 2 errors → Fixed with `Record<string, string>` assertion
 - Group 4 (ChefSession.country): 2 errors → Fixed by adding country: string | null to interface
 - Group 5 (duplicate styles): 12 errors → Fixed by removing copy-paste duplicate block
 - Group 6 (ChefSession objects): 14 errors → Fixed by adding country: null to all chef objects
-- Audit fixes: Country.code → Country.iso
+- Audit fixes: 2 errors → Country.code → Country.iso, proper TextInputType fix
 
-**Remaining errors:** 49
+**Remaining errors:** 48 (down from 65)
 
 - Theme tokens missing (PasscodeSuggestionModal, onboarding/features): 11 errors
 - Test type issues (command-revenue, command-reports, region-mapping): 14 errors
