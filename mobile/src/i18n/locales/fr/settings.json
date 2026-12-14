@@ -66,7 +66,13 @@
       "sellingPrices": "Prix de vente",
       "sellingPricesDesc": "Afficher et saisir les prix de vente des plats, commandes et rapports",
       "assistant": "Assistant IA",
-      "assistantDesc": "Obtenir l'aide de l'IA en cuisine"
+      "assistantDesc": "Obtenir l'aide de l'IA en cuisine",
+      "subtitle": "Activer ou désactiver des fonctionnalités"
+    },
+    "regional": {
+      "title": "Paramètres régionaux",
+      "subtitle": "Pays et fuseau horaire",
+      "intro": "Pays et fuseau horaire de {{kitchen}}. Ils fixent les heures d'ouverture et les dates de la journée."
     }
   }
 }

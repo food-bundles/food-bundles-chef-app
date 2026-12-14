@@ -66,7 +66,13 @@
       "sellingPrices": "Ibiciro byo kugurisha",
       "sellingPricesDesc": "Erekana kandi wandike ibiciro byo kugurisha ku mafunguro, komande na raporo",
       "assistant": "Umufasha wa AI",
-      "assistantDesc": "Bona ubufasha bwa AI mu gikoni"
+      "assistantDesc": "Bona ubufasha bwa AI mu gikoni",
+      "subtitle": "Fungura cyangwa ufunge ibikorwa"
+    },
+    "regional": {
+      "title": "Igenamiterere ry'akarere",
+      "subtitle": "Igihugu n'isaha y'akarere",
+      "intro": "Igihugu n'isaha y'akarere bya {{kitchen}}. Bigena amasaha yo gufungura n'amatariki y'umunsi."
     }
   }
 }

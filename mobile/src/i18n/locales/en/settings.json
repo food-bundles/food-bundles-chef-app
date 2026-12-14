@@ -66,7 +66,13 @@
       "sellingPrices": "Selling prices",
       "sellingPricesDesc": "Show and enter selling prices on dishes, commands and reports",
       "assistant": "AI Assistant",
-      "assistantDesc": "Get AI-powered kitchen assistance"
+      "assistantDesc": "Get AI-powered kitchen assistance",
+      "subtitle": "Turn features on or off"
+    },
+    "regional": {
+      "title": "Regional settings",
+      "subtitle": "Country and time zone",
+      "intro": "Country and time zone of {{kitchen}}. They set the opening hours and dates of the day."
     }
   }
 }

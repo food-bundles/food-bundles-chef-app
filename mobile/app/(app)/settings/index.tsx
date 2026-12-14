@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   Globe,
   LogOut,
+  MapPin,
   MessageSquare,
   Moon,
   RefreshCw,
@@ -278,9 +279,16 @@ export default function SettingsScreen() {
           <ListRow
             icon={<Sliders size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
-            title={t('settings.features.title', 'Features')}
-            subtitle={t('settings.features.subtitle', 'Enable or disable features')}
-            onPress={() => router.push('/(app)/settings/features' as any)}
+            title={t('settings.features.title')}
+            subtitle={t('settings.features.subtitle')}
+            onPress={() => router.push('/(app)/settings/features')}
+          />
+          <ListRow
+            icon={<MapPin size={18} color={tokens.link} />}
+            iconBg={tokens.primaryTint}
+            title={t('settings.regional.title')}
+            subtitle={t('settings.regional.subtitle')}
+            onPress={() => router.push('/(app)/settings/regional')}
           />
           <ListRow
             icon={<Globe size={18} color={tokens.link} />}
