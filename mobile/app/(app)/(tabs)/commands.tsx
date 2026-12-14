@@ -3,7 +3,7 @@
  * counter line, NEW · WAITING FOR YOU cards with their stock check (Accept / Decline), and the
  * COOKING section with Served (Dine-in) or Handed (To go). Undo for 5 s after each action.
  */
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,12 +35,23 @@ import {
 import type { CommandDto } from '@/api/commands-api';
 import { UNDO_SECONDS } from '@/features/receiving/receive-queue';
 import { formatMoney } from '@/lib/money';
-import { calculateCommandRevenue } from '@/domain/calculations/command-revenue';
+import { calculateCommandsRevenue, commandTotal } from '@/domain/calculations/command-revenue';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
 import { calculateRevenue } from '@/domain/rules/command-reports';
 
 type Filter = 'all' | CommandType;
 type StatusFilter = 'all' | CommandStatus;
+
+/** Statuses a `filterStatus` route param may select. */
+const VALID_STATUSES: readonly CommandStatus[] = [
+  'new',
+  'cooking',
+  'served',
+  'handed',
+  'declined',
+  'cancelled',
+];
 
 export default function CommandsScreen() {
   const { t, i18n } = useTranslation();
@@ -57,25 +68,17 @@ export default function CommandsScreen() {
   const [pending, setPending] = useState<{ action: PendingAction; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Apply status filter from route params
-  useEffect(() => {
-    if (params.filterStatus) {
-      const status = params.filterStatus as CommandStatus;
-      const validStatuses: CommandStatus[] = [
-        'new',
-        'cooking',
-        'served',
-        'handed',
-        'declined',
-        'cancelled',
-      ];
-      if (validStatuses.includes(status)) {
-        setStatusFilter(status);
-      }
-    }
-  }, [params.filterStatus]);
+  // Apply the status filter from the route params once per new value (state adjusted
+  // during render, so there is no extra effect pass).
+  const [appliedParam, setAppliedParam] = useState<string | undefined>(undefined);
+  if (params.filterStatus !== appliedParam) {
+    setAppliedParam(params.filterStatus);
+    const status = VALID_STATUSES.find((s) => s === params.filterStatus);
+    if (status) setStatusFilter(status);
+  }
 
   const commands = useMemo(() => today.data?.commands ?? [], [today.data]);
+  const showPrices = useShowPrices();
   const pills = filterCounts(commands);
 
   // Apply both type and status filters
@@ -103,16 +106,8 @@ export default function CommandsScreen() {
     if (statusFilter === 'all') return null;
 
     const filtered = commands.filter((c) => c.status === statusFilter);
-    const count = filtered.length;
-    const total = filtered.reduce((sum, c) => {
-      const commandTotal = c.lines.reduce((lineSum, line) => {
-        return lineSum + Number(line.unit_price) * line.qty;
-      }, 0);
-      return sum + commandTotal;
-    }, 0);
-
-    const currency = filtered[0]?.lines[0]?.unit_price_currency ?? 'RWF';
-    return { count, total, currency };
+    // Null when a dish has no selling price: no total rather than a wrong one.
+    return { count: filtered.length, revenue: calculateCommandsRevenue(filtered) };
   }, [commands, statusFilter]);
 
   const act = async (
@@ -157,11 +152,13 @@ export default function CommandsScreen() {
       'commands.declinedSnack',
     );
   const done = (command: CommandDto) => {
-    const revenue = calculateCommandRevenue(command);
+    const revenue = commandTotal(command, { accepted: true });
     const baseMessage = command.type === 'to_go' ? 'commands.handedSnack' : 'commands.servedSnack';
-    const revenueText = revenue
-      ? ` · ${formatMoney(revenue.amount, revenue.currency, i18n.language)} ${t('commands.sold')}`
-      : '';
+    // Accepted portions only ("Accept 2 of 3"); no amount when a dish has no price.
+    const revenueText =
+      showPrices && revenue
+        ? ` · ${formatMoney(revenue.amount, revenue.currency, i18n.language)} ${t('commands.sold')}`
+        : '';
 
     void act(
       command,
@@ -253,10 +250,19 @@ export default function CommandsScreen() {
           >
             <Text style={[styles.summaryText, { color: tk.text }]}>
               <Text style={[styles.summaryBold, { color: tk.text }]}>{statusSummary.count}</Text>{' '}
-              {t(`commands.status.${statusFilter}`, { count: statusSummary.count })} ·{' '}
-              <Text style={[styles.summaryBold, { color: tk.text }]}>
-                {formatMoney(statusSummary.total, statusSummary.currency, i18n.language)}
-              </Text>
+              {t(`commands.status.${statusFilter}`, { count: statusSummary.count })}
+              {showPrices && statusSummary.revenue ? (
+                <>
+                  {' · '}
+                  <Text style={[styles.summaryBold, { color: tk.text }]}>
+                    {formatMoney(
+                      statusSummary.revenue.amount,
+                      statusSummary.revenue.currency,
+                      i18n.language,
+                    )}
+                  </Text>
+                </>
+              ) : null}
             </Text>
             <AppPressable
               onPress={() => setStatusFilter('all')}
@@ -292,7 +298,7 @@ export default function CommandsScreen() {
             title={t('reports.todaysSummary')}
             items={[
               { label: t('reports.commandsCompleted'), value: reportSummary.count.toString() },
-              ...reportSummary.revenue.map((r) => ({
+              ...(showPrices ? reportSummary.revenue : []).map((r) => ({
                 label: t('reports.totalRevenue'),
                 value: formatMoney(r.amount, r.currency, i18n.language),
               })),

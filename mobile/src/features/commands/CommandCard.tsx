@@ -12,6 +12,8 @@ import { formatAmount } from '@/lib/money';
 import { formatQuantity, formatTime } from '@/lib/format';
 import { formatCommandNo } from '@/domain/rules/commands';
 import type { CommandDto } from '@/api/commands-api';
+import { commandTotal, lineAmount } from '@/domain/calculations/command-revenue';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 
 /** "DINE-IN · T4" or "TO GO" in the mockup colours. */
 export function TypeTag({ command }: { command: CommandDto }) {
@@ -81,6 +83,7 @@ export interface NewCommandCardProps {
 /** A New command waiting for the chef. Short of stock: Accept disabled, Decline is primary. */
 export function NewCommandCard({ command, onAccept, onDecline }: NewCommandCardProps) {
   const { t, i18n } = useTranslation();
+  const showPrices = useShowPrices();
   const tk = useTheme();
   const short = command.stock_check ? !command.stock_check.enough : false;
   return (
@@ -91,16 +94,21 @@ export function NewCommandCard({ command, onAccept, onDecline }: NewCommandCardP
         <View style={styles.flex} />
         <ByLine command={command} />
       </View>
-      {command.lines.map((l) => (
-        <View key={l.id} style={styles.line}>
-          <Text style={[styles.dish, { color: tk.text }]}>
-            {l.qty} × {l.dish_name}
-          </Text>
-          <Text style={[styles.price, { color: tk.textMuted }]}>
-            {formatAmount(Number(l.unit_price) * l.qty, l.unit_price_currency, i18n.language)}
-          </Text>
-        </View>
-      ))}
+      {command.lines.map((l) => {
+        const amount = showPrices ? lineAmount(l) : null;
+        return (
+          <View key={l.id} style={styles.line}>
+            <Text style={[styles.dish, { color: tk.text }]}>
+              {l.qty} × {l.dish_name}
+            </Text>
+            {amount !== null ? (
+              <Text style={[styles.price, { color: tk.textMuted }]}>
+                {formatAmount(amount, l.unit_price_currency, i18n.language)}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
       <StockCheckBox command={command} />
       <View style={styles.actions}>
         <View style={styles.flex}>
@@ -150,6 +158,8 @@ export function CookingRow({ command, onDone }: { command: CommandDto; onDone: (
 export function CommandSummaryCard({ command, statusLabel }: { command: CommandDto; statusLabel?: string }) {
   const { i18n } = useTranslation();
   const tk = useTheme();
+  const showPrices = useShowPrices();
+  const total = showPrices ? commandTotal(command, { accepted: true }) : null;
   return (
     <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
       <View style={styles.head}>
@@ -170,13 +180,11 @@ export function CommandSummaryCard({ command, statusLabel }: { command: CommandD
       {statusLabel ? (
         <View style={styles.line}>
           <ByLine command={command} />
-          <Text style={[styles.total, { color: tk.text }]}>
-            {formatAmount(
-              command.lines.reduce((s, l) => s + Number(l.unit_price) * (l.accepted_qty ?? l.qty), 0),
-              command.lines[0]?.unit_price_currency ?? '',
-              i18n.language,
-            )}
-          </Text>
+          {total ? (
+            <Text style={[styles.total, { color: tk.text }]}>
+              {formatAmount(total.amount, total.currency, i18n.language)}
+            </Text>
+          ) : null}
         </View>
       ) : (
         <StockCheckBox command={command} compact />

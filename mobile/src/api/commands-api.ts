@@ -17,7 +17,8 @@ export interface CommandLineDto {
   dish_name: string;
   qty: number;
   accepted_qty: number | null;
-  unit_price: string;
+  /** The dish's selling price when the command was taken; null when it had none. */
+  unit_price: string | null;
   unit_price_currency: string;
 }
 
@@ -59,7 +60,8 @@ export interface DishTodayDto {
   menu_item_id: string;
   name: string;
   category: string | null;
-  selling_price: string;
+  /** Null when the dish has no selling price (prices are optional). */
+  selling_price: string | null;
   currency: string | null;
   is_active: boolean;
   ordered_today: number;

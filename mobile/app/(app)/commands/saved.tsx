@@ -17,6 +17,7 @@ import { CommandSummaryCard } from '@/features/commands/CommandCard';
 import { dayTotalsAfter, formatCommandNo, ordinalEn } from '@/domain/rules/commands';
 import { useRecordingSession } from '@/features/commands/recording-session';
 import { formatMoney } from '@/lib/money';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 
 /** "50th" (en), "50e" (fr; "1re"), "50" (rw). */
 function ordinal(n: number, lang: string): string {
@@ -33,6 +34,7 @@ export default function CommandSavedScreen() {
   const today = useCommandsToday();
   const command = today.data?.commands.find((c) => c.id === id);
   const { commands: recordedCommands, addCommand } = useRecordingSession();
+  const showPrices = useShowPrices();
   const was = useMemo<Record<string, [number, number | null]>>(() => {
     try {
       return before ? (JSON.parse(before) as Record<string, [number, number | null]>) : {};
@@ -89,9 +91,11 @@ export default function CommandSavedScreen() {
                     <Text style={[styles.batchDishes, { color: tk.textMuted }]}>
                       {cmd.dishNames.join(', ')}
                     </Text>
-                    <Text style={[styles.batchTotal, { color: tk.text }]}>
-                      {formatMoney(cmd.total, cmd.currency, i18n.language)}
-                    </Text>
+                    {showPrices && cmd.total !== null ? (
+                      <Text style={[styles.batchTotal, { color: tk.text }]}>
+                        {formatMoney(cmd.total, cmd.currency, i18n.language)}
+                      </Text>
+                    ) : null}
                   </View>
                 ))}
             </View>

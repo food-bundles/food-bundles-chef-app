@@ -55,14 +55,24 @@ export interface PickedDish {
   menuItemId: string;
   name: string;
   qty: number;
-  price: number;
+  /** Null when the dish has no selling price (prices are optional). */
+  price: number | null;
 }
 
-/** Save button summary parts: "3 × Chicken Legs" (or "4 dishes") and the total. */
-export function commandSummary(picked: readonly PickedDish[]): { label: string; portions: number; total: number } {
+/**
+ * Save button summary parts: "3 × Chicken Legs" (or "4 dishes") and the total.
+ * The total is null when any picked dish has no price, so it is never a wrong sum.
+ */
+export function commandSummary(picked: readonly PickedDish[]): {
+  label: string;
+  portions: number;
+  total: number | null;
+} {
   const lines = picked.filter((p) => p.qty > 0);
   const portions = lines.reduce((s, p) => s + p.qty, 0);
-  const total = lines.reduce((s, p) => s + p.qty * p.price, 0);
+  const total = lines.some((p) => p.price === null)
+    ? null
+    : lines.reduce((s, p) => s + p.qty * (p.price ?? 0), 0);
   const label = lines.length === 1 && lines[0] ? `${lines[0].qty} × ${lines[0].name}` : '';
   return { label, portions, total };
 }

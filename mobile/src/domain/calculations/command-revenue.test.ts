@@ -1,9 +1,14 @@
 import { describe, it, expect } from '@jest/globals';
-import { calculateCommandRevenue, calculateCommandsRevenue } from './command-revenue';
+import {
+  calculateCommandRevenue,
+  calculateCommandsRevenue,
+  commandTotal,
+  lineAmount,
+} from './command-revenue';
 import type { CommandDto } from '@/api/commands-api';
 
 const mockCommand = (
-  lines: Array<{ qty: number; unit_price: string; unit_price_currency: string }>,
+  lines: { qty: number; unit_price: string | null; unit_price_currency: string }[],
 ): CommandDto =>
   ({
     id: 'cmd-1',
@@ -97,5 +102,28 @@ describe('command-revenue', () => {
       ];
       expect(calculateCommandsRevenue(commands)).toEqual({ amount: 13000, currency: 'RWF' });
     });
+  });
+});
+
+describe('command-revenue without selling prices', () => {
+  const priced = { qty: 2, unit_price: '5000', unit_price_currency: 'RWF' };
+  const unpriced = { qty: 1, unit_price: null, unit_price_currency: 'RWF' };
+  const withNull = mockCommand;
+  it('gives no line amount for a dish without a price', () => {
+    const cmd = withNull([unpriced]);
+    expect(lineAmount(cmd.lines[0]!)).toBeNull();
+  });
+
+  it('gives no total (not 0, not a partial sum) when any line has no price', () => {
+    expect(commandTotal(withNull([priced, unpriced]))).toBeNull();
+    expect(calculateCommandRevenue(withNull([unpriced]))).toBeNull();
+    expect(calculateCommandsRevenue([withNull([priced]), withNull([unpriced])])).toBeNull();
+  });
+
+  it('counts accepted portions when asked', () => {
+    const cmd = withNull([priced]);
+    cmd.lines[0]!.accepted_qty = 1;
+    expect(commandTotal(cmd, { accepted: true })).toEqual({ amount: 5000, currency: 'RWF' });
+    expect(commandTotal(cmd)).toEqual({ amount: 10000, currency: 'RWF' });
   });
 });

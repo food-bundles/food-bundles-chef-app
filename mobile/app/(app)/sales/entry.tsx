@@ -12,11 +12,13 @@ import { detectAnomaly } from '@/domain/anomaly';
 import { formatDate } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { useKitchenToday } from '@/features/kitchens/kitchen-today';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 import { useTheme } from '@/providers/ThemeProvider';
 import { spacing, fontSize, radius } from '@/lib/theme';
 
 export default function SalesEntryScreen() {
   const { t, i18n } = useTranslation();
+  const showPrices = useShowPrices();
   const tk = useTheme();
   const { data: allItems = [], isLoading } = useMenuItems();
   const menuItems = useMemo(() => allItems.filter((i) => i.is_active), [allItems]);
@@ -170,13 +172,15 @@ export default function SalesEntryScreen() {
               >
                 <View style={{ flex: 1, marginRight: spacing.md }}>
                   <Text style={{ color: tk.text, fontWeight: '600' }}>{item.name}</Text>
-                  <Text style={{ color: tk.textMuted, fontSize: fontSize.xs, marginTop: 2 }}>
-                    {formatMoney(
-                      item.selling_price,
-                      item.selling_price_currency ?? '',
-                      i18n.language,
-                    )}
-                  </Text>
+                  {showPrices && item.selling_price !== null ? (
+                    <Text style={{ color: tk.textMuted, fontSize: fontSize.xs, marginTop: 2 }}>
+                      {formatMoney(
+                        item.selling_price,
+                        item.selling_price_currency ?? '',
+                        i18n.language,
+                      )}
+                    </Text>
+                  ) : null}
                 </View>
                 <QuantitySelector
                   value={qty}

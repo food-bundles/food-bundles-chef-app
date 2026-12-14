@@ -27,6 +27,7 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { formatAmount, formatMoney } from '@/lib/money';
 import { useKitchenStore } from '@/store/kitchen-store';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 import { useSessionStore } from '@/store/session-store';
 import { useCommandDraftStore } from '@/store/command-draft-store';
 import { newRequestId } from '@/features/ai/ai-client';
@@ -68,6 +69,7 @@ export default function NewCommandScreen() {
   const clearDraft = useCommandDraftStore((s) => s.clearDraft);
   const today = useCommandsToday();
   const staff = useStaff();
+  const showPrices = useShowPrices();
   const [cat, setCat] = useState<Cat>('all');
   const [qty, setQty] = useState<Record<string, number>>({});
   const [type, setType] = useState<CommandType>('dine_in');
@@ -77,9 +79,12 @@ export default function NewCommandScreen() {
   const [pickRecorder, setPickRecorder] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Restore draft on mount
-  useEffect(() => {
-    if (!kitchen || !today.data?.service_date) return;
+  // Restore the draft once per kitchen and service day (state adjusted during render,
+  // so there is no extra effect pass).
+  const draftKey = kitchen && today.data?.service_date ? `${kitchen.id}:${today.data.service_date}` : null;
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  if (kitchen && today.data?.service_date && draftKey !== restoredFor) {
+    setRestoredFor(draftKey);
     const draft = getDraft(kitchen.id, today.data.service_date);
     if (draft) {
       setQty(draft.qty);
@@ -87,7 +92,7 @@ export default function NewCommandScreen() {
       setTable(draft.table);
       setRecorder(draft.recorder);
     }
-  }, [kitchen?.id, today.data?.service_date]);
+  }
 
   // Save draft whenever state changes
   useEffect(() => {
@@ -105,7 +110,7 @@ export default function NewCommandScreen() {
       recorder,
       createdAt: Date.now(),
     });
-  }, [qty, type, table, recorder, kitchen?.id, today.data?.service_date]);
+  }, [qty, type, table, recorder, kitchen, today.data?.service_date, saveDraft]);
 
   const dishes = useMemo(() => (today.data?.dishes ?? []).filter((d) => d.is_active), [today.data]);
   const shown = dishes.filter((d) => cat === 'all' || d.category === cat);
@@ -116,7 +121,7 @@ export default function NewCommandScreen() {
       menuItemId: d.menu_item_id,
       name: d.name,
       qty: qty[d.menu_item_id] ?? 0,
-      price: Number(d.selling_price),
+      price: d.selling_price === null ? null : Number(d.selling_price),
     }));
   const summary = commandSummary(picked);
   const currency = dishes[0]?.currency ?? kitchen?.currency ?? '';
@@ -159,7 +164,7 @@ export default function NewCommandScreen() {
         dish_name: p.name,
         qty: p.qty,
         accepted_qty: null,
-        unit_price: String(p.price),
+        unit_price: p.price === null ? null : String(p.price),
         unit_price_currency: currency,
       })),
       stock_check: null,
@@ -197,7 +202,9 @@ export default function NewCommandScreen() {
       : [
           t('commands.save'),
           summary.label || t('commands.portions', { count: summary.portions }),
-          formatAmount(summary.total, currency, i18n.language),
+          ...(showPrices && summary.total !== null
+            ? [formatAmount(summary.total, currency, i18n.language)]
+            : []),
         ].join(' · ');
 
   const recorderRole = t(`commands.roles.${recorder.role}`);
@@ -294,9 +301,11 @@ export default function NewCommandScreen() {
                 <Text style={[styles.tileName, { color: tk.text }]} numberOfLines={2}>
                   {d.name}
                 </Text>
-                <Text style={[styles.tilePrice, { color: tk.textMuted }]}>
-                  {formatMoney(d.selling_price, d.currency ?? currency, i18n.language)}
-                </Text>
+                {showPrices && d.selling_price !== null ? (
+                  <Text style={[styles.tilePrice, { color: tk.textMuted }]}>
+                    {formatMoney(d.selling_price, d.currency ?? currency, i18n.language)}
+                  </Text>
+                ) : null}
                 <Text style={[styles.tileOrdered, { color: tk.textMuted }]}>
                   <Text style={[styles.bold, { color: tk.text }]}>{d.ordered_today}</Text>{' '}
                   {t('commands.orderedToday')}
