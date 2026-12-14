@@ -37,6 +37,7 @@ export default function AppLayout() {
       }, 100);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [
     hydrated,
     kitchensQuery.isLoading,
@@ -54,6 +55,7 @@ export default function AppLayout() {
       }, 10000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isLoading]);
 
   if (!isAuthenticated) {
