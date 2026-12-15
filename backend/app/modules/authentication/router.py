@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.integrations.sms.factory import get_sms_provider
+from app.integrations.storage.service import StorageService, get_storage_service
 from app.modules.authentication.dependencies import get_current_chef
 from app.modules.authentication.schemas import (
     OtpRequestResponse,
@@ -22,6 +23,7 @@ from app.modules.chefs.schemas import (
     ChefProfileUpdateRequest,
     PushTokenRequest,
 )
+from app.shared.image_upload import read_image, store_image
 from app.shared.locale_defaults import get_locale_defaults_from_phone
 
 
@@ -121,8 +123,36 @@ async def update_me(
     if changes.get("onboarding_completed_at"):
         # Onboarding is completed once; a later null does not reopen it.
         current_chef.onboarding_completed_at = changes["onboarding_completed_at"]
+    if changes.get("ai_disclosure_accepted_at") and current_chef.ai_disclosure_accepted_at is None:
+        # Recorded once (the first time the notice was accepted); never cleared from the app.
+        current_chef.ai_disclosure_accepted_at = changes["ai_disclosure_accepted_at"]
     repo = ChefRepository(db)
     await repo.update(current_chef)
+    return ChefProfileResponse.model_validate(current_chef)
+
+
+@router.put("/me/photo", response_model=ChefProfileResponse)
+async def upload_my_photo(
+    file: UploadFile = File(...),
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+) -> ChefProfileResponse:
+    """Save the chef's photo (JPEG, PNG or WebP, at most 1 MB) and return the profile."""
+    data = await read_image(file)
+    current_chef.photo_url = await store_image(storage, data, "chefs")
+    await ChefRepository(db).update(current_chef)
+    return ChefProfileResponse.model_validate(current_chef)
+
+
+@router.delete("/me/photo", response_model=ChefProfileResponse)
+async def remove_my_photo(
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+) -> ChefProfileResponse:
+    """Remove the chef's photo; the app shows the initial again."""
+    current_chef.photo_url = None
+    await ChefRepository(db).update(current_chef)
     return ChefProfileResponse.model_validate(current_chef)
 
 

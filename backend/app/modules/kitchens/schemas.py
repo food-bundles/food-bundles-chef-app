@@ -115,6 +115,7 @@ class KitchenResponse(BaseModel):
     opening_time: time
     closing_time: time
     features: dict[str, bool] = Field(default_factory=dict)
+    image_url: str | None = None
     status: KitchenStatus
     created_at: datetime
     updated_at: datetime

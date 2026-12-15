@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.integrations.storage.service import StorageService, get_storage_service
 from app.modules.authentication.dependencies import get_current_chef
 from app.modules.chefs.models import Chef
 from app.modules.kitchens.currency_change import CurrencyChangeService
@@ -24,6 +25,7 @@ from app.modules.kitchens.schemas import (
     KitchenUpdateRequest,
 )
 from app.modules.kitchens.service import KitchenService
+from app.shared.image_upload import read_image, store_image
 
 router = APIRouter(prefix="/kitchens", tags=["kitchens"])
 
@@ -69,6 +71,33 @@ async def update_kitchen(
     service: KitchenService = Depends(_get_service),
 ) -> KitchenResponse:
     kitchen = await service.update_kitchen(current_chef, kitchen_id, body)
+    return KitchenResponse.model_validate(kitchen)
+
+
+@router.put("/{kitchen_id}/image", response_model=KitchenResponse)
+async def upload_kitchen_image(
+    kitchen_id: uuid.UUID,
+    file: UploadFile = File(...),
+    current_chef: Chef = Depends(get_current_chef),
+    service: KitchenService = Depends(_get_service),
+    storage: StorageService = Depends(get_storage_service),
+) -> KitchenResponse:
+    """Save the kitchen's image (JPEG, PNG or WebP, at most 1 MB). Owner only."""
+    await service.get_kitchen(current_chef, kitchen_id)  # ownership check before storing
+    data = await read_image(file)
+    url = await store_image(storage, data, "kitchens")
+    kitchen = await service.set_kitchen_image(current_chef, kitchen_id, url)
+    return KitchenResponse.model_validate(kitchen)
+
+
+@router.delete("/{kitchen_id}/image", response_model=KitchenResponse)
+async def remove_kitchen_image(
+    kitchen_id: uuid.UUID,
+    current_chef: Chef = Depends(get_current_chef),
+    service: KitchenService = Depends(_get_service),
+) -> KitchenResponse:
+    """Remove the kitchen's image; the app shows the kitchen icon again."""
+    kitchen = await service.set_kitchen_image(current_chef, kitchen_id, None)
     return KitchenResponse.model_validate(kitchen)
 
 

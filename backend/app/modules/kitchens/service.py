@@ -139,6 +139,14 @@ class KitchenService:
             raise KitchenAccessDeniedError()
         return kitchen
 
+    async def set_kitchen_image(
+        self, chef: Chef, kitchen_id: uuid.UUID, image_url: str | None
+    ) -> Kitchen:
+        """Set or clear the kitchen's image URL (owner only)."""
+        kitchen = await self._require_owned(chef, kitchen_id)
+        kitchen.image_url = image_url
+        return await self._repo.update(kitchen)
+
     async def update_kitchen_features(
         self, chef: Chef, kitchen_id: uuid.UUID, data: KitchenFeaturesUpdateRequest
     ) -> Kitchen:

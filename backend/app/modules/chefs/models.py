@@ -32,6 +32,12 @@ class Chef(Base):
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Chef photo (round 3, R2): a URL from the image storage; null shows the initial.
+    photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # When the chef saw the one-time notice that photos and voice go to an AI service.
+    ai_disclosure_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     expo_push_token: Mapped[str | None] = mapped_column(String(300), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(

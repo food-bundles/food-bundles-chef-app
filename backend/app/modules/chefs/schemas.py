@@ -23,6 +23,8 @@ class ChefProfileResponse(BaseModel):
     restaurant_id: str | None
     restaurant_name: str | None
     onboarding_completed_at: datetime | None
+    photo_url: str | None = None
+    ai_disclosure_accepted_at: datetime | None = None
     is_active: bool
     expo_push_token: str | None
     created_at: datetime
@@ -39,6 +41,7 @@ class ChefProfileUpdateRequest(BaseModel):
     restaurant_id: str | None = Field(None, max_length=50)
     restaurant_name: str | None = Field(None, max_length=200)
     onboarding_completed_at: datetime | None = None
+    ai_disclosure_accepted_at: datetime | None = None
 
 
 class PushTokenRequest(BaseModel):
