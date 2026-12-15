@@ -7,7 +7,8 @@
  * Feedback round 3 (R4): "Add item" lists Food Bundles products (price for this account, or
  * "price at confirmation"); a custom item is the secondary choice. Lines without a price are
  * left out of the total with a note, never shown as 0. Order opens the send screen only once
- * ordering is set up (otherwise Set up ordering); Share on WhatsApp is always available.
+ * ordering is set up (otherwise Set up ordering). R5: the R4 "Share on WhatsApp" button is replaced
+ * by "My Food Bundles orders" (the item-list WhatsApp share was removed; the PDF stays on checkout).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -56,6 +57,7 @@ export default function RequisitionScreen() {
   const [fbSheetOpen, setFbSheetOpen] = useState(false);
   const fbConfigured = isFoodBundlesConfigured();
   const fbExpired = useFbSessionStore((s) => s.expired);
+  const fbConnected = useFbSessionStore((s) => s.link !== null);
   const fbHydrated = useFbSessionStore((s) => s.hasHydrated);
   const hydrateFb = useFbSessionStore((s) => s.hydrate);
   const checkFbExpiry = useFbSessionStore((s) => s.checkExpiry);
@@ -277,14 +279,13 @@ export default function RequisitionScreen() {
             });
           }}
         />
-        <AppButton
-          label={t('req.shareWhatsApp')}
-          variant="ghost"
-          disabled={totals.items === 0}
-          onPress={() =>
-            router.push({ pathname: '/(app)/requisition/send', params: { only: 'whatsapp' } })
-          }
-        />
+        {fbConnected ? (
+          <AppButton
+            label={t('req.myOrders')}
+            variant="ghost"
+            onPress={() => router.push('/(app)/food-bundles/orders')}
+          />
+        ) : null}
       </View>
 
       <FbProductSheet

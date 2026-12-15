@@ -1,6 +1,10 @@
 import {
   FbError,
   fbAffiliateAccount,
+  fbCheckout,
+  fbCheckoutStatus,
+  fbGetOrder,
+  FbPaymentFailed,
   fbErrorKind,
   fbErrorMessageKey,
   fbIdentifierField,
@@ -314,5 +318,96 @@ describe("Food Bundles' purchase price", () => {
     );
     const { products } = await fbListProducts(null);
     expect(JSON.stringify(products)).not.toContain('purchasePrice');
+  });
+});
+
+describe('checkout, status and order (R5, mocked: never a real order)', () => {
+  const body = { cartId: 'c1', paymentMethodId: 'pm-card', paymentMethod: 'CARD' };
+
+  it('returns the order, the payment link and the payment state', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respond(200, {
+        data: {
+          success: true,
+          status: 'pending',
+          redirectUrl: 'https://checkout.flutterwave.com/pay/x',
+          order: { id: 'o1', orderNumber: 'FB-12', totalAmount: 21000, status: 'PENDING' },
+        },
+      }),
+    );
+    const result = await fbCheckout('tok', body);
+    expect(result.order?.orderNumber).toBe('FB-12');
+    expect(result.redirectUrl).toBe('https://checkout.flutterwave.com/pay/x');
+    expect(result.paymentState).toBe('pending');
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://fb.test/mobile/restaurant/checkouts');
+  });
+
+  it("treats Mobile Money's empty link as no link", async () => {
+    fetchMock.mockResolvedValueOnce(
+      respond(200, { data: { success: true, status: 'pending', redirectUrl: '', order: null } }),
+    );
+    expect((await fbCheckout('tok', body)).redirectUrl).toBeNull();
+  });
+
+  it('turns a 200 with success:false into FbPaymentFailed (never an order)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respond(200, { data: { success: false, error: 'Invalid phone number format' } }),
+    );
+    const error = await fbCheckout('tok', body).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FbPaymentFailed);
+    expect((error as FbPaymentFailed).serverMessage).toBe('Invalid phone number format');
+  });
+
+  it('reads the status endpoint', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respond(200, {
+        success: true,
+        data: {
+          orderId: 'o1',
+          orderNumber: 'FB-12',
+          paymentStatus: 'COMPLETED',
+          orderStatus: 'CONFIRMED',
+          totalAmount: 21000,
+          updatedAt: '2026-12-15T10:00:00Z',
+        },
+      }),
+    );
+    const status = await fbCheckoutStatus('tok', 'o1');
+    expect(status).toEqual({
+      orderId: 'o1',
+      orderNumber: 'FB-12',
+      paymentStatus: 'COMPLETED',
+      orderStatus: 'CONFIRMED',
+      totalAmount: 21000,
+    });
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://fb.test/mobile/restaurant/checkouts/o1/status',
+    );
+  });
+
+  it('reads an order with its lines and strips the purchase price of nested products', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respond(200, {
+        data: {
+          id: 'o1',
+          orderNumber: 'FB-12',
+          totalAmount: 21000,
+          status: 'PREPARING',
+          paymentStatus: 'COMPLETED',
+          paymentMethod: 'CARD',
+          deliveryFee: 3000,
+          redirectUrl: '',
+          orderItems: [
+            { productName: 'Tomatoes', quantity: 5, unit: 'kg', unitPrice: 1200, subtotal: 6000 },
+          ],
+          cart: { cartItems: [{ product: { productName: 'Tomatoes', purchasePrice: 800 } }] },
+        },
+      }),
+    );
+    const order = await fbGetOrder('tok', 'o1');
+    expect(order.items).toEqual([{ name: 'Tomatoes', quantity: 5, unit: 'kg', subtotal: 6000 }]);
+    expect(order.redirectUrl).toBeNull();
+    expect(order.deliveryFee).toBe(3000);
+    expect(JSON.stringify(order)).not.toContain('purchasePrice');
   });
 });

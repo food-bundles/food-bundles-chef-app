@@ -19,7 +19,10 @@ export type FbPaymentKind = 'momo' | 'card' | 'wallet' | 'voucher' | 'bank' | 'o
 
 /** The kind of a payment method from the name Food Bundles gives it (case and spaces ignored). */
 export function fbPaymentKind(name: string): FbPaymentKind {
-  const key = name.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  const key = name
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
   switch (key) {
     case 'MOBILE_MONEY':
       return 'momo';
@@ -168,4 +171,15 @@ export function fbDeliveryDates(todayIso: string, count = 7): string[] {
     out.push(day.toISOString().slice(0, 10));
   }
   return out;
+}
+
+/**
+ * The methods the app can complete (Mobile Money, Card, wallet), in that order. Vouchers (SMS
+ * code, loan sessions), bank transfer and unknown names are left out for now.
+ */
+export function fbUsableMethods<T extends { name: string }>(methods: readonly T[]): T[] {
+  const order: FbPaymentKind[] = ['momo', 'card', 'wallet'];
+  return methods
+    .filter((m) => fbPaymentSupported(fbPaymentKind(m.name)))
+    .sort((a, b) => order.indexOf(fbPaymentKind(a.name)) - order.indexOf(fbPaymentKind(b.name)));
 }

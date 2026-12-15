@@ -711,3 +711,16 @@ export async function fbListOrdersPage(
   const totalPages = res.pagination?.totalPages ?? page;
   return { orders: res.data, hasMore: page < totalPages };
 }
+
+/**
+ * Food Bundles' configured delivery fee (`GET /mobile/restaurant/config/delivery-fee`, env
+ * `DELIVERY_FEE_RWF`). Checkout does NOT use it (it applies the admin's delivery rules for
+ * the day and plan), so the app shows it only as an estimate. Null when zero or missing.
+ */
+export async function fbDeliveryFeeEstimate(token: string): Promise<number | null> {
+  const res = await fbRequest(`${MOBILE}/config/delivery-fee`, {
+    token,
+    schema: z.object({ data: z.object({ fee: z.number() }) }),
+  });
+  return res.data.fee > 0 ? res.data.fee : null;
+}

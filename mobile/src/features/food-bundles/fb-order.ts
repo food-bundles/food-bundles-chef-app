@@ -12,6 +12,9 @@
  *    is ordered: checkout orders the whole cart, and those items are not the chef's.
  * 3. Check out. Totals come from Food Bundles (the cart and the order). If checkout fails the
  *    app's lines stay in the cart and on the record, so a retry does not add them twice.
+ *
+ * R5: the checkout screen runs step 1-2 first (`prepareFbOrder`, nothing is charged), shows
+ * the confirmation with Food Bundles' own cart subtotal, then `checkoutFbOrder` (charges).
  */
 import {
   fbAddToCart,
@@ -22,7 +25,9 @@ import {
   fbRemoveCartItem,
   fbUpdateCartItem,
   type FbCart,
+  type FbCheckoutResult,
   type FbOrder,
+  type FbPaymentMethod,
 } from '@/api/fb-client';
 import {
   baseName,
@@ -172,7 +177,90 @@ export async function syncFbCart(
   return after;
 }
 
-/** Place the order. Throws FbError (API) or FbOrderError (see reasons). */
+/** What `prepareFbOrder` needs (the account, the lines and the note texts). */
+export type FbPrepareInput = Pick<
+  FbOrderInput,
+  | 'token'
+  | 'accountId'
+  | 'accountKind'
+  | 'foreignPolicy'
+  | 'lines'
+  | 'freeTextHeader'
+  | 'note'
+  | 'formatQty'
+>;
+
+/** A cart brought to the requisition, ready for checkout (nothing charged yet). */
+export interface FbPrepared {
+  /** The cart as Food Bundles priced it (its subtotal and line count go in the confirmation). */
+  cart: FbCart;
+  /** Lines not in the Food Bundles catalogue, sent in the order note as text. */
+  freeText: PlanLine[];
+  /** The order note (app note + free-text lines). */
+  notes: string;
+}
+
+/**
+ * Bring the cart to the requisition, without ordering or charging anything. Throws FbError
+ * (API) or FbOrderError (cart_busy, cart_has_lines, nothing_matched).
+ */
+export async function prepareFbOrder(input: FbPrepareInput): Promise<FbPrepared> {
+  const { wants, freeText } = await wantsFor(input.token, input.lines);
+  if (wants.length === 0) throw new FbOrderError('nothing_matched');
+  const cart = await syncFbCart(input.token, input.accountId, wants, {
+    kind: input.accountKind,
+    policy: input.foreignPolicy,
+  });
+  if (!cart || cart.cartItems.length === 0) throw new FbOrderError('nothing_matched');
+  const notes = [input.note ?? '', freeTextNote(input.freeTextHeader, freeText, input.formatQty)]
+    .filter(Boolean)
+    .join('\n\n');
+  return { cart, freeText, notes };
+}
+
+/** Billing and delivery details sent with the checkout. */
+export interface FbBilling {
+  billingName: string;
+  billingEmail?: string;
+  /** The Mobile Money number (the prompt goes to it). */
+  billingPhone: string;
+  /** Where to deliver: a restaurant made by register has no location on Food Bundles. */
+  billingAddress: string;
+  /** ISO date of the delivery. */
+  deliveryDate: string;
+  /** The chef's own note, put before the app's note. */
+  chefNote?: string;
+}
+
+/**
+ * Place the order for a prepared cart: THIS STARTS THE PAYMENT (Food Bundles charges at once).
+ * Call only after the chef confirmed. Throws FbError or FbPaymentFailed (payment could not start).
+ */
+export async function checkoutFbOrder(
+  token: string,
+  accountId: string,
+  prepared: FbPrepared,
+  method: FbPaymentMethod,
+  billing: FbBilling,
+): Promise<FbCheckoutResult> {
+  const notes = [billing.chefNote?.trim() ?? '', prepared.notes].filter(Boolean).join('\n\n');
+  const result = await fbCheckout(token, {
+    cartId: prepared.cart.id,
+    paymentMethodId: method.id,
+    paymentMethod: method.name,
+    billingName: billing.billingName.trim(),
+    billingEmail: billing.billingEmail?.trim() || undefined,
+    billingPhone: billing.billingPhone.replace(/[\s-]/g, ''),
+    billingAddress: billing.billingAddress.trim(),
+    notes: notes || undefined,
+    deliveryDate: billing.deliveryDate,
+  });
+  // The cart became the order: nothing of the app's is left in a cart.
+  await writeFbCartRecord(accountId, []);
+  return result;
+}
+
+/** Place the order in one go (prepare + checkout). Throws FbError or FbOrderError. */
 export async function placeFbOrder(input: FbOrderInput): Promise<FbOrderOutcome> {
   const { token, accountId } = input;
 
@@ -180,27 +268,15 @@ export async function placeFbOrder(input: FbOrderInput): Promise<FbOrderOutcome>
   const method = methods.find((m) => m.name.toUpperCase() === input.payment);
   if (!method) throw new FbOrderError('no_payment_method');
 
-  const { wants, freeText } = await wantsFor(token, input.lines);
-  if (wants.length === 0) throw new FbOrderError('nothing_matched');
-
-  const cart = await syncFbCart(token, accountId, wants, {
-    kind: input.accountKind,
-    policy: input.foreignPolicy,
-  });
-  if (!cart || cart.cartItems.length === 0) throw new FbOrderError('nothing_matched');
-
-  const notes = [input.note ?? '', freeTextNote(input.freeTextHeader, freeText, input.formatQty)]
-    .filter(Boolean)
-    .join('\n\n');
+  const prepared = await prepareFbOrder(input);
   const result = await fbCheckout(token, {
-    cartId: cart.id,
+    cartId: prepared.cart.id,
     paymentMethodId: method.id,
     paymentMethod: method.name,
     billingPhone: input.billingPhone,
-    notes: notes || undefined,
+    notes: prepared.notes || undefined,
     deliveryDate: input.deliveryDate,
   });
-  // The cart became the order: nothing of the app's is left in a cart.
   await writeFbCartRecord(accountId, []);
-  return { ...result, freeText, cart };
+  return { ...result, freeText: prepared.freeText, cart: prepared.cart };
 }

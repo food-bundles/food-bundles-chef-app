@@ -183,6 +183,11 @@ export default function FoodBundlesConnectScreen() {
           <Text style={{ color: canOrder ? tk.textMuted : tk.danger, fontSize: fontSize.sm }}>
             {canOrder ? t('foodBundles.connect.canOrder') : t('foodBundles.connect.cannotOrder')}
           </Text>
+          <AppButton
+            label={t('req.myOrders')}
+            variant="secondary"
+            onPress={() => router.push('/(app)/food-bundles/orders')}
+          />
         </FormScreen>
       </AppScreen>
     );

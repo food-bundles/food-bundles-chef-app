@@ -70,6 +70,7 @@ module.exports = {
       ],
       './plugins/withExpoModulesProguard',
       'expo-sharing',
+      'expo-web-browser',
       [
         'expo-audio',
         {
