@@ -1,7 +1,13 @@
 import * as client from '@/api/fb-client';
 import type * as FbClient from '@/api/fb-client';
 import * as record from '@/features/food-bundles/fb-cart-record';
-import { FbOrderError, placeFbOrder, type FbOrderInput } from '@/features/food-bundles/fb-order';
+import {
+  checkoutFbOrder,
+  FbOrderError,
+  placeFbOrder,
+  prepareFbOrder,
+  type FbOrderInput,
+} from '@/features/food-bundles/fb-order';
 
 jest.mock('@/api/fb-client', () => ({
   FbError: jest.requireActual<typeof FbClient>('@/api/fb-client').FbError,
@@ -218,5 +224,72 @@ describe('owner account (the cart is the chef’s)', () => {
     }
     expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
     expect(api.fbAddToCart).not.toHaveBeenCalled();
+  });
+});
+
+describe('R5: prepare (nothing charged), then checkout after the confirmation', () => {
+  it('prepare brings the cart to the list and never checks out', async () => {
+    const filled = cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]);
+    api.fbGetCart.mockResolvedValueOnce(null).mockResolvedValueOnce(filled);
+    const prepared = await prepareFbOrder(input);
+    expect(prepared.cart.totalAmount).toBe(14000);
+    expect(prepared.freeText.map((l) => l.name)).toEqual(['Lemongrass']);
+    expect(prepared.notes).toContain('From the Chef App');
+    expect(api.fbCheckout).not.toHaveBeenCalled();
+  });
+
+  it('checkout sends the billing, address, date and notes, then clears the record', async () => {
+    const filled = cart([cartItem('ci-1', 'p-rice', 10)]);
+    api.fbCheckout.mockResolvedValue({
+      order: null,
+      redirectUrl: 'https://pay',
+      paymentState: 'pending',
+    });
+    const result = await checkoutFbOrder(
+      'tok',
+      'acc-1',
+      { cart: filled, freeText: [], notes: 'From the Chef App' },
+      { id: 'pm-card', name: 'CARD', description: null },
+      {
+        billingName: ' Chef Aline ',
+        billingEmail: '',
+        billingPhone: '078 812-3456',
+        billingAddress: 'KG 11 Ave, Kigali',
+        deliveryDate: '2026-12-16',
+        chefNote: 'Call on arrival',
+      },
+    );
+    expect(result.redirectUrl).toBe('https://pay');
+    expect(api.fbCheckout).toHaveBeenCalledWith('tok', {
+      cartId: 'cart-1',
+      paymentMethodId: 'pm-card',
+      paymentMethod: 'CARD',
+      billingName: 'Chef Aline',
+      billingEmail: undefined,
+      billingPhone: '0788123456',
+      billingAddress: 'KG 11 Ave, Kigali',
+      notes: 'Call on arrival\n\nFrom the Chef App',
+      deliveryDate: '2026-12-16',
+    });
+    expect(rec.writeFbCartRecord).toHaveBeenCalledWith('acc-1', []);
+  });
+
+  it('keeps the record when checkout fails, so a retry does not add the lines twice', async () => {
+    api.fbCheckout.mockRejectedValue(new client.FbError('server'));
+    await expect(
+      checkoutFbOrder(
+        'tok',
+        'acc-1',
+        { cart: cart([cartItem('ci-1', 'p-rice', 10)]), freeText: [], notes: '' },
+        { id: 'pm-momo', name: 'MOBILE_MONEY', description: null },
+        {
+          billingName: 'A',
+          billingPhone: '0788123456',
+          billingAddress: 'Kigali',
+          deliveryDate: '2026-12-16',
+        },
+      ),
+    ).rejects.toBeInstanceOf(client.FbError);
+    expect(rec.writeFbCartRecord).not.toHaveBeenCalled();
   });
 });

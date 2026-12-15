@@ -11,6 +11,7 @@ import {
   fbShareMessage,
   fbShouldPoll,
   fbSmsUrl,
+  fbUsableMethods,
   fbWhatsAppUrl,
   validateFbCheckout,
   type FbCheckoutForm,
@@ -136,5 +137,19 @@ describe('fbDeliveryDates', () => {
   it('lists the next days across a month end', () => {
     expect(fbDeliveryDates('2026-12-30', 3)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
     expect(fbDeliveryDates('bad')).toEqual([]);
+  });
+});
+
+describe('fbUsableMethods', () => {
+  it('keeps Mobile Money, Card and wallet in that order and hides the rest', () => {
+    const list = [
+      { id: '1', name: 'VOUCHER' },
+      { id: '2', name: 'CASH' },
+      { id: '3', name: 'BANK_TRANSFER' },
+      { id: '4', name: 'CARD' },
+      { id: '5', name: 'MOBILE_MONEY' },
+      { id: '6', name: 'Cash on Delivery' },
+    ];
+    expect(fbUsableMethods(list).map((m) => m.id)).toEqual(['5', '4', '2']);
   });
 });
