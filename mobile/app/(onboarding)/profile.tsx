@@ -16,6 +16,7 @@ import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, spacing } from '@/lib/theme';
 import { useSessionStore } from '@/store/session-store';
+import { photoErrorKey } from '@/features/media/photo-errors';
 
 interface ProfileInitial {
   name: string;
@@ -151,7 +152,7 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <Text style={[styles.note, { color: tokens.textMuted }]}>{t('media.uploading')}</Text>
         ) : chefPhoto.isError ? (
           <Text style={[styles.error, { color: tokens.danger }]} accessibilityRole="alert">
-            {t('media.photoFailed')}
+            {t(photoErrorKey(chefPhoto.error))}
           </Text>
         ) : null}
       </View>

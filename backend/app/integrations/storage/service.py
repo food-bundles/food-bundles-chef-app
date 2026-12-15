@@ -28,10 +28,21 @@ class StorageError(Exception):
     pass
 
 
-class StorageService:
-    """Upload a file and return a public URL."""
+_EXTENSIONS = {"jpeg": "jpg", "png": "png", "webp": "webp"}
 
-    def upload_image(self, image_bytes: bytes, folder: str = "deliveries") -> str:
+
+class StorageService:
+    """Upload a file and return a public URL.
+
+    `transport` is for tests only (an httpx.MockTransport for the Cloudinary REST upload).
+    """
+
+    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+        self._transport = transport
+
+    def upload_image(
+        self, image_bytes: bytes, folder: str = "deliveries", kind: str = "jpeg"
+    ) -> str:
         if len(image_bytes) > settings.AI_MAX_IMAGE_SIZE_BYTES:
             raise ValueError(
                 f"Image exceeds {settings.AI_MAX_IMAGE_SIZE_BYTES} bytes. "
@@ -40,12 +51,12 @@ class StorageService:
         provider = settings.OBJECT_STORAGE_PROVIDER
         if provider == "cloudinary":
             return self._upload_cloudinary(image_bytes, folder)
-        return self._upload_local(image_bytes, folder)
+        return self._upload_local(image_bytes, folder, _EXTENSIONS.get(kind, "jpg"))
 
-    def _upload_local(self, image_bytes: bytes, folder: str) -> str:
+    def _upload_local(self, image_bytes: bytes, folder: str, extension: str = "jpg") -> str:
         base = Path(settings.LOCAL_STORAGE_PATH) / folder
         base.mkdir(parents=True, exist_ok=True)
-        filename = f"{uuid.uuid4().hex}.jpg"
+        filename = f"{uuid.uuid4().hex}.{extension}"
         path = base / filename
         path.write_bytes(image_bytes)
         logger.info("storage_local_upload", path=str(path), size=len(image_bytes))
@@ -94,15 +105,14 @@ class StorageService:
         if not (cloud and api_key and api_secret):
             raise StorageError("Image storage is not configured.")
         params = {"public_id": public_id, "timestamp": str(int(time.time()))}
-        to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params)) + api_secret
-        signature = hashlib.sha1(to_sign.encode("utf-8"), usedforsecurity=False).hexdigest()
+        signature = cloudinary_signature(params, api_secret)
         try:
-            resp = httpx.post(
-                f"https://api.cloudinary.com/v1_1/{cloud}/image/upload",
-                data={**params, "api_key": api_key, "signature": signature},
-                files={"file": ("image", image_bytes, "application/octet-stream")},
-                timeout=30.0,
-            )
+            with httpx.Client(transport=self._transport, timeout=30.0) as client:
+                resp = client.post(
+                    f"https://api.cloudinary.com/v1_1/{cloud}/image/upload",
+                    data={**params, "api_key": api_key, "signature": signature},
+                    files={"file": ("image", image_bytes, "application/octet-stream")},
+                )
         except httpx.HTTPError as exc:
             raise StorageError("Image storage could not be reached.") from exc
         if resp.status_code >= 400:
@@ -112,6 +122,14 @@ class StorageService:
         if not isinstance(url, str) or not url:
             raise StorageError("Image storage returned no URL.")
         return url
+
+
+def cloudinary_signature(params: dict[str, str], api_secret: str) -> str:
+    """Cloudinary's upload signature: the signed parameters (everything except file, cloud_name,
+    resource_type and api_key) sorted by name, joined as "key=value&key=value", the API secret
+    appended, then SHA-1 as hex (https://cloudinary.com/documentation/authentication_signatures)."""
+    to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params)) + api_secret
+    return hashlib.sha1(to_sign.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def get_storage_service() -> StorageService:

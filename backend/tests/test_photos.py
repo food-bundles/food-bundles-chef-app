@@ -26,11 +26,15 @@ class FakeStorage(StorageService):
     def __init__(self, fail: bool = False) -> None:
         self.fail = fail
         self.uploads: list[tuple[str, int]] = []
+        self.kinds: list[str] = []
 
-    def upload_image(self, image_bytes: bytes, folder: str = "deliveries") -> str:
+    def upload_image(
+        self, image_bytes: bytes, folder: str = "deliveries", kind: str = "jpeg"
+    ) -> str:
         if self.fail:
             raise StorageError("down")
         self.uploads.append((folder, len(image_bytes)))
+        self.kinds.append(kind)
         return f"https://img.test/{folder}/{len(self.uploads)}.jpg"
 
 
@@ -99,7 +103,8 @@ async def test_a_file_that_is_not_an_image_is_refused(
         files={"file": ("me.jpg", b"%PDF-1.7 not a photo", "image/jpeg")},
         headers=h,
     )
-    assert resp.status_code == 422
+    assert resp.status_code == 415
+    assert resp.json()["error"]["code"] == "IMAGE_TYPE_NOT_ALLOWED"
     assert storage.uploads == []
 
 
@@ -114,6 +119,7 @@ async def test_a_photo_over_the_limit_is_refused(
         "/api/v1/auth/me/photo", files={"file": ("me.jpg", JPEG, "image/jpeg")}, headers=h
     )
     assert resp.status_code == 413
+    assert "larger than 1 KB" in resp.json()["error"]["message"]  # the limit is stated
     assert storage.uploads == []
 
 
@@ -177,3 +183,48 @@ async def test_ai_notice_acceptance_is_recorded_once(client: AsyncClient, db: As
         "/api/v1/auth/me", json={"ai_disclosure_accepted_at": "2026-12-16T08:00:00Z"}, headers=h
     )
     assert again.json()["ai_disclosure_accepted_at"].startswith("2026-12-15")
+
+
+GIF = b"GIF89a" + b"\x00" * 64
+
+
+async def test_a_gif_is_refused_with_a_clear_message(
+    client: AsyncClient, db: AsyncSession, storage: FakeStorage
+) -> None:
+    h = await _chef(db)
+    kid = await _kitchen(client, h)
+    resp = await client.put(
+        f"/api/v1/kitchens/{kid}/image", files={"file": ("k.gif", GIF, "image/gif")}, headers=h
+    )
+    assert resp.status_code == 415
+    assert resp.json()["error"]["message"] == "Only JPEG, PNG or WebP photos can be saved."
+    assert storage.uploads == []
+
+
+async def test_uploads_need_a_signed_in_chef(
+    client: AsyncClient, db: AsyncSession, storage: FakeStorage
+) -> None:
+    h = await _chef(db)
+    kid = await _kitchen(client, h)
+    files = {"file": ("me.jpg", JPEG, "image/jpeg")}
+    assert (await client.put("/api/v1/auth/me/photo", files=files)).status_code == 401
+    assert (await client.put(f"/api/v1/kitchens/{kid}/image", files=files)).status_code == 401
+    assert (await client.delete(f"/api/v1/kitchens/{kid}/image")).status_code == 401
+    assert storage.uploads == []
+
+
+async def test_the_stored_file_keeps_its_real_type(
+    client: AsyncClient, db: AsyncSession, storage: FakeStorage
+) -> None:
+    h = await _chef(db)
+    resp = await client.put(
+        "/api/v1/auth/me/photo", files={"file": ("x.jpg", PNG, "image/jpeg")}, headers=h
+    )
+    assert resp.status_code == 200
+    assert storage.kinds == ["png"]  # read from the bytes, not the declared type
+
+
+def test_local_storage_names_the_file_by_its_type() -> None:
+    url = StorageService().upload_image(PNG, "chefs", "png")
+    assert url.startswith("/storage/chefs/")
+    assert url.endswith(".png")

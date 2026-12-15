@@ -33,6 +33,7 @@ import { PasscodeModal } from '@/components/security/PasscodeModal';
 import { usePasscodeStore } from '@/store/passcode-store';
 import { askForPhoto } from '@/features/media/photo-picker';
 import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
+import { photoErrorKey } from '@/features/media/photo-errors';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -87,10 +88,10 @@ export default function ProfileScreen() {
     askForPhoto(
       (uri) =>
         chefPhoto.mutate(uri, {
-          onError: () => Alert.alert(t('media.photoFailed')),
+          onError: (err) => Alert.alert(t(photoErrorKey(err))),
         }),
       chef?.photoUrl
-        ? () => chefPhoto.mutate(null, { onError: () => Alert.alert(t('media.photoFailed')) })
+        ? () => chefPhoto.mutate(null, { onError: (err) => Alert.alert(t(photoErrorKey(err))) })
         : undefined,
     );
   };

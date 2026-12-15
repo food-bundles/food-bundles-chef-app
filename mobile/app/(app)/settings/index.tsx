@@ -42,6 +42,7 @@ import {
 import { getSpokenReplies, privacyPolicyUrl, setSpokenReplies } from '@/features/ai/consent';
 import { askForPhoto } from '@/features/media/photo-picker';
 import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
+import { photoErrorKey } from '@/features/media/photo-errors';
 
 const SUPPORT_EMAIL = 'support@foodbundles.rw';
 
@@ -109,10 +110,10 @@ export default function SettingsScreen() {
       (uri) =>
         chefPhoto.mutate(uri, {
           onSuccess: () => setSnack(t('media.photoSaved')),
-          onError: () => setSnack(t('media.photoFailed')),
+          onError: (err) => setSnack(t(photoErrorKey(err))),
         }),
       chef?.photoUrl
-        ? () => chefPhoto.mutate(null, { onError: () => setSnack(t('media.photoFailed')) })
+        ? () => chefPhoto.mutate(null, { onError: (err) => setSnack(t(photoErrorKey(err))) })
         : undefined,
     );
 
