@@ -270,5 +270,18 @@
       "tin_invalid": "Food Bundles n'a pas accepté ce NIF. Vérifiez les 9 chiffres.",
       "otp_invalid": "Ce code est incorrect ou a expiré. Vérifiez-le ou envoyez un nouveau code."
     }
+  },
+  "fbCart": {
+    "title_one": "Votre panier Food Bundles contient déjà {{count}} ligne",
+    "title_other": "Votre panier Food Bundles contient déjà {{count}} lignes",
+    "body": "Cette application ne les a pas ajoutées (peut-être depuis un autre téléphone ou avant une réinstallation). Choisissez quoi commander :",
+    "replace": "Utiliser ma liste (effacer ces lignes)",
+    "keep": "Garder aussi ces lignes",
+    "replaceTitle": "Effacer ces lignes ?",
+    "replaceMessage_one": "{{count}} ligne sera retirée de votre panier Food Bundles et seule votre liste sera commandée.",
+    "replaceMessage_other": "{{count}} lignes seront retirées de votre panier Food Bundles et seule votre liste sera commandée.",
+    "keepTitle": "Commander aussi ces lignes ?",
+    "keepMessage_one": "{{count}} ligne reste dans le panier et sera commandée avec votre liste.",
+    "keepMessage_other": "{{count}} lignes restent dans le panier et seront commandées avec votre liste."
   }
 }

@@ -104,25 +104,61 @@ export function mergeWants(wants: readonly FbCartWant[]): FbCartWant[] {
   return [...byProduct].map(([productId, quantity]) => ({ productId, quantity }));
 }
 
-/** Decide how to bring the cart to the requisition without touching anyone else's lines. */
+/**
+ * What to do with cart lines the app did not add.
+ * - 'refuse': touch nothing (an AFFILIATE: the cart is the restaurant's, shared).
+ * - 'replace': the chef's list wins: remove those lines, set shared products to the list's quantity
+ *   (an OWNER account chose "Use my list instead").
+ * - 'keep': leave those lines and order them too; a product in both gets the list's quantity added
+ *   (an OWNER account chose "Keep these lines too").
+ */
+export type FbForeignPolicy = 'refuse' | 'replace' | 'keep';
+
+/** Who the cart belongs to: an owner account may decide about other lines, an affiliate may not. */
+export function fbForeignPolicyAllowed(
+  kind: 'restaurant' | 'affiliate',
+  policy: FbForeignPolicy,
+): boolean {
+  return kind === 'restaurant' || policy === 'refuse';
+}
+
+/**
+ * Decide how to bring the cart to the requisition. With 'refuse' (default) other lines are never
+ * touched; the caller refuses to order while `foreign` is not empty.
+ */
 export function planFbCartSync(
   wants: readonly FbCartWant[],
   cart: readonly FbCartLineView[],
   record: readonly FbCartRecordEntry[],
+  policy: FbForeignPolicy = 'refuse',
 ): FbCartSyncPlan {
   const plan: FbCartSyncPlan = { add: [], update: [], remove: [], conflicts: [], foreign: [] };
   const merged = mergeWants(wants);
   const wanted = new Set(merged.map((w) => w.productId));
   for (const line of cart) {
     const own = isOwnCartLine(line, record);
-    if (!own) plan.foreign.push(line);
-    else if (!wanted.has(line.productId)) plan.remove.push(line);
+    if (!own) {
+      if (policy === 'replace' && !wanted.has(line.productId)) plan.remove.push(line);
+      else if (policy === 'refuse') plan.foreign.push(line);
+    } else if (!wanted.has(line.productId)) plan.remove.push(line);
   }
   for (const want of merged) {
     const line = cart.find((l) => l.productId === want.productId);
     if (!line) plan.add.push(want);
-    else if (!isOwnCartLine(line, record)) plan.conflicts.push(want);
-    else if (!sameQty(line.quantity, want.quantity)) {
+    else if (!isOwnCartLine(line, record)) {
+      if (policy === 'replace') {
+        if (!sameQty(line.quantity, want.quantity)) {
+          plan.update.push({
+            cartItemId: line.id,
+            productId: want.productId,
+            quantity: want.quantity,
+          });
+        }
+      } else if (policy === 'keep') {
+        // POST adds to the existing line's quantity (Food Bundles cart.service.ts).
+        plan.add.push(want);
+      } else plan.conflicts.push(want);
+    } else if (!sameQty(line.quantity, want.quantity)) {
       plan.update.push({ cartItemId: line.id, productId: want.productId, quantity: want.quantity });
     }
   }

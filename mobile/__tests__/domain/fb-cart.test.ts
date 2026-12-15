@@ -1,5 +1,6 @@
 import {
   fbAccountPrice,
+  fbForeignPolicyAllowed,
   isOwnCartLine,
   mergeWants,
   planFbCartSync,
@@ -146,5 +147,35 @@ describe('pricedTotals', () => {
 
   it('does not add a price in another currency', () => {
     expect(pricedTotals([{ qty: 1, pricePerUnit: 10, currency: 'USD' }], 'RWF').total).toBeNull();
+  });
+});
+
+describe('lines the app did not add', () => {
+  const cart = [
+    { id: 'ci-9', productId: 'p-oil', quantity: 2 },
+    { id: 'ci-8', productId: 'p-rice', quantity: 3 },
+  ];
+  const wants = [{ productId: 'p-rice', quantity: 10 }];
+
+  it('replace: removes them and sets a shared product to the list', () => {
+    const plan = planFbCartSync(wants, cart, [], 'replace');
+    expect(plan.remove).toEqual([cart[0]]);
+    expect(plan.update).toEqual([{ cartItemId: 'ci-8', productId: 'p-rice', quantity: 10 }]);
+    expect(plan.foreign).toEqual([]);
+  });
+
+  it('keep: leaves them and adds the list on top', () => {
+    const plan = planFbCartSync(wants, cart, [], 'keep');
+    expect(plan.remove).toEqual([]);
+    expect(plan.add).toEqual(wants);
+    expect(plan.foreign).toEqual([]);
+  });
+
+  it('only an owner account may choose', () => {
+    expect(fbForeignPolicyAllowed('restaurant', 'replace')).toBe(true);
+    expect(fbForeignPolicyAllowed('restaurant', 'keep')).toBe(true);
+    expect(fbForeignPolicyAllowed('affiliate', 'replace')).toBe(false);
+    expect(fbForeignPolicyAllowed('affiliate', 'keep')).toBe(false);
+    expect(fbForeignPolicyAllowed('affiliate', 'refuse')).toBe(true);
   });
 });

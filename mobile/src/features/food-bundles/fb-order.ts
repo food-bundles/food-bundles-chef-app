@@ -31,23 +31,44 @@ import {
   type FbProductRef,
   type PlanLine,
 } from '@/domain/calculations/fb-order-plan';
-import { planFbCartSync, recordAfterSync, type FbCartWant } from '@/domain/calculations/fb-cart';
+import {
+  fbForeignPolicyAllowed,
+  planFbCartSync,
+  recordAfterSync,
+  type FbCartWant,
+  type FbForeignPolicy,
+} from '@/domain/calculations/fb-cart';
 import { readFbCartRecord, writeFbCartRecord } from './fb-cart-record';
+
+/** A cart line as shown to the chef. */
+export interface FbCartLineInfo {
+  name: string;
+  quantity: number;
+  unit: string;
+}
 
 /** Payment methods the app offers. Card details and vouchers (OTP) are never handled here. */
 export type FbPaymentRoute = 'MOBILE_MONEY' | 'CASH';
 
 /** Why a Food Bundles order could not be placed (beyond FbError from the API). */
 export class FbOrderError extends Error {
-  readonly reason: 'cart_busy' | 'nothing_matched' | 'no_payment_method';
-  /** For cart_busy: how many lines in the cart are someone else's. */
+  /**
+   * cart_busy: an AFFILIATE's shared cart has someone else's lines (nothing changed).
+   * cart_has_lines: an OWNER's cart has lines this app did not add (after a reinstall or from
+   * another phone): show them and let the chef choose 'replace' or 'keep'.
+   */
+  readonly reason: 'cart_busy' | 'cart_has_lines' | 'nothing_matched' | 'no_payment_method';
+  /** For cart_busy / cart_has_lines: how many lines the app did not add. */
   readonly foreignLines: number;
+  /** For cart_has_lines: those lines, to show (name, quantity, unit). */
+  readonly lines: FbCartLineInfo[];
 
-  constructor(reason: FbOrderError['reason'], foreignLines = 0) {
+  constructor(reason: FbOrderError['reason'], lines: FbCartLineInfo[] = []) {
     super(`Food Bundles order: ${reason}`);
     this.name = 'FbOrderError';
     this.reason = reason;
-    this.foreignLines = foreignLines;
+    this.foreignLines = lines.length;
+    this.lines = lines;
   }
 }
 
@@ -60,6 +81,10 @@ export interface FbOrderInput {
   token: string;
   /** The Food Bundles account (keys the record of the app's own cart lines). */
   accountId: string;
+  /** Owner account ('restaurant') or affiliate: only an owner may clear or keep other lines. */
+  accountKind: 'restaurant' | 'affiliate';
+  /** The owner's choice about lines the app did not add (asked after `cart_has_lines`). */
+  foreignPolicy?: FbForeignPolicy;
   lines: FbOrderLine[];
   payment: FbPaymentRoute;
   /** Phone that receives the Mobile Money prompt (required for MOBILE_MONEY). */
@@ -109,18 +134,33 @@ async function wantsFor(
 }
 
 /**
- * Bring the cart to `wants`, changing only the app's own lines. Throws FbOrderError
- * 'cart_busy' (nothing changed) when the cart has anyone else's line.
+ * Bring the cart to `wants`. With the default 'refuse', lines the app did not add are never
+ * touched and the call throws (nothing changed): `cart_busy` for an affiliate, `cart_has_lines`
+ * for an owner (who may then call again with 'replace' or 'keep'). An affiliate can only refuse.
  */
 export async function syncFbCart(
   token: string,
   accountId: string,
   wants: readonly FbCartWant[],
+  options: { kind: 'restaurant' | 'affiliate'; policy?: FbForeignPolicy } = { kind: 'affiliate' },
 ): Promise<FbCart | null> {
+  const policy =
+    options.policy && fbForeignPolicyAllowed(options.kind, options.policy)
+      ? options.policy
+      : 'refuse';
   const before = await fbGetCart(token);
   const record = await readFbCartRecord(accountId);
-  const plan = planFbCartSync(wants, before?.cartItems ?? [], record);
-  if (plan.foreign.length > 0) throw new FbOrderError('cart_busy', plan.foreign.length);
+  const plan = planFbCartSync(wants, before?.cartItems ?? [], record, policy);
+  if (plan.foreign.length > 0) {
+    const lines = (before?.cartItems ?? [])
+      .filter((item) => plan.foreign.some((f) => f.id === item.id))
+      .map((item) => ({
+        name: item.product.productName,
+        quantity: item.quantity,
+        unit: item.product.unit,
+      }));
+    throw new FbOrderError(options.kind === 'restaurant' ? 'cart_has_lines' : 'cart_busy', lines);
+  }
 
   for (const line of plan.remove) await fbRemoveCartItem(token, line.id);
   for (const line of plan.update) await fbUpdateCartItem(token, line.cartItemId, line.quantity);
@@ -143,7 +183,10 @@ export async function placeFbOrder(input: FbOrderInput): Promise<FbOrderOutcome>
   const { wants, freeText } = await wantsFor(token, input.lines);
   if (wants.length === 0) throw new FbOrderError('nothing_matched');
 
-  const cart = await syncFbCart(token, accountId, wants);
+  const cart = await syncFbCart(token, accountId, wants, {
+    kind: input.accountKind,
+    policy: input.foreignPolicy,
+  });
   if (!cart || cart.cartItems.length === 0) throw new FbOrderError('nothing_matched');
 
   const notes = [input.note ?? '', freeTextNote(input.freeTextHeader, freeText, input.formatQty)]

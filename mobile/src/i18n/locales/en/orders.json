@@ -270,5 +270,18 @@
       "tin_invalid": "Food Bundles did not accept this TIN. Check the 9 digits.",
       "otp_invalid": "This code is wrong or has expired. Check it or send a new code."
     }
+  },
+  "fbCart": {
+    "title_one": "Your Food Bundles cart already has {{count}} line",
+    "title_other": "Your Food Bundles cart already has {{count}} lines",
+    "body": "This app did not add them (maybe from another phone or before a reinstall). Choose what to order:",
+    "replace": "Use my list instead (clear these lines)",
+    "keep": "Keep these lines too",
+    "replaceTitle": "Clear these lines?",
+    "replaceMessage_one": "{{count}} line will be removed from your Food Bundles cart and only your list is ordered.",
+    "replaceMessage_other": "{{count}} lines will be removed from your Food Bundles cart and only your list is ordered.",
+    "keepTitle": "Order these lines too?",
+    "keepMessage_one": "{{count}} line stays in the cart and is ordered with your list.",
+    "keepMessage_other": "{{count}} lines stay in the cart and are ordered with your list."
   }
 }

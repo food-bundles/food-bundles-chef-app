@@ -44,9 +44,11 @@ import { whatsappLinks, whatsappMessage } from '@/domain/calculations/requisitio
 import { pricedTotals } from '@/domain/calculations/fb-cart';
 import { fbCanPlaceOrders } from '@/features/food-bundles/fb-connect';
 import { useFbSessionStore, type FbLink } from '@/features/food-bundles/fb-session';
+import { FbCartLinesChoice } from '@/features/food-bundles/FbCartLinesChoice';
 import {
   FbOrderError,
   placeFbOrder,
+  type FbCartLineInfo,
   type FbOrderOutcome,
   type FbPaymentRoute,
 } from '@/features/food-bundles/fb-order';
@@ -100,6 +102,7 @@ export default function SendRequisitionScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Placed | null>(null);
+  const [otherLines, setOtherLines] = useState<FbCartLineInfo[] | null>(null);
   // One key per visit: a retry after a network error never saves the requisition twice.
   const [idempotencyKey] = useState(() => newRequestId());
   const currency = kitchen?.currency ?? '';
@@ -188,7 +191,11 @@ export default function SendRequisitionScreen() {
     router.replace('/(app)/(tabs)');
   };
 
-  const sendFoodBundles = async (r: 'pay' | 'restaurant', fb: FbLink) => {
+  const sendFoodBundles = async (
+    r: 'pay' | 'restaurant',
+    fb: FbLink,
+    foreignPolicy?: 'replace' | 'keep',
+  ) => {
     const saved = await saveRequisition(r);
     void qc.invalidateQueries({ queryKey: ['orders'] });
     const payment: FbPaymentRoute = r === 'pay' ? 'MOBILE_MONEY' : 'CASH';
@@ -197,6 +204,8 @@ export default function SendRequisitionScreen() {
       outcome = await placeFbOrder({
         token: fb.token,
         accountId: fb.accountId,
+        accountKind: fb.kind,
+        foreignPolicy,
         lines: lines.map((l: DraftReqLine) => ({
           key: l.key,
           name: l.name,
@@ -214,10 +223,16 @@ export default function SendRequisitionScreen() {
         formatQty: qty,
       });
     } catch (e) {
+      // An owner's cart holds lines this app did not add: the chef chooses (never stuck).
+      if (e instanceof FbOrderError && e.reason === 'cart_has_lines') {
+        setOtherLines(e.lines);
+        return;
+      }
       await handleFbError(e);
       setError(fbErrorText(e));
       return;
     }
+    setOtherLines(null);
     clearDraft();
     setPlaced({
       route: r,
@@ -232,14 +247,14 @@ export default function SendRequisitionScreen() {
     });
   };
 
-  const send = async () => {
-    if (!kitchen || lines.length === 0) return;
+  const send = async (foreignPolicy?: 'replace' | 'keep') => {
+    if (sending || !kitchen || lines.length === 0) return;
     if (routeBlocker(route, link) !== null) return;
     setSending(true);
     setError(null);
     try {
       if (route === 'whatsapp' || !link) await sendWhatsApp();
-      else await sendFoodBundles(route, link);
+      else await sendFoodBundles(route, link, foreignPolicy);
     } catch {
       setError(t('req.sendError'));
     } finally {
@@ -403,6 +418,13 @@ export default function SendRequisitionScreen() {
               ? t('req.fbPayHint', { phone: chef?.phoneNumber ?? '' })
               : t('req.fbRestaurantHint', { restaurant: restaurantLabel })}
           </Text>
+        ) : null}
+        {otherLines && route !== 'whatsapp' ? (
+          <FbCartLinesChoice
+            lines={otherLines}
+            busy={sending}
+            onChoose={(policy) => void send(policy)}
+          />
         ) : null}
         {unpricedNote ? (
           <Text style={[styles.sub, { color: tk.textMuted }]}>{unpricedNote}</Text>

@@ -270,5 +270,18 @@
       "tin_invalid": "Food Bundles ntiyemeye iyi TIN. Genzura imibare 9.",
       "otp_invalid": "Iyi kode si yo cyangwa yararangiye. Yigenzure cyangwa wohereze indi."
     }
+  },
+  "fbCart": {
+    "title_one": "Agaseke kawe ka Food Bundles gasanzwemo umurongo {{count}}",
+    "title_other": "Agaseke kawe ka Food Bundles gasanzwemo imirongo {{count}}",
+    "body": "Iyi porogaramu si yo yayishyizemo (wenda ni indi telefoni cyangwa mbere yo kongera kuyishyiramo). Hitamo ibyo gutumiza:",
+    "replace": "Koresha urutonde rwanjye (siba iyi mirongo)",
+    "keep": "Gumishamo n'iyi mirongo",
+    "replaceTitle": "Gusiba iyi mirongo?",
+    "replaceMessage_one": "Umurongo {{count}} uzavanwa mu gaseke kawe ka Food Bundles, hatumizwe urutonde rwawe gusa.",
+    "replaceMessage_other": "Imirongo {{count}} izavanwa mu gaseke kawe ka Food Bundles, hatumizwe urutonde rwawe gusa.",
+    "keepTitle": "Gutumiza n'iyi mirongo?",
+    "keepMessage_one": "Umurongo {{count}} uguma mu gaseke kandi utumizwa hamwe n'urutonde rwawe.",
+    "keepMessage_other": "Imirongo {{count}} iguma mu gaseke kandi itumizwa hamwe n'urutonde rwawe."
   }
 }

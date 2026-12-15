@@ -50,6 +50,7 @@ const cart = (items: ReturnType<typeof cartItem>[]) => ({
 const input: FbOrderInput = {
   token: 'tok',
   accountId: 'acc-1',
+  accountKind: 'affiliate',
   lines: [
     { key: 'a', name: 'Rice (Iresi)', unit: 'kg', qty: 10 },
     { key: 'b', name: 'Lemongrass', unit: 'bunch', qty: 2, custom: true },
@@ -156,4 +157,66 @@ it('keeps its own lines in the cart and on the record when checkout fails', asyn
   expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
   expect(rec.writeFbCartRecord).toHaveBeenCalledTimes(1);
   expect(rec.writeFbCartRecord.mock.calls[0]![1]).toHaveLength(2);
+});
+
+describe('owner account (the cart is the chef’s)', () => {
+  const owner: FbOrderInput = { ...input, accountKind: 'restaurant' };
+  const stray = cart([cartItem('ci-9', 'p-oil', 2), cartItem('ci-8', 'p-rice', 3)]);
+
+  it('shows the lines it did not add and changes nothing until the chef chooses', async () => {
+    api.fbGetCart.mockResolvedValue(stray);
+    const error = await placeFbOrder(owner).catch((e: unknown) => e);
+    expect(error).toMatchObject({ reason: 'cart_has_lines', foreignLines: 2 });
+    expect((error as FbOrderError).lines).toEqual([
+      { name: 'x', quantity: 2, unit: 'kg' },
+      { name: 'x', quantity: 3, unit: 'kg' },
+    ]);
+    expect(api.fbAddToCart).not.toHaveBeenCalled();
+    expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
+    expect(api.fbCheckout).not.toHaveBeenCalled();
+  });
+
+  it('"Use my list instead" clears the other lines and sets shared products to the list', async () => {
+    api.fbGetCart
+      .mockResolvedValueOnce(stray)
+      .mockResolvedValueOnce(cart([cartItem('ci-8', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]));
+    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+    await placeFbOrder({ ...owner, foreignPolicy: 'replace' });
+    expect(api.fbRemoveCartItem).toHaveBeenCalledWith('tok', 'ci-9');
+    expect(api.fbUpdateCartItem).toHaveBeenCalledWith('tok', 'ci-8', 10);
+    expect(api.fbAddToCart.mock.calls).toEqual([['tok', 'p-tom', 4]]);
+    expect(api.fbCheckout).toHaveBeenCalled();
+  });
+
+  it('"Keep these lines too" leaves them and adds the list', async () => {
+    api.fbGetCart
+      .mockResolvedValueOnce(stray)
+      .mockResolvedValueOnce(
+        cart([
+          cartItem('ci-9', 'p-oil', 2),
+          cartItem('ci-8', 'p-rice', 13),
+          cartItem('ci-2', 'p-tom', 4),
+        ]),
+      );
+    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+    await placeFbOrder({ ...owner, foreignPolicy: 'keep' });
+    expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
+    expect(api.fbUpdateCartItem).not.toHaveBeenCalled();
+    expect(api.fbAddToCart.mock.calls).toEqual([
+      ['tok', 'p-tom', 4],
+      ['tok', 'p-rice', 10],
+    ]);
+  });
+
+  it('an affiliate can never clear or keep the restaurant’s lines', async () => {
+    api.fbGetCart.mockResolvedValue(stray);
+    for (const policy of ['replace', 'keep'] as const) {
+      const error = await placeFbOrder({ ...input, foreignPolicy: policy }).catch(
+        (e: unknown) => e,
+      );
+      expect(error).toMatchObject({ reason: 'cart_busy' });
+    }
+    expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
+    expect(api.fbAddToCart).not.toHaveBeenCalled();
+  });
 });
