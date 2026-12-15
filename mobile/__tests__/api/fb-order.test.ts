@@ -67,8 +67,8 @@ const input: FbOrderInput = {
 beforeEach(() => {
   jest.resetAllMocks();
   api.fbPaymentMethods.mockResolvedValue([
-    { id: 'pm-momo', name: 'MOBILE_MONEY' },
-    { id: 'pm-cash', name: 'CASH' },
+    { id: 'pm-momo', name: 'MOBILE_MONEY', description: null },
+    { id: 'pm-cash', name: 'CASH', description: null },
   ]);
   api.fbListProducts.mockResolvedValue({
     products: [product('p-rice', 'Rice', 'kg')],
@@ -96,7 +96,7 @@ it('never changes or orders a cart that has someone else’s items', async () =>
 it('adds picked products by id, matches the rest by name and notes the custom items', async () => {
   const filled = cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]);
   api.fbGetCart.mockResolvedValueOnce(null).mockResolvedValueOnce(filled);
-  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null, paymentState: null });
 
   const outcome = await placeFbOrder(input);
 
@@ -125,7 +125,7 @@ it('updates its own lines on a retry instead of adding them again', async () => 
   api.fbGetCart
     .mockResolvedValueOnce(cart([cartItem('ci-1', 'p-rice', 5), cartItem('ci-2', 'p-tom', 4)]))
     .mockResolvedValueOnce(cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]));
-  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null, paymentState: null });
 
   await placeFbOrder(input);
 
@@ -143,7 +143,7 @@ it('stops when nothing is in the Food Bundles catalogue', async () => {
 });
 
 it('stops when the payment method is not offered', async () => {
-  api.fbPaymentMethods.mockResolvedValue([{ id: 'pm-cash', name: 'CASH' }]);
+  api.fbPaymentMethods.mockResolvedValue([{ id: 'pm-cash', name: 'CASH', description: null }]);
   const error = await placeFbOrder(input).catch((e: unknown) => e);
   expect(error).toMatchObject({ reason: 'no_payment_method' });
 });
@@ -180,7 +180,7 @@ describe('owner account (the cart is the chef’s)', () => {
     api.fbGetCart
       .mockResolvedValueOnce(stray)
       .mockResolvedValueOnce(cart([cartItem('ci-8', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]));
-    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null, paymentState: null });
     await placeFbOrder({ ...owner, foreignPolicy: 'replace' });
     expect(api.fbRemoveCartItem).toHaveBeenCalledWith('tok', 'ci-9');
     expect(api.fbUpdateCartItem).toHaveBeenCalledWith('tok', 'ci-8', 10);
@@ -198,7 +198,7 @@ describe('owner account (the cart is the chef’s)', () => {
           cartItem('ci-2', 'p-tom', 4),
         ]),
       );
-    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+    api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null, paymentState: null });
     await placeFbOrder({ ...owner, foreignPolicy: 'keep' });
     expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
     expect(api.fbUpdateCartItem).not.toHaveBeenCalled();
