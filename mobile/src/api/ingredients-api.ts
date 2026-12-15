@@ -16,6 +16,8 @@ export interface IngredientCreateBody {
   notes?: string | null;
   /** Food Bundles catalogue product: the cost follows its price. */
   catalog_product_id?: string | null;
+  /** The chef's own low level for a stock item (round 3); null = from average use. */
+  low_stock_level?: string | null;
 }
 
 export interface IngredientUpdateBody {
@@ -29,6 +31,8 @@ export interface IngredientUpdateBody {
   days_open_per_week?: number | null;
   safety_buffer_fraction?: string | null;
   notes?: string | null;
+  /** Send null to clear the chef's own low level. */
+  low_stock_level?: string | null;
 }
 
 export interface IngredientDto {
@@ -47,6 +51,8 @@ export interface IngredientDto {
   notes: string | null;
   /** Linked Food Bundles catalogue product (null = custom ingredient). Older servers omit it. */
   catalog_product_id?: string | null;
+  /** The chef's own low level (round 3). Older servers omit it. */
+  low_stock_level?: string | null;
   created_at: string;
   updated_at: string;
 }

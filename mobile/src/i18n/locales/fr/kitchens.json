@@ -63,7 +63,13 @@
       "closingTime": "La fermeture doit suivre l'ouverture, p. ex. 22:00"
     },
     "openingTimeLabel": "Ouverture",
-    "closingTimeLabel": "Fermeture"
+    "closingTimeLabel": "Fermeture",
+    "timeNotSet": "Choisir une heure",
+    "timePickHint": "Ouvre une liste d'heures",
+    "moreDetails": "Plus de détails (adresse, places)",
+    "possibleDuplicate": "Doublon possible",
+    "activeKitchenA11y": "Cuisine active : {{name}}",
+    "selectKitchenA11y": "Choisir la cuisine : {{name}}"
   },
   "currencyChange": {
     "title": "Changer de devise",

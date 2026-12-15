@@ -60,6 +60,14 @@ describe('new command (spec 06–07, mockup numbers)', () => {
     expect(s).toEqual({ label: '', portions: 3, total: 19000 });
   });
 
+  it('a dish without a selling price: no total, never 0', () => {
+    const s = commandSummary([
+      { menuItemId: 'b', name: 'Boilo', qty: 2, price: 7000 },
+      { menuItemId: 'i', name: 'Isombe', qty: 1, price: null },
+    ]);
+    expect(s).toEqual({ label: '', portions: 3, total: null });
+  });
+
   it('+ stops at "can make"; out of stock is disabled', () => {
     expect(clampQty(7, 6)).toBe(6);
     expect(clampQty(4, null)).toBe(4);

@@ -42,6 +42,9 @@
       "menu": "Menu",
       "dish": "Plat",
       "delivery_note": "Bon de livraison"
+    },
+    "notice": {
+      "eyebrow": "Avant de commencer"
     }
   },
   "clarify": {

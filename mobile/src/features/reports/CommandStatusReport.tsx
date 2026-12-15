@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { TrendingUp } from 'lucide-react-native';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
 import { formatMoney } from '@/lib/money';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 import {
   generateStatusReport,
   calculateTopDishes,
@@ -21,6 +22,7 @@ interface Props {
 export function CommandStatusReport({ commands, status }: Props) {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
+  const showPrices = useShowPrices();
 
   const report = useMemo(() => generateStatusReport(commands, status), [commands, status]);
   const topDishes = useMemo(
@@ -61,7 +63,7 @@ export function CommandStatusReport({ commands, status }: Props) {
           </Text>
           <Text style={[styles.summaryValue, { color: tk.text }]}>{report.count}</Text>
         </View>
-        {revenue.length > 0 && (
+        {showPrices && revenue.length > 0 && (
           <View
             style={[
               styles.summaryCard,
@@ -97,9 +99,11 @@ export function CommandStatusReport({ commands, status }: Props) {
                   {t('reports.portionsSold', { count: dish.portionsOrdered })}
                 </Text>
               </View>
-              <Text style={[styles.dishTotal, { color: tk.text }]}>
-                {formatMoney(dish.revenue, dish.currency, i18n.language)}
-              </Text>
+              {showPrices && dish.revenue !== null ? (
+                <Text style={[styles.dishTotal, { color: tk.text }]}>
+                  {formatMoney(dish.revenue, dish.currency, i18n.language)}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>

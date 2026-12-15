@@ -63,7 +63,13 @@
       "closingTime": "Isaha yo gufunga igomba kuba nyuma yo gufungura, urugero: 22:00"
     },
     "openingTimeLabel": "Gufungura",
-    "closingTimeLabel": "Gufunga"
+    "closingTimeLabel": "Gufunga",
+    "timeNotSet": "Hitamo isaha",
+    "timePickHint": "Ifungura urutonde rw'amasaha",
+    "moreDetails": "Ibindi bisobanuro (aderesi, imyanya)",
+    "possibleDuplicate": "Ishobora kuba yisubiyemo",
+    "activeKitchenA11y": "Igikoni gikoreshwa: {{name}}",
+    "selectKitchenA11y": "Hitamo igikoni: {{name}}"
   },
   "currencyChange": {
     "title": "Guhindura ifaranga",

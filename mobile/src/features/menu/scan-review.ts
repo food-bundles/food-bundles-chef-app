@@ -36,6 +36,7 @@ export type RowFlag =
   | 'no_price'
   | 'price_high'
   | 'price_low'
+  | 'duplicate'
   | 'duplicate_same_price'
   | 'duplicate_new_price';
 
@@ -102,15 +103,22 @@ export function buildReviewRows(
 
 /**
  * What the chef should look at on a row, in display order. Prices are compared with
- * the existing menu (or, for a new menu, with the other scanned prices).
+ * the existing menu (or, for a new menu, with the other scanned prices). When the
+ * kitchen has selling prices switched off (`withPrices` false), no price flag is
+ * raised and a duplicate is flagged without mentioning its price.
  */
 export function rowFlags(
   row: ReviewRow,
   peerPrices: readonly PricePoint[],
   currency: string,
+  withPrices = true,
 ): RowFlag[] {
   const flags: RowFlag[] = [];
   if (row.nameConfidence < LOW_CONFIDENCE) flags.push('check_name');
+  if (!withPrices) {
+    if (row.duplicateOf) flags.push('duplicate');
+    return flags;
+  }
   const price = priceAmount(row.price);
   if (price === null) {
     flags.push('no_price');
@@ -157,12 +165,19 @@ export function peerPricesFor(
     .map((amount) => ({ amount, currency }));
 }
 
-/** i18n key of the blocking problem on a selected row, or null when it can be imported. */
+/**
+ * i18n key of the blocking problem on a selected row, or null when it can be imported.
+ * A price is optional: a row without one is imported without a selling price.
+ */
 export function rowError(row: ReviewRow): string | null {
   if (!row.selected) return null;
   if (row.name.trim().length < 2) return 'menu.scan.nameRequired';
-  if (priceAmount(row.price) === null) return 'menu.scan.priceRequired';
   return null;
+}
+
+/** The row's price as a positive amount, or null when it has none (or prices are off). */
+export function rowPrice(row: ReviewRow, withPrices = true): number | null {
+  return withPrices ? priceAmount(row.price) : null;
 }
 
 export interface ImportPlan {
@@ -171,14 +186,22 @@ export interface ImportPlan {
   updates: ReviewRow[];
 }
 
-/** Selected rows split into new items and price updates (unchanged duplicates are skipped). */
-export function importPlan(rows: ReviewRow[]): ImportPlan {
+/**
+ * Selected rows split into new items and price updates. A duplicate is updated only
+ * when prices are on and the row has a readable price that differs from the menu's;
+ * a missing price never clears or zeroes an existing one.
+ */
+export function importPlan(rows: ReviewRow[], withPrices = true): ImportPlan {
   const creates: ReviewRow[] = [];
   const updates: ReviewRow[] = [];
   for (const row of rows) {
     if (!row.selected || rowError(row)) continue;
-    if (!row.duplicateOf) creates.push(row);
-    else if (priceAmount(row.price) !== priceAmount(row.duplicateOf.price)) updates.push(row);
+    if (!row.duplicateOf) {
+      creates.push(row);
+      continue;
+    }
+    const price = rowPrice(row, withPrices);
+    if (price !== null && price !== priceAmount(row.duplicateOf.price)) updates.push(row);
   }
   return { creates, updates };
 }

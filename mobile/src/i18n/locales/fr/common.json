@@ -42,7 +42,8 @@
     "quantity": "Quantité",
     "decrease": "Diminuer : {{subject}}",
     "increase": "Augmenter : {{subject}}",
-    "dismissDialog": "Fermer la boîte de dialogue"
+    "dismissDialog": "Fermer la boîte de dialogue",
+    "foodBundlesNotConfigured": "Food Bundles n'est pas configuré."
   },
   "featureBlocked": {
     "title": "Fonctionnalité désactivée",
@@ -63,5 +64,11 @@
     "receive": "Réception",
     "commands": "Commandes",
     "requisition": "Réquisition"
+  },
+  "media": {
+    "removePhoto": "Supprimer la photo",
+    "photoSaved": "Photo enregistrée",
+    "photoFailed": "La photo n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.",
+    "uploading": "Enregistrement de la photo…"
   }
 }

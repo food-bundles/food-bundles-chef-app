@@ -5,7 +5,7 @@ import type { CommandDto } from '@/api/commands-api';
 const mockCommand = (
   id: string,
   status: string,
-  lines: Array<{ dish_name: string; qty: number; unit_price: string; unit_price_currency: string }>,
+  lines: { dish_name: string; qty: number; unit_price: string | null; unit_price_currency: string }[],
 ): CommandDto =>
   ({
     id,
@@ -220,5 +220,35 @@ describe('command-reports', () => {
       expect(report.topDishes).toEqual([]);
       expect(report.commands).toEqual([]);
     });
+  });
+});
+
+describe('command-reports without selling prices', () => {
+  const chips = { dish_name: 'Chips', qty: 2, unit_price: '5000', unit_price_currency: 'RWF' };
+  const isombe = { dish_name: 'Isombe', qty: 3, unit_price: null, unit_price_currency: 'RWF' };
+
+  it('shows no revenue (not RWF 0, not a partial sum) when a line has no price', () => {
+    const commands = [mockCommand('a', 'served', [chips]), mockCommand('b', 'served', [isombe])];
+    expect(calculateRevenue(commands)).toEqual([]);
+  });
+
+  it('still counts portions of a dish without a price', () => {
+    const top = calculateTopDishes([mockCommand('a', 'served', [chips, isombe])]);
+    expect(top).toEqual([
+      { dishName: 'Isombe', portionsOrdered: 3, revenue: null, currency: '' },
+      { dishName: 'Chips', portionsOrdered: 2, revenue: 10000, currency: 'RWF' },
+    ]);
+  });
+
+  it('reports an "Other item" line (no menu dish) by its name', () => {
+    const cmd = mockCommand('c-other', 'served', [
+      { dish_name: 'Bottled water', qty: 2, unit_price: '500', unit_price_currency: 'RWF' },
+    ]);
+    const line = cmd.lines[0];
+    if (line) line.menu_item_id = null;
+    expect(calculateRevenue([cmd])).toEqual([{ amount: 1000, currency: 'RWF' }]);
+    expect(calculateTopDishes([cmd])).toEqual([
+      { dishName: 'Bottled water', portionsOrdered: 2, revenue: 1000, currency: 'RWF' },
+    ]);
   });
 });

@@ -27,6 +27,11 @@ from app.core.config import settings
 from app.core.exceptions import AiDisabledError
 from app.modules.ai.agent_checks import check_proposal
 from app.modules.ai.clarifications import ScanAnswers, log_clarifications
+from app.modules.ai.feature_suggestions import (
+    SUGGESTION_REPLY,
+    SUGGESTION_SUMMARY,
+    suggest_feature,
+)
 from app.modules.ai.gateway.core import (
     check_rate_limit,
     language_name,
@@ -37,7 +42,6 @@ from app.modules.ai.gateway.core import (
 )
 from app.modules.ai.gateway.scans import scan_context, table_rates
 from app.modules.ai.registry.feature_flags import assistant_enabled
-from app.modules.ai.streaming import ReplyTextExtractor
 from app.modules.ai.schemas.agent import (
     ACTION_PARAMS,
     ActionProposal,
@@ -45,9 +49,11 @@ from app.modules.ai.schemas.agent import (
     AgentRequest,
     AgentResponse,
     ClarifyingQuestion,
+    EnableFeatureParams,
     ModelAgentTurn,
     ModelAgentTurnWire,
 )
+from app.modules.ai.streaming import ReplyTextExtractor
 from app.modules.exchange_rates.costs import kitchen_unit_costs
 from app.modules.ingredients.repository import IngredientRepository
 from app.modules.inventory.service import InventoryService
@@ -270,6 +276,34 @@ def _conversation(request: AgentRequest) -> tuple[list[dict[str, Any]], str, byt
     return history, last.content[:MAX_MESSAGE_CHARS], image
 
 
+def _feature_suggestion(
+    kitchen: Kitchen,
+    request: AgentRequest,
+    user_text: str,
+    history: list[dict[str, Any]],
+    image: bytes | None,
+    turn: ModelAgentTurn,
+) -> tuple[ActionProposal, str] | None:
+    """A "turn Commands on?" card to attach to a plain answer, or None.
+
+    Only on an `answer` turn: a real proposal or a clarifying question from the model is
+    never replaced, so "record 12 chips sold" still records the sale.
+    """
+    if turn.type != "answer" or image is not None:
+        return None
+    suggested = suggest_feature(user_text, kitchen.features, [m["content"] for m in history])
+    if suggested is None:
+        return None
+    logger.info("agent_feature_suggested", feature=suggested)
+    proposal = ActionProposal(
+        action_type=ActionType.ENABLE_FEATURE,
+        summary=SUGGESTION_SUMMARY[request.language][suggested],
+        params=EnableFeatureParams(feature=suggested).model_dump(mode="json"),
+        reversible=True,
+    )
+    return proposal, SUGGESTION_REPLY[request.language][suggested]
+
+
 class AgentService:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
@@ -357,6 +391,16 @@ class AgentService:
                 proposal=None,
                 clarification=ClarifyingQuestion(question=turn.question, options=turn.options),
                 last_action=request.last_confirmed_action,
+                as_of=as_of,
+            )
+        suggestion = _feature_suggestion(kitchen, request, user_text, history, image, turn)
+        if suggestion is not None:
+            proposal, extra = suggestion
+            return AgentResponse(
+                reply_text=f"{turn.reply_text}\n\n{extra}",
+                proposal=proposal,
+                clarification=None,
+                last_action=proposal,
                 as_of=as_of,
             )
         return AgentResponse(
@@ -447,7 +491,6 @@ class AgentService:
             last_action=proposal,
             as_of=as_of,
         )
-
 
     async def run_stream(
         self,

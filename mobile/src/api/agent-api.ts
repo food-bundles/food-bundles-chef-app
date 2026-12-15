@@ -22,6 +22,7 @@ export type ActionType =
   | 'receive_delivery'
   | 'add_menu_item'
   | 'link_recipe_ingredient'
+  | 'enable_feature'
   | 'undo';
 
 export interface ActionProposal {

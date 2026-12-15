@@ -25,6 +25,8 @@ import { formatMoney, formatUnitCost } from '@/lib/money';
 import { formatRate } from '@/features/kitchens/currency-change';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
 import { spacing, fontSize, fontWeight, radius } from '@/lib/theme';
 import type { RecipeLineDto } from '@/api/menus-api';
 
@@ -34,6 +36,9 @@ const TARGET_MARGIN = 0.4;
 export default function MenuItemDetailScreen() {
   const { t, i18n } = useTranslation();
   const conversionEnabled = useKitchenStore((s) => s.activeKitchen?.conversionEnabled ?? false);
+  const kitchenId = useKitchenStore((s) => s.activeKitchen?.id);
+  // Selling prices are optional and hidden unless switched on in Settings > Features.
+  const showPrices = shouldShowPrices(useFeatureFlags(kitchenId).data ?? DEFAULT_KITCHEN_FEATURES);
   const tk = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -110,14 +115,17 @@ export default function MenuItemDetailScreen() {
     );
   }
 
-  const price = parseFloat(item.selling_price ?? '0');
+  // No price (or prices switched off) → no price, margin or food-cost coach; never "0".
+  const price =
+    showPrices && item.selling_price !== null ? parseFloat(item.selling_price) : null;
   // Food cost is in the kitchen's currency (converted server-side where needed).
   const costCurrency = cost?.currency ?? item.selling_price_currency ?? '';
   const hasCost = Boolean(cost?.lines.some((l) => l.line_cost != null));
   // A partial total (a cost in another currency had no rate) would overstate the margin and
   // mislead the food-cost coach, so it is not shown; the "incomplete" notice explains why.
   const totalCost = hasCost && cost && cost.complete !== false ? parseFloat(cost.total_cost) : null;
-  const margin = totalCost != null && price > 0 ? ((price - totalCost) / price) * 100 : null;
+  const margin =
+    totalCost != null && price !== null && price > 0 ? ((price - totalCost) / price) * 100 : null;
   const topCostLine = cost?.lines
     .filter((l) => l.line_cost != null)
     .sort((a, b) => parseFloat(b.line_cost ?? '0') - parseFloat(a.line_cost ?? '0'))[0];
@@ -146,7 +154,7 @@ export default function MenuItemDetailScreen() {
                   itemId: item.id,
                   menuId: item.menu_id,
                   name: item.name,
-                  selling_price: item.selling_price,
+                  selling_price: item.selling_price ?? '',
                   description: item.description ?? '',
                   category: item.category ?? '',
                 },
@@ -174,9 +182,13 @@ export default function MenuItemDetailScreen() {
           <View
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <Text style={{ color: tk.text, fontSize: fontSize['2xl'], fontWeight: '800' }}>
-              {formatMoney(price, item.selling_price_currency ?? costCurrency, i18n.language)}
-            </Text>
+            {price !== null ? (
+              <Text style={{ color: tk.text, fontSize: fontSize['2xl'], fontWeight: '800' }}>
+                {formatMoney(price, item.selling_price_currency ?? costCurrency, i18n.language)}
+              </Text>
+            ) : (
+              <View />
+            )}
             <StatusBadge
               label={item.is_active ? t('menuItem.active') : t('menuItem.inactive')}
               variant={item.is_active ? 'success' : 'neutral'}

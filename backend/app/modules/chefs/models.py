@@ -23,11 +23,19 @@ class Chef(Base):
     name: Mapped[str | None] = mapped_column(String(200))
     email: Mapped[str | None] = mapped_column(String(254), unique=True)
     preferred_locale: Mapped[str] = mapped_column(String(5), default="en")
+    # The language the chef chose; null until chosen, so onboarding asks for it once.
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     tin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     restaurant_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
     restaurant_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Chef photo (round 3, R2): a URL from the image storage; null shows the initial.
+    photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # When the chef saw the one-time notice that photos and voice go to an AI service.
+    ai_disclosure_accepted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     expo_push_token: Mapped[str | None] = mapped_column(String(300), nullable=True)

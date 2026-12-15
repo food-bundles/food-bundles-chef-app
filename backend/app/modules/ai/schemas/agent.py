@@ -42,6 +42,9 @@ class ActionType(StrEnum):
     ADD_MENU_ITEM = "add_menu_item"
     LINK_RECIPE_INGREDIENT = "link_recipe_ingredient"
     UNDO = "undo"
+    # Proposed by the SERVER only (feature_suggestions), never by the model: it is not in
+    # ACTION_PARAMS, so a model turn that picks it fails validation.
+    ENABLE_FEATURE = "enable_feature"
 
 
 # ── Per-action parameter shapes ────────────────────────────────────────────────
@@ -84,12 +87,7 @@ class AddMenuItemParams(BaseModel):
     original_currency: str | None = None
     rate: str | None = None
     rate_date: str | None = None
-
-    @model_validator(mode="after")
-    def _has_price(self) -> AddMenuItemParams:
-        if self.selling_price is None and not self.selling_price_text:
-            raise ValueError("add_menu_item needs selling_price_text (or selling_price)")
-        return self
+    # No price is fine: selling prices are optional, and the chef is never asked for one.
 
 
 class LinkRecipeIngredientParams(BaseModel):
@@ -133,6 +131,12 @@ class ReceivingLineParams(BaseModel):
 class ReceiveDeliveryParams(BaseModel):
     order_id: str
     lines: list[ReceivingLineParams]
+
+
+class EnableFeatureParams(BaseModel):
+    """Turn on a feature hidden in Settings > Features. The app calls the features endpoint."""
+
+    feature: Literal["commands", "menu", "receiving"]
 
 
 class UndoParams(BaseModel):

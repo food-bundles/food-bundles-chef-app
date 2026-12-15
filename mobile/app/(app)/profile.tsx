@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { View, Text, ScrollView, Alert, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Settings,
@@ -32,6 +31,8 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { spacing, fontSize, fontWeight, radius } from '@/lib/theme';
 import { PasscodeModal } from '@/components/security/PasscodeModal';
 import { usePasscodeStore } from '@/store/passcode-store';
+import { askForPhoto } from '@/features/media/photo-picker';
+import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -56,7 +57,8 @@ export default function ProfileScreen() {
   const [nameTouched, setNameTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const chefPhoto = useChefPhoto();
+  const avatarUri = imageSource(chef?.photoUrl);
   const [refreshing, setRefreshing] = useState(false);
 
   const [passcodeModalVisible, setPasscodeModalVisible] = useState(false);
@@ -79,19 +81,18 @@ export default function ProfileScreen() {
     }
   };
 
-  const pickAvatar = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') {
-      Alert.alert(t('profile.permissionNeeded'), t('profile.permissionNeededDesc'));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) setAvatarUri(asset.uri);
+  // Saved on the server (round 3, R2), so it shows on Home, Settings and every device.
+  const pickAvatar = () => {
+    if (chefPhoto.isPending) return;
+    askForPhoto(
+      (uri) =>
+        chefPhoto.mutate(uri, {
+          onError: () => Alert.alert(t('media.photoFailed')),
+        }),
+      chef?.photoUrl
+        ? () => chefPhoto.mutate(null, { onError: () => Alert.alert(t('media.photoFailed')) })
+        : undefined,
+    );
   };
 
   const startEditing = () => {

@@ -52,17 +52,28 @@ export function ordinalEn(n: number): string {
 }
 
 export interface PickedDish {
-  menuItemId: string;
+  /** Null for an "Other item" line (round 3). */
+  menuItemId: string | null;
   name: string;
   qty: number;
-  price: number;
+  /** Null when the dish has no selling price (prices are optional). */
+  price: number | null;
 }
 
-/** Save button summary parts: "3 × Chicken Legs" (or "4 dishes") and the total. */
-export function commandSummary(picked: readonly PickedDish[]): { label: string; portions: number; total: number } {
+/**
+ * Save button summary parts: "3 × Chicken Legs" (or "4 dishes") and the total.
+ * The total is null when any picked dish has no price, so it is never a wrong sum.
+ */
+export function commandSummary(picked: readonly PickedDish[]): {
+  label: string;
+  portions: number;
+  total: number | null;
+} {
   const lines = picked.filter((p) => p.qty > 0);
   const portions = lines.reduce((s, p) => s + p.qty, 0);
-  const total = lines.reduce((s, p) => s + p.qty * p.price, 0);
+  const total = lines.some((p) => p.price === null)
+    ? null
+    : lines.reduce((s, p) => s + p.qty * (p.price ?? 0), 0);
   const label = lines.length === 1 && lines[0] ? `${lines[0].qty} × ${lines[0].name}` : '';
   return { label, portions, total };
 }
@@ -94,4 +105,55 @@ export function dayTotalsAfter(orderedBefore: number, added: number, canMakeBefo
     was: orderedBefore,
     canMakeMore: canMakeBefore === null ? null : Math.max(0, canMakeBefore - added),
   };
+}
+
+/** An "Other item" line typed by the chef (round 3, R3): no menu needed. */
+export interface OtherItemDraft {
+  /** Local key for the list (never sent). */
+  key: string;
+  name: string;
+  qty: number;
+  /** As typed; empty = no price. */
+  price: string;
+}
+
+/** What the server receives for an "Other item" line. */
+export interface OtherItemLine {
+  name: string;
+  qty: number;
+  unit_price: string | null;
+}
+
+/**
+ * A typed price as a decimal string ("1500", "2.5" or "2,50" → "2.50"), or null when it is
+ * empty or not a valid amount (at most 2 decimals, never negative).
+ */
+export function parseOtherItemPrice(raw: string): string | null {
+  const value = raw.trim().replace(/\s/g, '');
+  const match = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(value);
+  const whole = match?.[1];
+  if (whole === undefined) return null;
+  const decimals = match?.[2];
+  return decimals === undefined ? whole : `${whole}.${decimals.padEnd(2, '0')}`;
+}
+
+/**
+ * "Other item" lines ready to send: blank names are dropped, names are trimmed, quantities are
+ * whole numbers of at least 1, and a price is kept only when it is a valid amount.
+ */
+export function otherItemLines(items: readonly OtherItemDraft[]): OtherItemLine[] {
+  return items
+    .map((i) => ({ name: i.name.trim(), qty: Math.trunc(i.qty), price: i.price }))
+    .filter((i) => i.name.length > 0 && i.qty >= 1)
+    .map((i) => ({ name: i.name, qty: i.qty, unit_price: parseOtherItemPrice(i.price) }));
+}
+
+/** "Other item" lines as summary entries (price as a number, or null). */
+export function otherItemsAsPicked(lines: readonly OtherItemLine[]): PickedDish[] {
+  return lines.map((l) => ({
+    menuItemId: null,
+    name: l.name,
+    qty: l.qty,
+    price: l.unit_price === null ? null : Number(l.unit_price),
+  }));
 }

@@ -88,6 +88,7 @@
         "inventoryRemove": "Retirer {{quantity}} {{unit}} de {{name}} du stock",
         "createIngredient": "Créer l'ingrédient {{name}} ({{unit}})",
         "addMenuItem": "Ajouter {{name}} au menu à {{price}}",
+        "addMenuItemNoPrice": "Ajouter {{name}} au menu",
         "linkRecipe": "Utiliser {{quantity}} {{unit}} de {{ingredient}} par portion de {{dish}}",
         "createOrder_one": "Créer une commande de {{count}} article",
         "createOrder_other": "Créer une commande de {{count}} articles",
@@ -96,7 +97,8 @@
         "startDelivery": "Commencer la réception de la commande {{ref}}",
         "receiveDelivery_one": "Réceptionner {{count}} ligne de la commande {{ref}}",
         "receiveDelivery_other": "Réceptionner {{count}} lignes de la commande {{ref}}",
-        "undo": "Annuler : {{description}}"
+        "undo": "Annuler : {{description}}",
+        "enableFeature": "Activer {{feature}}"
       },
       "dish": "Plat",
       "portions": "Portions",
@@ -146,7 +148,8 @@
       "confirmA11y": "Confirmer : {{title}}",
       "discardEdit": "Annuler les modifications",
       "saveEdit": "Enregistrer les modifications",
-      "converted": "Converti"
+      "converted": "Converti",
+      "feature": "Fonctionnalité"
     }
   }
 }

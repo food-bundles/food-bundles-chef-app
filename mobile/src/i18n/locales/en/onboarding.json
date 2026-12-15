@@ -29,6 +29,14 @@
     "finish": "Get Started",
     "invalidProfile": "Please check your information and try again",
     "noConnection": "No internet connection",
-    "saveError": "Failed to save. Please try again"
+    "saveError": "Failed to save. Please try again",
+    "progressLabel": "Step {{step}} of {{total}}",
+    "connectRestaurantLater": "Work for a restaurant on Food Bundles? You can connect its account later in Settings."
+  },
+  "startGate": {
+    "loading": "Loading your kitchen…",
+    "offline": "No internet connection. Connect and try again.",
+    "serverDown": "The server is not answering right now. Try again in a moment.",
+    "failed": "Could not load your account. Try again."
   }
 }

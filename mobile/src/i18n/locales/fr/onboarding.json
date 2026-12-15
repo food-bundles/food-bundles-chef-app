@@ -29,6 +29,14 @@
     "finish": "Commencer",
     "invalidProfile": "Veuillez vérifier vos informations et réessayer",
     "noConnection": "Pas de connexion Internet",
-    "saveError": "Échec de l'enregistrement. Veuillez réessayer"
+    "saveError": "Échec de l'enregistrement. Veuillez réessayer",
+    "progressLabel": "Étape {{step}} sur {{total}}",
+    "connectRestaurantLater": "Vous travaillez pour un restaurant sur Food Bundles ? Vous pourrez connecter son compte plus tard dans les Paramètres."
+  },
+  "startGate": {
+    "loading": "Chargement de votre cuisine…",
+    "offline": "Pas de connexion internet. Connectez-vous et réessayez.",
+    "serverDown": "Le serveur ne répond pas pour le moment. Réessayez dans un instant.",
+    "failed": "Impossible de charger votre compte. Réessayez."
   }
 }

@@ -63,7 +63,13 @@
       "closingTime": "Closing must be after opening, e.g. 22:00"
     },
     "openingTimeLabel": "Opens at",
-    "closingTimeLabel": "Closes at"
+    "closingTimeLabel": "Closes at",
+    "timeNotSet": "Choose a time",
+    "timePickHint": "Opens a list of times",
+    "moreDetails": "More details (address, seats)",
+    "possibleDuplicate": "Possible duplicate",
+    "activeKitchenA11y": "Active kitchen: {{name}}",
+    "selectKitchenA11y": "Select kitchen: {{name}}"
   },
   "currencyChange": {
     "title": "Change currency",

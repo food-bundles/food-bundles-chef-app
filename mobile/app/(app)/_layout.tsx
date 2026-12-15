@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSessionStore } from '@/store/session-store';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
+import { useFeatureRouteGuard } from '@/features/kitchens/useFeatureRouteGuard';
 import { useTheme } from '@/providers/ThemeProvider';
 import { LoadingTimeout } from '@/components/feedback/LoadingTimeout';
 
@@ -16,6 +17,9 @@ export default function AppLayout() {
 
   // Keep kitchens in sync with the store while app screens are mounted.
   const kitchensQuery = useKitchens();
+
+  // Deep links to a feature that is switched off go to the "turn it on in Settings" screen.
+  useFeatureRouteGuard();
 
   // Wait for both hydration and kitchen query to complete before deciding navigation
   const isLoading = !hydrated || kitchensQuery.isLoading;
@@ -47,15 +51,16 @@ export default function AppLayout() {
   ]);
 
   // Show timeout UI after 10 seconds of loading
+  // (reset in the cleanup, so a new loading phase starts without the timeout screen)
   useEffect(() => {
-    if (isLoading) {
+    if (!isLoading) return undefined;
+    const timer = setTimeout(() => {
+      setShowTimeout(true);
+    }, 10000);
+    return () => {
+      clearTimeout(timer);
       setShowTimeout(false);
-      const timer = setTimeout(() => {
-        setShowTimeout(true);
-      }, 10000);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
+    };
   }, [isLoading]);
 
   if (!isAuthenticated) {

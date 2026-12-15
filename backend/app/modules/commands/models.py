@@ -1,4 +1,4 @@
-"""Commands, their lines, staff and declined shortages (Phase 9, spec screens 05–08)."""
+"""Commands, their lines, staff and declined shortages (Phase 9, spec screens 05-08)."""
 
 from __future__ import annotations
 
@@ -34,7 +34,10 @@ class KitchenStaff(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     kitchen_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("kitchens.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("kitchens.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)  # chef | waiter | cashier
@@ -45,13 +48,18 @@ class KitchenStaff(Base):
 class Command(Base):
     __tablename__ = "commands"
     __table_args__ = (
-        UniqueConstraint("kitchen_id", "service_date", "number", name="uq_commands_kitchen_day_number"),
+        UniqueConstraint(
+            "kitchen_id", "service_date", "number", name="uq_commands_kitchen_day_number"
+        ),
     )
 
     # Client-generated (offline): the same id sent twice is the same command.
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     kitchen_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("kitchens.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("kitchens.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     service_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     # Running count since opening (#001 at each opening); assigned by the server.
@@ -69,7 +77,9 @@ class Command(Base):
     stock_deducted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     decline_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     lines: Mapped[list[CommandLine]] = relationship(
         "CommandLine", back_populates="command", lazy="selectin", cascade="all, delete-orphan"
@@ -81,16 +91,23 @@ class CommandLine(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     command_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("commands.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("commands.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
-    menu_item_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=False
+    # Null for an "Other item" line recorded without a menu (round 3, R3): it has only a name,
+    # a quantity and an optional price, and takes nothing out of stock.
+    menu_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=True
     )
     dish_name: Mapped[str] = mapped_column(String(200), nullable=False)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     # Portions taken ("Accept X of Y"); the rest was declined. Null until accepted.
     accepted_qty: Mapped[int | None] = mapped_column(Integer)
-    unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # The dish's selling price when the command was taken; null when it had none
+    # (selling prices are optional).
+    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     unit_price_currency: Mapped[str] = mapped_column(String(3), nullable=False)
 
     command: Mapped[Command] = relationship("Command", back_populates="lines", lazy="noload")
@@ -103,7 +120,10 @@ class CommandShortage(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     kitchen_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("kitchens.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("kitchens.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     command_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("commands.id", ondelete="CASCADE"), nullable=False

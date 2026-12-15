@@ -21,6 +21,7 @@ import { useSessionStore } from '@/store/session-store';
 import { formatDate, formatQuantity, formatTime } from '@/lib/format';
 import { currencyName, formatMoney, formatUnitCost, priceableCurrencies } from '@/lib/money';
 import { sanitiseCostInput, trimDecimalZeros } from '@/features/kitchens/currency-change';
+import { useShowPrices } from '@/features/kitchens/useShowPrices';
 import { useTheme } from '@/providers/ThemeProvider';
 import { spacing, fontSize, fontWeight, radius } from '@/lib/theme';
 import type { FormAction } from '@/components/ui/FormActionButton';
@@ -39,15 +40,24 @@ function MenuItemUsageRow({ menuItem, ingredientId }: { menuItem: MenuItemDto; i
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const { data: lines = [] } = useRecipeLines(menuItem.id);
+  const showPrices = useShowPrices();
   const matchedLine = lines.find((l) => l.ingredient_id === ingredientId);
   if (!matchedLine) return null;
+  const perPortion = t('menuItem.perPortion', {
+    qty: formatQuantity(matchedLine.qty_per_portion, i18n.language),
+    unit: matchedLine.unit,
+  });
+  const price =
+    showPrices && menuItem.selling_price !== null
+      ? formatMoney(menuItem.selling_price, menuItem.selling_price_currency ?? '', i18n.language)
+      : null;
   return (
     <ListRow
       icon={<Utensils size={16} color={tk.link} strokeWidth={2} />}
       iconBg={tk.primaryTint}
       title={menuItem.name}
       titleAccessory={!menuItem.is_active ? <StatusBadge label={t('ingredients.offMenu')} variant="warning" /> : undefined}
-      subtitle={`${t('menuItem.perPortion', { qty: formatQuantity(matchedLine.qty_per_portion, i18n.language), unit: matchedLine.unit })} · ${formatMoney(menuItem.selling_price, menuItem.selling_price_currency ?? '', i18n.language)}`}
+      subtitle={price ? `${perPortion} · ${price}` : perPortion}
       onPress={() => router.push(`/(app)/menu/${menuItem.id}` as never)}
     />
   );

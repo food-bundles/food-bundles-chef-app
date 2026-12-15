@@ -71,9 +71,13 @@ class MenuService:
         changes = data.model_dump(exclude_none=True)
         requested_currency = changes.pop("selling_price_currency", None)
         price = changes.pop("selling_price", None)
+        # An explicit null clears the price (prices are optional); an absent field keeps it.
+        clear_price = "selling_price" in data.model_fields_set and data.selling_price is None
         for field, value in changes.items():
             setattr(item, field, value)
-        if price is not None or requested_currency is not None:
+        if clear_price:
+            set_price(item, "selling_price", None, "")
+        elif price is not None or requested_currency is not None:
             currency = resolve_currency(kitchen, requested_currency)
             set_price(
                 item, "selling_price", price if price is not None else item.selling_price, currency

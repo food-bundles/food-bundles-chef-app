@@ -17,6 +17,9 @@ import { queryKeys } from '@/api/query-keys';
 import { deleteMenuItem, updateMenuItem, MENU_ITEM_CATEGORIES, type MenuItemCategory } from '@/api/menus-api';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight } from '@/lib/theme';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { parsePriceInput } from '@/features/menu/dish-form';
 
 function toCategory(value: string | undefined): MenuItemCategory | null {
   return MENU_ITEM_CATEGORIES.find((c) => c === value) ?? null;
@@ -37,6 +40,10 @@ export default function EditMenuItemScreen() {
   const activeKitchen = useKitchenStore((s) => s.activeKitchen);
   const kitchenCurrency = activeKitchen?.currency ?? '';
   const chefId = useSessionStore((s) => s.chef?.id ?? '');
+  // Selling prices are optional and hidden unless switched on in Settings > Features.
+  const showPrices = shouldShowPrices(
+    useFeatureFlags(activeKitchen?.id).data ?? DEFAULT_KITCHEN_FEATURES,
+  );
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,10 +54,10 @@ export default function EditMenuItemScreen() {
     () =>
       z.object({
         name: z.string().trim().min(2, t('createItem.nameError')).max(80),
+        // Optional (feedback round 2): a chef is never asked for a price.
         selling_price: z
           .string()
-          .min(1, t('createItem.priceRequired'))
-          .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, t('createItem.priceInvalid')),
+          .refine((v) => parsePriceInput(v) !== 'invalid', t('createItem.priceInvalid')),
         description: z.string().trim().max(200).optional().or(z.literal('')),
       }),
     [t],
@@ -79,7 +86,8 @@ export default function EditMenuItemScreen() {
     try {
       await updateMenuItem(activeKitchen.id, params.menuId, params.itemId, {
         name: values.name,
-        selling_price: values.selling_price,
+        // Hidden field → leave the stored price alone; emptied field → no price.
+        ...(showPrices ? { selling_price: values.selling_price.trim() || null } : {}),
         description: values.description || null,
         category,
       });
@@ -168,22 +176,24 @@ export default function EditMenuItemScreen() {
           </View>
         </View>
 
-        <Controller
-          control={control}
-          name="selling_price"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AppTextField
-              label={t('createItem.priceLabel', { currency: kitchenCurrency })}
-              placeholder={t('createItem.pricePlaceholder')}
-              value={value}
-              onChangeText={(v) => onChange(sanitisePriceInput(v, kitchenCurrency))}
-              onBlur={onBlur}
-              error={errors.selling_price?.message}
-              keyboardType="decimal-pad"
-              suffix={kitchenCurrency}
-            />
-          )}
-        />
+        {showPrices ? (
+          <Controller
+            control={control}
+            name="selling_price"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <AppTextField
+                label={t('createItem.priceLabel', { currency: kitchenCurrency })}
+                placeholder={t('createItem.pricePlaceholder')}
+                value={value}
+                onChangeText={(v) => onChange(sanitisePriceInput(v, kitchenCurrency))}
+                onBlur={onBlur}
+                error={errors.selling_price?.message}
+                keyboardType="decimal-pad"
+                suffix={kitchenCurrency}
+              />
+            )}
+          />
+        ) : null}
 
         <Controller
           control={control}

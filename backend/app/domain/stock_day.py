@@ -7,10 +7,10 @@ each entry made, by its type:
   back reduces Used;
 - Counted: physical counts and adjustments (waste, spoilage, error), as the difference.
 Start is the level before the day's first entry; Left is the level after the last one, so
-Start + In − Used + Counted = Left, and today's Left is tomorrow's Start.
+Start + In - Used + Counted = Left, and today's Left is tomorrow's Start.
 
-Low stock: amber when Left < STOCK_LOW_FACTOR × one service's average use, red when Left <
-STOCK_VERY_LOW_FACTOR × that use. One service's average use = the average of the daily Used
+Low stock: amber when Left < STOCK_LOW_FACTOR x one service's average use, red when Left <
+STOCK_VERY_LOW_FACTOR x that use. One service's average use = the average of the daily Used
 over the last days the ingredient was used (no history → no flag).
 """
 
@@ -59,9 +59,23 @@ def average_service_use(daily_used: list[Decimal]) -> Decimal | None:
 
 
 def low_level(
-    left: Decimal, avg_use: Decimal | None, low_factor: Decimal, very_low_factor: Decimal
+    left: Decimal,
+    avg_use: Decimal | None,
+    low_factor: Decimal,
+    very_low_factor: Decimal,
+    manual_level: Decimal | None = None,
 ) -> str:
-    """'very_low' (red), 'low' (amber) or 'ok'."""
+    """'very_low' (red), 'low' (amber) or 'ok'.
+
+    A low-stock level the chef set on the item (round 3, R3: stock kept without recipes or
+    commands, so there is no usage history) wins: amber below it, red below half of it.
+    """
+    if manual_level is not None and manual_level > _ZERO:
+        if left < manual_level * very_low_factor:
+            return "very_low"
+        if left < manual_level * low_factor:
+            return "low"
+        return "ok"
     if avg_use is None or avg_use <= _ZERO:
         return "ok"
     if left < avg_use * very_low_factor:

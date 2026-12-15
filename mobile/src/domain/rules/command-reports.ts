@@ -3,6 +3,7 @@
  * Pure functions for generating report data from commands.
  */
 import type { CommandDto } from '@/api/commands-api';
+import { lineAmount } from '@/domain/calculations/command-revenue';
 
 /** Revenue by currency */
 export interface RevenueTotal {
@@ -14,7 +15,8 @@ export interface RevenueTotal {
 export interface TopDish {
   dishName: string;
   portionsOrdered: number;
-  revenue: number;
+  /** Null when the dish has no selling price on any of its lines. */
+  revenue: number | null;
   currency: string;
 }
 
@@ -29,6 +31,7 @@ export interface CommandStatusReport {
 
 /**
  * Calculate total revenue from commands, grouped by currency.
+ * Empty when any line has no selling price: a partial total would be wrong.
  */
 export function calculateRevenue(commands: CommandDto[]): RevenueTotal[] {
   const byCurrency: Record<string, number> = {};
@@ -36,7 +39,8 @@ export function calculateRevenue(commands: CommandDto[]): RevenueTotal[] {
   for (const command of commands) {
     for (const line of command.lines) {
       const currency = line.unit_price_currency;
-      const lineTotal = Number(line.qty) * Number(line.unit_price);
+      const lineTotal = lineAmount(line);
+      if (lineTotal === null) return [];
       byCurrency[currency] = (byCurrency[currency] || 0) + lineTotal;
     }
   }
@@ -49,18 +53,25 @@ export function calculateRevenue(commands: CommandDto[]): RevenueTotal[] {
  * Returns up to `limit` dishes, sorted by portions descending.
  */
 export function calculateTopDishes(commands: CommandDto[], limit: number = 5): TopDish[] {
-  const dishMap: Record<string, { portions: number; revenue: Record<string, number> }> = {};
+  const dishMap: Record<
+    string,
+    { portions: number; revenue: Record<string, number>; unpriced: boolean }
+  > = {};
   
   for (const command of commands) {
     for (const line of command.lines) {
       const name = line.dish_name;
       if (!dishMap[name]) {
-        dishMap[name] = { portions: 0, revenue: {} };
+        dishMap[name] = { portions: 0, revenue: {}, unpriced: false };
       }
       dishMap[name].portions += line.qty;
       
       const currency = line.unit_price_currency;
-      const lineTotal = Number(line.qty) * Number(line.unit_price);
+      const lineTotal = lineAmount(line);
+      if (lineTotal === null) {
+        dishMap[name].unpriced = true;
+        continue;
+      }
       dishMap[name].revenue[currency] = (dishMap[name].revenue[currency] || 0) + lineTotal;
     }
   }
@@ -68,11 +79,11 @@ export function calculateTopDishes(commands: CommandDto[], limit: number = 5): T
   const dishes: TopDish[] = [];
   for (const [dishName, data] of Object.entries(dishMap)) {
     // Use the first currency if there are multiple (edge case)
-    const [currency, revenue] = Object.entries(data.revenue)[0] || ['RWF', 0];
+    const [currency, revenue] = Object.entries(data.revenue)[0] ?? ['', 0];
     dishes.push({
       dishName,
       portionsOrdered: data.portions,
-      revenue,
+      revenue: data.unpriced ? null : revenue,
       currency,
     });
   }

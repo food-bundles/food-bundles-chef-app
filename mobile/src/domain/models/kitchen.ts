@@ -27,4 +27,6 @@ export interface Kitchen {
   /** Service hours, "HH:MM" in the kitchen's time zone (Home's state; default 11:00–22:00). */
   openingTime: string;
   closingTime: string;
+  /** Kitchen image URL as stored on the server; null/absent = show the kitchen icon. */
+  imageUrl?: string | null;
 }

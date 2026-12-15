@@ -37,6 +37,8 @@ function FeatureRow({ label, description, value, onValueChange, disabled }: Feat
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={description}
         trackColor={{ false: tokens.border, true: tokens.primary }}
         thumbColor={tokens.surfaceRaised}
       />
@@ -140,28 +142,24 @@ export default function FeaturesScreen() {
               value={features?.receiving ?? false}
               onValueChange={(value) => handleToggle('receiving', value)}
             />
-          </View>
-
-          <View
-            style={[
-              styles.section,
-              { backgroundColor: tokens.surfaceRaised, marginTop: spacing.lg },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: tokens.textMuted }]}>
-              {t('settings.features.aiFeatures', 'AI Features')}
-            </Text>
 
             <FeatureRow
-              label={t('settings.features.assistant', 'AI Assistant')}
-              description={t(
-                'settings.features.assistantDesc',
-                'Get AI-powered kitchen assistance',
-              )}
-              value={features?.assistant ?? true}
-              onValueChange={(value) => handleToggle('assistant', value)}
+              label={t('settings.features.sellingPrices')}
+              description={t('settings.features.sellingPricesDesc')}
+              value={features?.selling_prices ?? false}
+              onValueChange={(value) => handleToggle('selling_prices', value)}
             />
           </View>
+
+          {updateFeatures.isError ? (
+            <Text
+              style={[styles.error, { color: tokens.danger }]}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
+              {t('settings.features.saveFailed')}
+            </Text>
+          ) : null}
         </ScrollView>
       )}
     </View>
@@ -216,5 +214,10 @@ const styles = StyleSheet.create({
   description: {
     fontSize: fontSize.sm,
     lineHeight: fontSize.sm * 1.4,
+  },
+  error: {
+    fontSize: fontSize.sm,
+    marginTop: spacing.md,
+    textAlign: 'center',
   },
 });

@@ -13,11 +13,13 @@ export interface StaffDto {
 
 export interface CommandLineDto {
   id: string;
-  menu_item_id: string;
+  /** Null for an "Other item" line recorded without a menu (round 3). */
+  menu_item_id: string | null;
   dish_name: string;
   qty: number;
   accepted_qty: number | null;
-  unit_price: string;
+  /** The dish's selling price when the command was taken; null when it had none. */
+  unit_price: string | null;
   unit_price_currency: string;
 }
 
@@ -59,7 +61,8 @@ export interface DishTodayDto {
   menu_item_id: string;
   name: string;
   category: string | null;
-  selling_price: string;
+  /** Null when the dish has no selling price (prices are optional). */
+  selling_price: string | null;
   currency: string | null;
   is_active: boolean;
   ordered_today: number;
@@ -90,7 +93,8 @@ export interface CommandCreateBody {
   table_no?: string | null;
   /** A staff member; omitted = the chef. */
   staff_id?: string | null;
-  lines: { menu_item_id: string; qty: number }[];
+  /** A dish from the menu, or an "Other item" (name, quantity, optional price; round 3). */
+  lines: ({ menu_item_id: string; qty: number } | { name: string; qty: number; unit_price: string | null })[];
 }
 
 export type CommandAction =

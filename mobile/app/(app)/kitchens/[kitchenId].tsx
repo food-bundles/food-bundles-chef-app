@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Coins } from 'lucide-react-native';
@@ -15,6 +14,8 @@ import { useUpdateKitchen, useArchiveKitchen } from '@/features/kitchens/useKitc
 import { kitchenSchema, type KitchenFormValues } from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
+import { askForPhoto } from '@/features/media/photo-picker';
+import { imageSource, useKitchenImage } from '@/features/media/usePhotos';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, radius, spacing } from '@/lib/theme';
 import type { FormAction } from '@/components/ui/FormActionButton';
@@ -27,7 +28,9 @@ export default function KitchenDetailScreen() {
   const kitchen = useKitchenStore((s) => s.kitchens.find((k) => k.id === kitchenId));
   const updateKitchen = useUpdateKitchen();
   const archiveKitchen = useArchiveKitchen();
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  // A just-picked photo shows while it uploads; otherwise the saved image (round 3, R2).
+  const [pickedUri, setPickedUri] = useState<string | null>(null);
+  const kitchenImage = useKitchenImage();
 
   const { control, handleSubmit, setValue, formState: { errors, isSubmitting, isDirty } } = useForm<KitchenFormValues>({
     resolver: zodResolver(kitchenSchema),
@@ -55,26 +58,23 @@ export default function KitchenDetailScreen() {
     );
   }
 
-  const pickPhoto = async (fromCamera: boolean) => {
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') {
-      Alert.alert(t('kitchens.photoPermissionTitle'), t('kitchens.photoPermissionBody'));
-      return;
-    }
-    const options: ImagePicker.ImagePickerOptions = { allowsEditing: true, aspect: [1, 1], quality: 0.8 };
-    const result = fromCamera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) setPhotoUri(asset.uri);
-  };
+  const photoUri = pickedUri ?? imageSource(kitchen.imageUrl);
 
-  const showPhotoPicker = () =>
-    Alert.alert(t('kitchens.photoTitle'), t('kitchens.photoSource'), [
-      { text: t('common.camera'), onPress: () => void pickPhoto(true) },
-      { text: t('common.gallery'), onPress: () => void pickPhoto(false) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
+  const showPhotoPicker = () => {
+    if (kitchenImage.isPending) return;
+    askForPhoto(
+      (uri) => {
+        setPickedUri(uri);
+        kitchenImage.mutate(
+          { kitchenId: kitchen.id, localUri: uri },
+          { onSettled: () => setPickedUri(null) },
+        );
+      },
+      kitchen.imageUrl
+        ? () => kitchenImage.mutate({ kitchenId: kitchen.id, localUri: null })
+        : undefined,
+    );
+  };
 
   const onSubmit = async (values: KitchenFormValues) => {
     try {
@@ -168,6 +168,15 @@ export default function KitchenDetailScreen() {
           <View style={{ paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: tk.surfaceSunken, alignItems: 'center' }}>
             <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>{t('kitchens.isArchived')}</Text>
           </View>
+        ) : null}
+        {kitchenImage.isPending ? (
+          <Text style={{ color: tk.textMuted, fontSize: fontSize.sm, textAlign: 'center' }}>
+            {t('media.uploading')}
+          </Text>
+        ) : kitchenImage.isError ? (
+          <Text style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }} accessibilityRole="alert">
+            {t('media.photoFailed')}
+          </Text>
         ) : null}
         {updateKitchen.isError || archiveKitchen.isError ? (
           <Text style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }} accessibilityRole="alert">

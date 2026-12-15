@@ -11,7 +11,9 @@ import { createIngredient } from '@/api/ingredients-api';
 import { createOrder, submitOrder, cancelOrder } from '@/api/orders-api';
 import { startDelivery, receiveDelivery } from '@/api/receiving-api';
 import { addRecipeLine, createMenu, createMenuItem, listMenus, MENU_ITEM_CATEGORIES } from '@/api/menus-api';
+import { updateKitchenFeatures } from '@/api/kitchens-api';
 import { ApiError } from '@/api/errors';
+import { isGatedFeature } from '@/domain/rules/visible-features';
 import { activeKitchenToday } from '@/features/kitchens/kitchen-today';
 import type { ActionProposal } from '@/api/agent-api';
 
@@ -77,12 +79,10 @@ export async function executeAction(kitchenId: string, proposal: ActionProposal,
         menus.find((m) => m.is_active)?.id ??
         (await createMenu(kitchenId, { name: 'Main Menu' })).id;
       const category = MENU_ITEM_CATEGORIES.find((c) => c === str(p, 'category')) ?? null;
-      await createMenuItem(
-        kitchenId,
-        menuId,
-        { name: str(p, 'name'), selling_price: String(Math.round(num(p, 'selling_price'))), category },
-        opts,
-      );
+      // Prices are optional. The server already settled the price in the kitchen's
+      // currency, so it is sent as is (7.99 stays 7.99).
+      const price = p.selling_price == null ? undefined : String(num(p, 'selling_price'));
+      await createMenuItem(kitchenId, menuId, { name: str(p, 'name'), selling_price: price, category }, opts);
       return;
     }
 
@@ -150,6 +150,14 @@ export async function executeAction(kitchenId: string, proposal: ActionProposal,
         opts,
       );
       return;
+
+    case 'enable_feature': {
+      // Server-proposed "turn this on?" card (Settings > Features). PUT is idempotent.
+      const feature = str(p, 'feature');
+      if (!isGatedFeature(feature)) throw new Error(`Unknown feature "${feature}"`);
+      await updateKitchenFeatures(kitchenId, { [feature]: true });
+      return;
+    }
 
     case 'undo': {
       const originalType = str(p, 'action_type');

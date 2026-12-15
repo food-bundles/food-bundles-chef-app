@@ -1,4 +1,9 @@
-import { mapCountryToRegion, extractCountryFromPhone, getRegionDefaults } from '../region-mapping';
+import {
+  countryFromPhone,
+  extractCountryFromPhone,
+  getRegionDefaults,
+  mapCountryToRegion,
+} from '../region-mapping';
 
 describe('mapCountryToRegion', () => {
   it('maps Rwanda correctly', () => {
@@ -183,5 +188,34 @@ describe('getRegionDefaults', () => {
     const result = getRegionDefaults(null, null, 'tz');
     expect(result.country).toBe('TZ');
     expect(result.currency).toBe('TZS');
+  });
+});
+
+describe('countryFromPhone (every dial code in src/data/countries.ts)', () => {
+  it('knows codes outside the old hard-coded list', () => {
+    expect(countryFromPhone('+212612345678')).toBe('MA');
+    expect(countryFromPhone('+243812345678')).toBe('CD');
+    expect(countryFromPhone('+3227123456')).toBe('BE');
+  });
+
+  it('prefers the longest dial code (+1684 American Samoa over +1)', () => {
+    expect(countryFromPhone('+16846331234')).toBe('AS');
+    expect(countryFromPhone('+15551234567')).toBe('US');
+  });
+
+  it('is null for a missing or unknown number', () => {
+    expect(countryFromPhone(null)).toBeNull();
+    expect(countryFromPhone('')).toBeNull();
+    expect(countryFromPhone('+999123456789')).toBeNull();
+  });
+});
+
+describe('getRegionDefaults: the phone wins over the device', () => {
+  it('keeps Rwanda for a +250 number on a Kenyan device', () => {
+    expect(getRegionDefaults(null, '+250788123456', 'KE').country).toBe('RW');
+  });
+
+  it('uses the device only when the phone code is unknown', () => {
+    expect(getRegionDefaults(null, '+999123456789', 'UG').country).toBe('UG');
   });
 });

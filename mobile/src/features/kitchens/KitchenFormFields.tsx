@@ -5,20 +5,23 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
+  Building2,
   Camera,
   ChefHat,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   Clock,
   MapPin,
   Users,
-  UtensilsCrossed,
 } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { AppTextField } from '@/components/ui/AppTextField';
 import { useTheme } from '@/providers/ThemeProvider';
 import { colors, spacing } from '@/lib/theme';
-import { sanitiseClockInput, type KitchenFormValues } from './kitchen-schema';
+import { type KitchenFormValues } from './kitchen-schema';
+import { TimeSelectField } from './TimeSelectField';
 import { RegionFields, type RegionFieldsProps } from './RegionFields';
 
 const HERO_HEIGHT = 220;
@@ -39,6 +42,13 @@ export interface KitchenFormFieldsProps {
   regionSuggestions?: RegionFieldsProps['suggested'];
   /** Hide region fields (country/currency/timezone) - they're auto-detected */
   hideRegionFields?: boolean;
+  /**
+   * Address and seating capacity: "shown" (kitchen settings), "collapsed" behind
+   * "More details" (create kitchen) or "hidden" (onboarding asks only name, city and hours).
+   */
+  details?: 'shown' | 'collapsed' | 'hidden';
+  /** Shown at the top of the green hero (the onboarding step bar). */
+  heroAccessory?: ReactNode;
   /** Rendered below the fields (archive button, errors). */
   children?: ReactNode;
 }
@@ -58,8 +68,12 @@ export function KitchenFormFields({
   currencyLocked = false,
   regionSuggestions,
   hideRegionFields = false,
+  details = 'shown',
+  heroAccessory,
   children,
 }: KitchenFormFieldsProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const showDetails = details === 'shown' || (details === 'collapsed' && detailsOpen);
   const { t } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
@@ -87,6 +101,10 @@ export function KitchenFormFields({
         >
           <ChevronLeft size={22} color={colors.white} strokeWidth={2} />
         </AppPressable>
+
+        {heroAccessory ? (
+          <View style={[styles.heroAccessory, { top: insets.top + 20 }]}>{heroAccessory}</View>
+        ) : null}
 
         <View style={[styles.heroText, { top: insets.top + 48 }]}>
           <Text style={styles.eyebrow}>{eyebrow}</Text>
@@ -144,7 +162,7 @@ export function KitchenFormFields({
 
         <View style={group}>
           <View style={iconWrap}>
-            <UtensilsCrossed size={16} color={tk.link} strokeWidth={2} />
+            <Building2 size={16} color={tk.link} strokeWidth={2} />
           </View>
           <View style={styles.flex}>
             <Controller
@@ -168,54 +186,6 @@ export function KitchenFormFields({
 
         <View style={group}>
           <View style={iconWrap}>
-            <MapPin size={16} color={tk.link} strokeWidth={2} />
-          </View>
-          <View style={styles.flex}>
-            <Controller
-              control={control}
-              name="address"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <AppTextField
-                  label={t('kitchens.addressLabel')}
-                  placeholder={t('kitchens.addressPlaceholder')}
-                  value={value ?? ''}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.address?.message}
-                  autoCapitalize="sentences"
-                  returnKeyType="next"
-                />
-              )}
-            />
-          </View>
-        </View>
-
-        <View style={group}>
-          <View style={iconWrap}>
-            <Users size={16} color={tk.link} strokeWidth={2} />
-          </View>
-          <View style={styles.flex}>
-            <Controller
-              control={control}
-              name="seatingCapacity"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <AppTextField
-                  label={t('kitchens.seatingLabel')}
-                  placeholder={t('kitchens.seatingPlaceholder')}
-                  value={value ?? ''}
-                  onChangeText={(v) => onChange(v.replace(/[^0-9]/g, ''))}
-                  onBlur={onBlur}
-                  error={errors.seatingCapacity?.message}
-                  keyboardType="number-pad"
-                  returnKeyType="done"
-                />
-              )}
-            />
-          </View>
-        </View>
-
-        <View style={group}>
-          <View style={iconWrap}>
             <Clock size={16} color={tk.link} strokeWidth={2} />
           </View>
           <View style={[styles.flex, styles.hoursRow]}>
@@ -225,16 +195,14 @@ export function KitchenFormFields({
                   control={control}
                   name={field}
                   render={({ field: { onChange, onBlur, value } }) => (
-                    <AppTextField
+                    <TimeSelectField
                       label={t(`kitchens.${field}Label`)}
-                      placeholder={field === 'openingTime' ? '11:00' : '22:00'}
                       value={value ?? ''}
-                      onChangeText={(v) => onChange(sanitiseClockInput(v))}
-                      onBlur={onBlur}
+                      onChange={(next) => {
+                        onChange(next);
+                        onBlur();
+                      }}
                       error={errors[field]?.message ? t(`kitchens.errors.${field}`) : undefined}
-                      keyboardType="number-pad"
-                      maxLength={5}
-                      returnKeyType="done"
                     />
                   )}
                 />
@@ -242,6 +210,77 @@ export function KitchenFormFields({
             ))}
           </View>
         </View>
+
+        {details === 'collapsed' && (
+          <AppPressable
+            onPress={() => setDetailsOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailsOpen }}
+            accessibilityLabel={t('kitchens.moreDetails')}
+            style={styles.moreDetails}
+          >
+            <Text style={[styles.moreDetailsText, { color: tk.link }]}>
+              {t('kitchens.moreDetails')}
+            </Text>
+            {detailsOpen ? (
+              <ChevronUp size={18} color={tk.link} />
+            ) : (
+              <ChevronDown size={18} color={tk.link} />
+            )}
+          </AppPressable>
+        )}
+
+        {showDetails && (
+          <>
+            <View style={group}>
+              <View style={iconWrap}>
+                <MapPin size={16} color={tk.link} strokeWidth={2} />
+              </View>
+              <View style={styles.flex}>
+                <Controller
+                  control={control}
+                  name="address"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <AppTextField
+                      label={t('kitchens.addressLabel')}
+                      placeholder={t('kitchens.addressPlaceholder')}
+                      value={value ?? ''}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={errors.address?.message}
+                      autoCapitalize="sentences"
+                      returnKeyType="next"
+                    />
+                  )}
+                />
+              </View>
+            </View>
+
+            <View style={group}>
+              <View style={iconWrap}>
+                <Users size={16} color={tk.link} strokeWidth={2} />
+              </View>
+              <View style={styles.flex}>
+                <Controller
+                  control={control}
+                  name="seatingCapacity"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <AppTextField
+                      label={t('kitchens.seatingLabel')}
+                      placeholder={t('kitchens.seatingPlaceholder')}
+                      value={value ?? ''}
+                      onChangeText={(v) => onChange(v.replace(/[^0-9]/g, ''))}
+                      onBlur={onBlur}
+                      error={errors.seatingCapacity?.message}
+                      keyboardType="number-pad"
+                      returnKeyType="done"
+                    />
+                  )}
+                />
+              </View>
+            </View>
+          </>
+        )}
 
         {!hideRegionFields && (
           <RegionFields
@@ -272,6 +311,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  heroAccessory: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   heroText: {
     position: 'absolute',
     left: 0,
@@ -335,6 +375,14 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
+  moreDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+  },
+  moreDetailsText: { fontSize: 15, fontWeight: '600' },
   fieldIcon: {
     width: 32,
     height: 32,

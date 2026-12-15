@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ProductIcon } from '@/components/ui/ProductIcon';
 import { buildRequisitionHtml } from '@/lib/pdf-requisition';
+import { sharePdf } from '@/lib/share-pdf';
 import { formatMoney, formatMoneyList, sumByCurrency } from '@/lib/money';
 import { colors } from '@/lib/theme';
 
@@ -22,32 +23,6 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'info' | 'neutral'>
   cancelled: 'neutral',
   draft: 'neutral',
 };
-
-async function shareOrderAsPdf(htmlContent: string, orderRef: string, t: (key: string, opts?: Record<string, string>) => string) {
-  try {
-    // Dynamic import so the module load doesn't fail on old builds without the packages
-    const Print = await import('expo-print').then((m) => m.default ?? m);
-    const Sharing = await import('expo-sharing').then((m) => m.default ?? m);
-
-    const { uri } = await Print.printToFileAsync({ html: htmlContent });
-
-    const isAvailable = await Sharing.isAvailableAsync();
-    if (isAvailable) {
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/pdf',
-        dialogTitle: `Requisition REQ-${orderRef}`,
-        UTI: 'com.adobe.pdf',
-      });
-    } else {
-      Alert.alert(
-        t('orders.sharingUnavailable'),
-        t('orders.pdfSavedTo', { uri }),
-      );
-    }
-  } catch (err) {
-    Alert.alert(t('orders.pdfError'), t('orders.pdfErrorDesc'));
-  }
-}
 
 export default function OrderDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -99,7 +74,7 @@ export default function OrderDetailScreen() {
         })),
         lang: i18n.language,
       });
-      await shareOrderAsPdf(html, order.id.slice(-8).toUpperCase(), t);
+      await sharePdf(html, `Requisition REQ-${order.id.slice(-8).toUpperCase()}`, t);
     } finally {
       setSharing(false);
     }

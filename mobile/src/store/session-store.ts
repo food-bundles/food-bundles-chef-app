@@ -2,6 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import type { TokenProvider } from '@/api/http-client';
 import { clearAllChats } from '@/features/agent/chat-history';
+import { useFbSessionStore } from '@/features/food-bundles/fb-session';
+import { useCommandDraftStore } from '@/store/command-draft-store';
 
 // ── Secure storage keys ──────────────────────────────────────────────────────
 // Keys must be stable across app versions — never change them without migration.
@@ -40,6 +42,8 @@ export interface ChefSession {
   phoneNumber: string;
   name: string | null;
   country: string | null;
+  /** Chef photo URL as stored on the server; null/absent = show the initial. */
+  photoUrl?: string | null;
 }
 
 // ── Store shape ──────────────────────────────────────────────────────────────
@@ -134,7 +138,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   updateChef(chef) {
-    set({ chef });
+    // Same chef: keep fields the caller did not send (e.g. the photo when only the name changed).
+    set((state) => ({
+      chef: state.chef && state.chef.id === chef.id ? { ...state.chef, ...chef } : chef,
+    }));
   },
 
   async signOut() {
@@ -142,8 +149,9 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     // Assistant chats can contain kitchen data — never leave them for the next account.
     await clearAllChats();
     // Clear command drafts on sign-out
-    const { clearAll } = await import('@/store/command-draft-store');
-    clearAll();
+    useCommandDraftStore.getState().clearAll();
+    // The Food Bundles connection belongs to this chef: never leave it for the next account.
+    await useFbSessionStore.getState().clear();
     set({ chef: null, isAuthenticated: false });
   },
 

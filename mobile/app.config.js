@@ -2,6 +2,10 @@
 // EAS injects EXPO_PUBLIC_API_BASE_URL from the build environment at build time.
 // For local dev, set it in your .env file.
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
+// Food Bundles backend (orders, catalog). Not EXPO_PUBLIC_, so it is read here at build time
+// and passed through `extra`. EAS build profiles must set it too. Test server:
+// https://server-test.food.rw
+const fbApiBaseUrl = process.env.EXPO_FB_BACKEND_API_BASE_URL ?? '';
 
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = {
@@ -98,6 +102,8 @@ module.exports = {
       },
       // Injected from EXPO_PUBLIC_API_BASE_URL at build time — never hardcode a URL here.
       apiBaseUrl,
+      // Injected from EXPO_FB_BACKEND_API_BASE_URL; empty = Food Bundles not configured.
+      fbApiBaseUrl,
       // Shown in the one-time AI privacy notice; the link is hidden when empty.
       privacyPolicyUrl: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? '',
     },

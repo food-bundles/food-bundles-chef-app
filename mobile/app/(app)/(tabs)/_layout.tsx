@@ -15,7 +15,7 @@ import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
-import { isFeatureVisible } from '@/domain/rules/visible-features';
+import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
 import { fontSize, fontWeight } from '@/lib/theme';
 
 const ICON_SIZE = 24;
@@ -38,15 +38,7 @@ export default function TabsLayout() {
 
   // Default features for new kitchens (before features are loaded)
   // Per requirements: Commands/Menu/Receive OFF by default
-  const effectiveFeatures = features ?? {
-    stock: true,
-    requisition: true,
-    receiving: false,
-    commands: false,
-    menu: false,
-    assistant: true,
-    selling_prices: false,
-  };
+  const effectiveFeatures = features ?? DEFAULT_KITCHEN_FEATURES;
 
   // Build tabs array based on feature flags (Home always visible)
   const tabs: { name: string; labelKey: string; Icon: LucideIcon }[] = [

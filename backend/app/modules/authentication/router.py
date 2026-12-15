@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.integrations.sms.factory import get_sms_provider
+from app.integrations.storage.service import StorageService, get_storage_service
 from app.modules.authentication.dependencies import get_current_chef
 from app.modules.authentication.schemas import (
     OtpRequestResponse,
@@ -21,17 +23,18 @@ from app.modules.chefs.schemas import (
     ChefProfileUpdateRequest,
     PushTokenRequest,
 )
+from app.shared.image_upload import read_image, store_image
 from app.shared.locale_defaults import get_locale_defaults_from_phone
-from pydantic import BaseModel
 
 
 class LocaleDefaultsResponse(BaseModel):
     """Auto-detected locale defaults from phone country code (Phase 3)."""
-    
+
     country: str
     currency: str
     timezone: str
     needs_timezone_confirmation: bool
+
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -72,7 +75,7 @@ async def refresh_token(
 async def logout(
     body: RefreshRequest,
     service: AuthenticationService = Depends(_get_service),
-) -> dict:
+) -> dict[str, str]:
     await service.logout(body.refresh_token)
     return {"message": "Logged out."}
 
@@ -90,7 +93,13 @@ async def update_me(
     current_chef: Chef = Depends(get_current_chef),
     db: AsyncSession = Depends(get_db),
 ) -> ChefProfileResponse:
-    """Update the authenticated chef's name, email or language."""
+    """Update the authenticated chef's profile.
+
+    Only fields sent in the body change; a field sent as null is cleared (for example
+    restaurant_id on disconnect). Before round 3 this saved only name, email and locale and
+    silently dropped the rest, so onboarding_completed_at was never stored and the app
+    restarted onboarding at every sign-in.
+    """
     changes = body.model_dump(exclude_unset=True)
     if "name" in changes:
         name = (changes["name"] or "").strip()
@@ -99,8 +108,51 @@ async def update_me(
         current_chef.email = changes["email"] or None
     if changes.get("preferred_locale"):
         current_chef.preferred_locale = changes["preferred_locale"]
+    if changes.get("language"):
+        # The chosen language also drives the locale used by AI and speech.
+        current_chef.language = changes["language"]
+        current_chef.preferred_locale = changes["language"]
+    if "country" in changes:
+        current_chef.country = changes["country"].upper() if changes["country"] else None
+    if "tin" in changes:
+        current_chef.tin = (changes["tin"] or "").strip() or None
+    if "restaurant_id" in changes:
+        current_chef.restaurant_id = changes["restaurant_id"] or None
+    if "restaurant_name" in changes:
+        current_chef.restaurant_name = (changes["restaurant_name"] or "").strip() or None
+    if changes.get("onboarding_completed_at"):
+        # Onboarding is completed once; a later null does not reopen it.
+        current_chef.onboarding_completed_at = changes["onboarding_completed_at"]
+    if changes.get("ai_disclosure_accepted_at") and current_chef.ai_disclosure_accepted_at is None:
+        # Recorded once (the first time the notice was accepted); never cleared from the app.
+        current_chef.ai_disclosure_accepted_at = changes["ai_disclosure_accepted_at"]
     repo = ChefRepository(db)
     await repo.update(current_chef)
+    return ChefProfileResponse.model_validate(current_chef)
+
+
+@router.put("/me/photo", response_model=ChefProfileResponse)
+async def upload_my_photo(
+    file: UploadFile = File(...),
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageService = Depends(get_storage_service),
+) -> ChefProfileResponse:
+    """Save the chef's photo (JPEG, PNG or WebP, at most 1 MB) and return the profile."""
+    data = await read_image(file)
+    current_chef.photo_url = await store_image(storage, data, "chefs")
+    await ChefRepository(db).update(current_chef)
+    return ChefProfileResponse.model_validate(current_chef)
+
+
+@router.delete("/me/photo", response_model=ChefProfileResponse)
+async def remove_my_photo(
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+) -> ChefProfileResponse:
+    """Remove the chef's photo; the app shows the initial again."""
+    current_chef.photo_url = None
+    await ChefRepository(db).update(current_chef)
     return ChefProfileResponse.model_validate(current_chef)
 
 
@@ -109,7 +161,7 @@ async def register_push_token(
     body: PushTokenRequest,
     current_chef: Chef = Depends(get_current_chef),
     db: AsyncSession = Depends(get_db),
-) -> dict:
+) -> dict[str, str]:
     """Register or update the Expo push token for the authenticated chef."""
     current_chef.expo_push_token = body.token
     repo = ChefRepository(db)
@@ -127,11 +179,11 @@ async def get_my_locale_defaults(
     """
     if not current_chef.phone_number:
         return None
-    
+
     defaults = get_locale_defaults_from_phone(current_chef.phone_number)
     if not defaults:
         return None
-    
+
     return LocaleDefaultsResponse(
         country=defaults.country,
         currency=defaults.currency,

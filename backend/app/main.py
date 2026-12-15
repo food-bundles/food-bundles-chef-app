@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, cast
 
 import structlog
@@ -12,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -91,6 +93,13 @@ app.add_middleware(
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(api_router)
+
+# Photos saved with the local storage provider (development) are served from /storage; the
+# file names are random. Cloudinary returns full https URLs and needs no mount.
+if settings.OBJECT_STORAGE_PROVIDER == "local":
+    _storage_dir = Path(settings.LOCAL_STORAGE_PATH)
+    _storage_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/storage", StaticFiles(directory=_storage_dir), name="storage")
 
 
 # ── Error handlers ─────────────────────────────────────────────────────────────

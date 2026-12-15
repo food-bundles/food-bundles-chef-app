@@ -9,7 +9,6 @@ import {
 import { transcribeAudio } from '@/api/ai-api';
 import { ApiError } from '@/api/errors';
 import { AI_TIMEOUTS } from './ai-client';
-import { ensureAiConsent } from './consent';
 import type { AiFeatures } from './schemas';
 
 export type VoiceLanguage = 'en' | 'fr' | 'rw';
@@ -112,7 +111,6 @@ export function useVoiceInput({
   }, [recorder, transcribe]);
 
   const start = useCallback(async () => {
-    if (!(await ensureAiConsent())) return;
     const existing = await getRecordingPermissionsAsync();
     const permission = existing.granted ? existing : await requestRecordingPermissionsAsync();
     if (!permission.granted) {

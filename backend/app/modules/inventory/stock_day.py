@@ -38,6 +38,8 @@ class StockDayRow(BaseModel):
     # 'ok' | 'low' (amber) | 'very_low' (red)
     level: str
     avg_service_use: Decimal | None
+    # The chef's own low-stock level, when set (round 3).
+    low_stock_level: Decimal | None = None
 
 
 class StockDayResponse(BaseModel):
@@ -75,19 +77,30 @@ class StockDayService:
         day_start, day_end = self._day_bounds(kitchen, day)
         history_start, _ = self._day_bounds(kitchen, day - timedelta(days=_HISTORY_DAYS))
         ingredients = (
-            await self._db.execute(
-                select(Ingredient)
-                .where(Ingredient.kitchen_id == kitchen.id, Ingredient.is_active.is_(True))
-                .order_by(Ingredient.name)
+            (
+                await self._db.execute(
+                    select(Ingredient)
+                    .where(Ingredient.kitchen_id == kitchen.id, Ingredient.is_active.is_(True))
+                    .order_by(Ingredient.name)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         entries = (
-            await self._db.execute(
-                select(InventoryEntry)
-                .where(InventoryEntry.kitchen_id == kitchen.id, InventoryEntry.recorded_at < day_end)
-                .order_by(InventoryEntry.recorded_at, InventoryEntry.id)
+            (
+                await self._db.execute(
+                    select(InventoryEntry)
+                    .where(
+                        InventoryEntry.kitchen_id == kitchen.id,
+                        InventoryEntry.recorded_at < day_end,
+                    )
+                    .order_by(InventoryEntry.recorded_at, InventoryEntry.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         by_ing: dict[uuid.UUID, list[InventoryEntry]] = defaultdict(list)
         for e in entries:
             by_ing[e.ingredient_id].append(e)
@@ -112,8 +125,9 @@ class StockDayService:
                     used=sd.used,
                     counted=sd.counted,
                     left=sd.left,
-                    level=low_level(sd.left, avg, low_f, very_f),
+                    level=low_level(sd.left, avg, low_f, very_f, ing.low_stock_level),
                     avg_service_use=avg,
+                    low_stock_level=ing.low_stock_level,
                 )
             )
         return StockDayResponse(day=day, rows=rows)
@@ -128,7 +142,11 @@ class StockDayService:
         per_day: dict[date, Decimal] = defaultdict(Decimal)
         previous: Decimal | None = None
         for e in entries:
-            if previous is not None and _at(e) >= since and e.entry_type in ("command_use", "sale_use"):
+            if (
+                previous is not None
+                and _at(e) >= since
+                and e.entry_type in ("command_use", "sale_use")
+            ):
                 per_day[_at(e).astimezone(tz).date()] += max(previous - e.quantity, Decimal("0"))
             previous = e.quantity
         return list(per_day.values())
@@ -175,6 +193,8 @@ class StockDayService:
         recipes = RecipeRepository(self._db)
         portions: dict[uuid.UUID, tuple[str, int]] = {}
         for line, _status in lines:
+            if line.menu_item_id is None:
+                continue  # a name-only line ("Other item") uses no recipe
             name, n = portions.get(line.menu_item_id, (line.dish_name, 0))
             portions[line.menu_item_id] = (name, n + (line.accepted_qty or line.qty))
         out = []

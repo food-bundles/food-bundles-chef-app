@@ -242,3 +242,63 @@ describe('sessionTokenProvider', () => {
     expect(useSessionStore.getState().isAuthenticated).toBe(false);
   });
 });
+
+describe('updateChef (round 3, R2)', () => {
+  it('keeps the photo when only the name is updated for the same chef', () => {
+    useSessionStore.setState({
+      chef: {
+        id: CHEF_ID,
+        phoneNumber: '',
+        name: 'Ana',
+        country: 'RW',
+        photoUrl: 'https://x/a.jpg',
+      },
+    });
+    useSessionStore
+      .getState()
+      .updateChef({ id: CHEF_ID, phoneNumber: '', name: 'Ana B', country: 'RW' });
+    expect(useSessionStore.getState().chef).toEqual({
+      id: CHEF_ID,
+      phoneNumber: '',
+      name: 'Ana B',
+      country: 'RW',
+      photoUrl: 'https://x/a.jpg',
+    });
+  });
+
+  it('replaces everything for a different chef', () => {
+    useSessionStore.setState({
+      chef: {
+        id: CHEF_ID,
+        phoneNumber: '',
+        name: 'Ana',
+        country: 'RW',
+        photoUrl: 'https://x/a.jpg',
+      },
+    });
+    useSessionStore
+      .getState()
+      .updateChef({ id: 'other', phoneNumber: '', name: 'Bo', country: null });
+    expect(useSessionStore.getState().chef?.photoUrl).toBeUndefined();
+  });
+
+  it('clears the photo when null is sent', () => {
+    useSessionStore.setState({
+      chef: {
+        id: CHEF_ID,
+        phoneNumber: '',
+        name: 'Ana',
+        country: 'RW',
+        photoUrl: 'https://x/a.jpg',
+      },
+    });
+    useSessionStore.getState().updateChef({
+      id: CHEF_ID,
+      phoneNumber: '',
+      name: 'Ana',
+      country: 'RW',
+      photoUrl: null,
+    });
+    expect(useSessionStore.getState().chef?.photoUrl).toBeNull();
+  });
+});

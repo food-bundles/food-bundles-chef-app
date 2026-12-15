@@ -26,6 +26,9 @@ import { mutationQueueRepo } from '@/data/service-container';
 import { flushPendingMutations } from '@/services/sync/sync-service';
 import { countDifference } from '@/domain/calculations/stock-day';
 import { useDayFlagsStore } from '@/features/home/day-flags';
+import { useIngredients } from '@/features/ingredients/useIngredients';
+import { useRequestIngredient } from '@/features/purchasing/requisition-draft';
+import { AddStockItemSheet, AdjustStockSection } from '@/features/inventory/StockItemSheets';
 
 const REASONS: CountReason[] = ['waste', 'spoilage', 'error'];
 
@@ -47,8 +50,12 @@ export default function StockScreen() {
   const [counting, setCounting] = useState<StockDayRowDto | null>(null);
   const [pickCount, setPickCount] = useState(false);
   const [usedBy, setUsedBy] = useState<StockDayRowDto | null>(null);
+  // Stock works with no dishes or recipes: items can be added by hand (round 3, R3).
+  const [adding, setAdding] = useState(false);
   const [snack, setSnack] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const ingredients = useIngredients();
+  const requestIngredient = useRequestIngredient();
   const rows = stock.data?.rows ?? [];
   const q = (v: string | number) => formatQuantity(v, i18n.language);
 
@@ -65,6 +72,18 @@ export default function StockScreen() {
     } finally {
       await qc.invalidateQueries({ queryKey: ['inventory'] });
     }
+  };
+
+  // One tap from a low item to the requisition: add it (one pack) and open the list.
+  const requestRow = async (row: StockDayRowDto) => {
+    const ingredient = ingredients.data?.find((i) => i.id === row.ingredient_id);
+    const result = ingredient ? await requestIngredient(ingredient) : 'unavailable';
+    if (result === 'unavailable') {
+      setSnack(t('stockDay.requestFailed'));
+      return;
+    }
+    setUsedBy(null);
+    router.push('/(app)/(tabs)/requisition');
   };
 
   const endOfDay = () => {
@@ -97,6 +116,15 @@ export default function StockScreen() {
         >
           <Text style={[styles.countText, { color: tk.link }]}>{t('stockDay.count')}</Text>
         </AppPressable>
+        <AppPressable
+          onPress={() => setAdding(true)}
+          disabled={!kitchenId}
+          accessibilityRole="button"
+          accessibilityLabel={t('stockDay.addItem')}
+          style={({ pressed }) => [styles.countBtn, { borderColor: tk.border }, pressed && styles.pressed]}
+        >
+          <Text style={[styles.countText, { color: tk.link }]}>{t('stockDay.addItemShort')}</Text>
+        </AppPressable>
       </View>
 
       <ScrollView
@@ -115,7 +143,13 @@ export default function StockScreen() {
       >
         {stock.isError && !stock.data ? <Text style={[styles.error, { color: tk.danger }]}>{t('stockDay.loadError')}</Text> : null}
         {stock.data && rows.length === 0 ? (
-          <EmptyState Icon={Box} title={t('stockDay.emptyTitle')} description={t('stockDay.emptyBody')} />
+          <EmptyState
+            Icon={Box}
+            title={t('stockDay.emptyTitle')}
+            description={t('stockDay.emptyBodyManual')}
+            actionLabel={t('stockDay.addFirstItem')}
+            onAction={() => setAdding(true)}
+          />
         ) : null}
         {rows.length > 0 ? (
           <View style={[styles.table, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
@@ -173,7 +207,24 @@ export default function StockScreen() {
 
       <CountPicker rows={rows} visible={pickCount} onClose={() => setPickCount(false)} onPick={(r) => { setPickCount(false); setCounting(r); }} />
       <CountSheet row={counting} onClose={() => setCounting(null)} onSave={(row, n, reason) => void saveCount(row, n, reason)} />
-      <UsedBySheet row={usedBy} kitchenId={kitchenId} onClose={() => setUsedBy(null)} />
+      <UsedBySheet
+        row={usedBy}
+        kitchenId={kitchenId}
+        onClose={() => setUsedBy(null)}
+        onRequest={(r) => void requestRow(r)}
+        onAdjusted={() => void qc.invalidateQueries({ queryKey: ['inventory'] })}
+      />
+      <AddStockItemSheet
+        visible={adding}
+        kitchenId={kitchenId}
+        onClose={() => setAdding(false)}
+        onAdded={(name) => {
+          setAdding(false);
+          setSnack(t('stockDay.itemAdded', { name }));
+          void qc.invalidateQueries({ queryKey: ['inventory'] });
+          void qc.invalidateQueries({ queryKey: ['catalog', 'ingredients'] });
+        }}
+      />
       <Snackbar visible={Boolean(snack)} message={snack ?? ''} onDismiss={() => setSnack(null)} />
     </View>
   );
@@ -273,7 +324,19 @@ function CountSheet({
   );
 }
 
-function UsedBySheet({ row, kitchenId, onClose }: { row: StockDayRowDto | null; kitchenId: string; onClose: () => void }) {
+function UsedBySheet({
+  row,
+  kitchenId,
+  onClose,
+  onRequest,
+  onAdjusted,
+}: {
+  row: StockDayRowDto | null;
+  kitchenId: string;
+  onClose: () => void;
+  onRequest: (row: StockDayRowDto) => void;
+  onAdjusted: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const used = useQuery({
@@ -284,6 +347,7 @@ function UsedBySheet({ row, kitchenId, onClose }: { row: StockDayRowDto | null; 
   if (!row) return null;
   return (
     <SheetFrame visible onClose={onClose}>
+      <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
       <Text style={[styles.sheetTitle, { color: tk.text }]} accessibilityRole="header">
         {t('stockDay.usedByTitle', { name: row.name })}
       </Text>
@@ -298,6 +362,19 @@ function UsedBySheet({ row, kitchenId, onClose }: { row: StockDayRowDto | null; 
           </Text>
         </View>
       ))}
+      <AppButton
+        label={t('stockDay.request')}
+        size="lg"
+        onPress={() => onRequest(row)}
+        accessibilityHint={t('stockDay.requestHint', { name: row.name })}
+      />
+      <AdjustStockSection
+        kitchenId={kitchenId}
+        ingredientId={row.ingredient_id}
+        unit={row.unit}
+        onAdjusted={onAdjusted}
+      />
+      </ScrollView>
     </SheetFrame>
   );
 }
@@ -327,6 +404,7 @@ const styles = StyleSheet.create({
   error: { fontSize: fontSize.sm, textAlign: 'center' },
   backdrop: { flex: 1 },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md, maxHeight: '75%' },
+  sheetBody: { gap: spacing.md },
   sheetTitle: { fontSize: fontSize.xl, fontWeight: fontWeight.bold },
   pickList: { maxHeight: 420 },
   pickRow: { minHeight: MIN_TOUCH_SIZE + 12, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth },

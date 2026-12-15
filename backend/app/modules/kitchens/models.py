@@ -5,7 +5,7 @@ from datetime import UTC, datetime, time
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, Time
+from sqlalchemy import JSON, DateTime, ForeignKey, Numeric, String, Time
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,9 +49,12 @@ class Kitchen(Base):
     )
     # Feature flags (Phase 2): JSON object with per-feature boolean flags
     # Default: stock=true, requisition=true, rest=false
+    # JSONB on PostgreSQL; plain JSON on the SQLite database the test suite uses.
     features: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default="{}"
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False, default=dict, server_default="{}"
     )
+    # Kitchen image (round 3, R2): a URL from the image storage; null shows the icon.
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default=KitchenStatus.ACTIVE)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)

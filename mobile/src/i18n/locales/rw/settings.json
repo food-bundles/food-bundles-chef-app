@@ -41,12 +41,40 @@
       "spokenRepliesNoRw": "Ntibiraboneka mu Kinyarwanda — ibisubizo biguma ari inyandiko.",
       "photosVoice": "Ubufasha bwa AI ku mafoto n'amajwi",
       "photosVoiceSub": "Amafoto n'amajwi byoherezwa kuri serivisi ya AI kugira ngo bisomwe gusa, kandi Food Bundles ntibibika.",
-      "consentNextUse": "Uzabazwa niba ubyemera ubutaha ukoresheje AI."
+      "consentNextUse": "Uzabazwa niba ubyemera ubutaha ukoresheje AI.",
+      "howItWorks": "Uko AI ikoresha amafoto n’ijwi byawe"
     },
     "sectionSupport": "Ubufasha",
     "sectionAccount": "Konti",
     "deleteAccountBody": "Kugira ngo usibe burundu konti yawe n'amakuru yose y'ibikoni byawe, andikira {{email}}. Ntibishobora gusubizwa inyuma.",
     "version": "Verisiyo {{version}}",
-    "galleryHint": "Kanda igihe kirekire ufungure imbonerahamwe y'imiterere (ku miterere y'iterambere gusa)"
+    "galleryHint": "Kanda igihe kirekire ufungure imbonerahamwe y'imiterere (ku miterere y'iterambere gusa)",
+    "features": {
+      "title": "Ibikorwa",
+      "coreFeatures": "Ibikorwa by'ingenzi",
+      "optionalFeatures": "Ibikorwa by'inyongera",
+      "aiFeatures": "Ibikorwa bya AI",
+      "stock": "Ububiko",
+      "stockDesc": "Reba kandi ucunge ibiri mu bubiko",
+      "requisition": "Ibisabwa",
+      "requisitionDesc": "Kora kandi wohereze ibisabwa kugura",
+      "commands": "Komande",
+      "commandsDesc": "Andika kandi ukurikirane komande z'abakiriya",
+      "menu": "Menu",
+      "menuDesc": "Cunga amafunguro n'uko ategurwa",
+      "receiving": "Kwakira",
+      "receivingDesc": "Andika ibyakiriwe kandi ugenzure ubuziranenge",
+      "sellingPrices": "Ibiciro byo kugurisha",
+      "sellingPricesDesc": "Erekana kandi wandike ibiciro byo kugurisha ku mafunguro, komande na raporo",
+      "assistant": "Umufasha wa AI",
+      "assistantDesc": "Bona ubufasha bwa AI mu gikoni",
+      "subtitle": "Fungura cyangwa ufunge ibikorwa",
+      "saveFailed": "Iyi mpinduka ntiyabitswe. Reba murandasi yawe wongere ugerageze."
+    },
+    "regional": {
+      "title": "Igenamiterere ry'akarere",
+      "subtitle": "Igihugu n'isaha y'akarere",
+      "intro": "Igihugu n'isaha y'akarere bya {{kitchen}}. Bigena amasaha yo gufungura n'amatariki y'umunsi."
+    }
   }
 }

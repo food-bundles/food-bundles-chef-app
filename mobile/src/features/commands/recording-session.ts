@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import type { CommandDto } from '@/api/commands-api';
+import { commandTotal } from '@/domain/calculations/command-revenue';
 
 interface RecordedCommand {
   id: string;
   number: number;
   dishNames: string[];
-  total: number;
+  /** Null when a dish has no selling price. */
+  total: number | null;
   currency: string;
   recordedAt: Date;
 }
@@ -24,11 +26,9 @@ export const useRecordingSession = create<RecordingSession>((set) => ({
   commands: [],
   addCommand: (command) => {
     const dishNames = command.lines.map((line) => line.dish_name);
-    const total = command.lines.reduce(
-      (sum, line) => sum + Number(line.unit_price) * line.qty,
-      0,
-    );
-    const currency = command.lines[0]?.unit_price_currency ?? 'RWF';
+    const amount = commandTotal(command);
+    const total = amount?.amount ?? null;
+    const currency = amount?.currency ?? command.lines[0]?.unit_price_currency ?? '';
 
     set((state) => ({
       commands: [

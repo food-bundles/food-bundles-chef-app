@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { persistStorage } from '@/lib/persist-storage';
 
 export interface KitchenDraft {
   name: string;
@@ -50,7 +50,7 @@ export const useKitchenDraftStore = create<KitchenDraftStore>()(
     }),
     {
       name: 'kitchen-draft-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => persistStorage),
     }
   )
 );

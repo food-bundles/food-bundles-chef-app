@@ -11,23 +11,21 @@ import {
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { ChefHat } from 'lucide-react-native';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
+import { imageSource } from '@/features/media/usePhotos';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
-import { isFeatureVisible } from '@/domain/rules/visible-features';
+import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
 import { useHome } from '@/features/home/useHome';
 import {
   BeforeServiceCard,
   EndOfDayCard,
   HomeHeader,
   NoDeliveryCard,
-  ProgressSteps,
   ServiceCard,
 } from '@/features/home/HomeViews';
 import { TimeSensitiveTabs } from '@/features/home/TimeSensitiveTabs';
 import { useTabSelectionSync } from '@/features/home/tab-selection-store';
-import { EmptyState } from '@/components/feedback/EmptyState';
 import { CommandSummaryCard } from '@/features/commands/CommandCard';
 import { FloatingAIButton } from '@/components/ui/FloatingAIButton';
 import { formatDayShort } from '@/lib/format';
@@ -50,15 +48,7 @@ export default function HomeScreen() {
 
   // Get feature flags to determine which tabs are enabled
   const { data: features } = useFeatureFlags(kitchen?.id);
-  const effectiveFeatures = features ?? {
-    receiving: false,
-    commands: false,
-    requisition: true,
-    stock: true,
-    menu: false,
-    assistant: true,
-    selling_prices: false,
-  };
+  const effectiveFeatures = features ?? DEFAULT_KITCHEN_FEATURES;
 
   // Build enabled tabs list based on feature flags
   const enabledTabs: TabName[] = [];
@@ -147,7 +137,7 @@ export default function HomeScreen() {
       <HomeHeader
         kitchenName={kitchen.name}
         chefName={chef?.name ?? null}
-        chefPhotoUri={null}
+        chefPhotoUri={imageSource(chef?.photoUrl)}
         onSettings={() => router.push('/(app)/settings')}
         onProfile={() => router.push('/(app)/profile')}
         onAssistant={

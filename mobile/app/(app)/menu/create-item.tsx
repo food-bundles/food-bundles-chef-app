@@ -35,6 +35,9 @@ import { AiError } from '@/features/ai/ai-client';
 import { AiStatusPanel } from '@/features/ai/AiStatusPanel';
 import type { DishAnalysis } from '@/features/ai/schemas';
 import { detectAnomaly } from '@/domain/anomaly';
+import { DEFAULT_KITCHEN_FEATURES, shouldShowPrices } from '@/domain/rules/visible-features';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { parsePriceInput } from '@/features/menu/dish-form';
 import { formatMoney, sanitisePriceInput } from '@/lib/money';
 import { useTheme } from '@/providers/ThemeProvider';
 import { spacing, fontSize, fontWeight, radius } from '@/lib/theme';
@@ -99,15 +102,19 @@ export default function CreateMenuItemScreen() {
   const qc = useQueryClient();
   const { features } = useAiFeatures();
   const { data: existingItems = [] } = useMenuItems();
+  // Selling prices are optional and hidden unless switched on in Settings > Features.
+  const showPrices = shouldShowPrices(
+    useFeatureFlags(activeKitchen?.id).data ?? DEFAULT_KITCHEN_FEATURES,
+  );
 
   const schema = useMemo(
     () =>
       z.object({
         name: z.string().trim().min(2, t('createItem.nameError')).max(80),
+        // Optional (feedback round 2): a chef is never asked for a price.
         selling_price: z
           .string()
-          .min(1, t('createItem.priceRequired'))
-          .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, t('createItem.priceInvalid')),
+          .refine((v) => parsePriceInput(v) !== 'invalid', t('createItem.priceInvalid')),
         description: z.string().trim().max(200).optional().or(z.literal('')),
       }),
     [t],
@@ -258,7 +265,7 @@ export default function CreateMenuItemScreen() {
 
       const item = await createMenuItem(activeKitchen.id, menuId, {
         name: values.name,
-        selling_price: values.selling_price,
+        selling_price: showPrices && values.selling_price.trim() ? values.selling_price : undefined,
         description: values.description || null,
         category,
       });
@@ -420,7 +427,7 @@ export default function CreateMenuItemScreen() {
         />
 
         {/* AI suggestions — the chef accepts, edits or removes each one */}
-        {analysis && (drafts.length > 0 || analysis.price) ? (
+        {analysis && (drafts.length > 0 || (showPrices && analysis.price)) ? (
           <View
             style={{
               backgroundColor: tk.primaryTint,
@@ -446,7 +453,7 @@ export default function CreateMenuItemScreen() {
               {t('ai.estimateWarning')}
             </Text>
 
-            {analysis.price ? (
+            {showPrices && analysis.price ? (
               <View style={{ gap: 6 }}>
                 <Text style={{ color: tk.text, fontSize: fontSize.sm }}>
                   {t('createItem.priceRange', {
@@ -481,7 +488,7 @@ export default function CreateMenuItemScreen() {
                   ))}
                 </View>
               </View>
-            ) : analysis.price_unavailable_reason ? (
+            ) : showPrices && analysis.price_unavailable_reason ? (
               <Text style={{ color: tk.textMuted, fontSize: fontSize.xs }}>
                 {t(`createItem.priceUnavailable.${analysis.price_unavailable_reason}`)}
               </Text>
@@ -670,43 +677,49 @@ export default function CreateMenuItemScreen() {
           </View>
         </View>
 
-        <Controller
-          control={control}
-          name="selling_price"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AppTextField
-              label={t('createItem.priceLabel', { currency: kitchenCurrency })}
-              placeholder={t('createItem.pricePlaceholder')}
-              value={value}
-              onChangeText={(v) => onChange(sanitisePriceInput(v, kitchenCurrency))}
-              onBlur={onBlur}
-              error={errors.selling_price?.message}
-              keyboardType="decimal-pad"
-              suffix={kitchenCurrency}
+        {showPrices ? (
+          <>
+            <Controller
+              control={control}
+              name="selling_price"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <AppTextField
+                  label={t('createItem.priceLabel', { currency: kitchenCurrency })}
+                  placeholder={t('createItem.pricePlaceholder')}
+                  value={value}
+                  onChangeText={(v) => onChange(sanitisePriceInput(v, kitchenCurrency))}
+                  onBlur={onBlur}
+                  error={errors.selling_price?.message}
+                  keyboardType="decimal-pad"
+                  suffix={kitchenCurrency}
+                />
+              )}
             />
-          )}
-        />
 
-        {priceAnomaly !== false && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: tk.warningTint,
-              borderRadius: radius.md,
-              padding: spacing.sm + 2,
-            }}
-            accessibilityRole="alert"
-          >
-            <AlertTriangle size={14} color={tk.warningText} strokeWidth={2} />
-            <Text style={{ color: tk.warningText, fontSize: fontSize.xs, flex: 1, lineHeight: 18 }}>
-              {priceAnomaly === 'high'
-                ? t('createItem.priceAnomalyHigh')
-                : t('createItem.priceAnomalyLow')}
-            </Text>
-          </View>
-        )}
+            {priceAnomaly !== false && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  backgroundColor: tk.warningTint,
+                  borderRadius: radius.md,
+                  padding: spacing.sm + 2,
+                }}
+                accessibilityRole="alert"
+              >
+                <AlertTriangle size={14} color={tk.warningText} strokeWidth={2} />
+                <Text
+                  style={{ color: tk.warningText, fontSize: fontSize.xs, flex: 1, lineHeight: 18 }}
+                >
+                  {priceAnomaly === 'high'
+                    ? t('createItem.priceAnomalyHigh')
+                    : t('createItem.priceAnomalyLow')}
+                </Text>
+              </View>
+            )}
+          </>
+        ) : null}
 
         <Controller
           control={control}

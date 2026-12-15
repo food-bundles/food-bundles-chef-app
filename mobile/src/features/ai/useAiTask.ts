@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AiError, type AiErrorCode } from './ai-client';
 import { ImageTooLargeError, prepareImageForAi, type AiImagePurpose, type PreparedImage } from './image-prep';
 import type { UploadCallbacks } from './api';
-import { ensureAiConsent } from './consent';
 
 export type AiTaskState<T> =
   | { status: 'idle' }
@@ -92,10 +91,6 @@ export function useAiTask<T>(purpose: AiImagePurpose, runner: AiRunner<T>, onSuc
     async (photoUri: string) => {
       clearTimers();
       offlineAttemptRef.current = 0;
-      if (!(await ensureAiConsent())) {
-        setState({ status: 'idle' });
-        return;
-      }
       setState({ status: 'preparing' });
       try {
         const prepared = await prepareImageForAi(photoUri, purpose);

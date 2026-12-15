@@ -89,7 +89,8 @@
         "priceHigh": "Bien plus élevé que vos autres prix — est-ce correct ?",
         "priceLow": "Bien plus bas que vos autres prix — est-ce correct ?",
         "duplicateNewPrice": "Déjà au menu à {{price}} — cochez-le pour mettre à jour le prix.",
-        "duplicateSamePrice": "Déjà au menu au même prix."
+        "duplicateSamePrice": "Déjà au menu au même prix.",
+        "duplicate": "Déjà au menu — il sera ignoré."
       },
       "route": {
         "dishTitle": "On dirait un plat, pas un menu.",
@@ -160,7 +161,9 @@
     "lineConverted": "{{original}} au taux {{rate}} ({{date}})",
     "lineRateUnavailable": "Coût en {{currency}} : taux indisponible",
     "costIncomplete": "Le coût matière est incomplet : certains coûts dans une autre devise n'ont pas de taux de change récent.",
-    "lineConversionOff": "Coût en {{currency}} : la conversion de devises n'est pas encore disponible pour cette cuisine."
+    "lineConversionOff": "Coût en {{currency}} : la conversion de devises n'est pas encore disponible pour cette cuisine.",
+    "qtyHighWarning": "Cela semble très élevé pour 1 portion. Vérifiez la quantité.",
+    "qtyLowWarning": "Cela semble très faible. Utilisez peut-être une autre unité (par ex. g au lieu de kg)."
   },
   "createItem": {
     "title": "Nouveau plat",
@@ -178,7 +181,7 @@
     "itemNameLabel": "Nom du plat",
     "itemNamePlaceholder": "ex. Brochettes, Ugali, Jus d'orange",
     "categoryLabel": "Catégorie",
-    "priceLabel": "Prix de vente ({{currency}})",
+    "priceLabel": "Prix de vente (facultatif, {{currency}})",
     "pricePlaceholder": "ex. 3500",
     "descriptionLabel": "Description (optionnel)",
     "descriptionPlaceholder": "ex. Brochettes de bœuf grillées avec poivrons",
@@ -265,6 +268,8 @@
     "addCustom": "Ajouter un ingrédient personnel",
     "addCustomNamed": "Ajouter « {{name}} » comme ingrédient personnel",
     "searchCatalog": "Chercher dans le catalogue Food Bundles",
-    "noResults": "Aucun résultat."
+    "noResults": "Aucun résultat.",
+    "sellingPriceOptional": "Prix de vente (facultatif, {{currency}})",
+    "priceInvalid": "Saisissez un nombre ou laissez vide."
   }
 }

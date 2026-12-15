@@ -19,10 +19,9 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, ValidationError
+from app.modules.chefs.models import Chef
 from app.modules.commands.schemas import AcceptRequest, CommandCreateRequest, DeclineRequest
 from app.modules.commands.service import CommandService
-from app.modules.synchronization.models import SyncOperation
-from app.modules.chefs.models import Chef
 from app.modules.ingredients.schemas import IngredientUpdateRequest
 from app.modules.ingredients.service import IngredientService
 from app.modules.inventory.schemas import InventoryEntryCreateRequest
@@ -41,6 +40,7 @@ from app.modules.recipes.schemas import (
 from app.modules.recipes.service import RecipeService
 from app.modules.sales.schemas import DailySaleRecordRequest
 from app.modules.sales.service import SalesService
+from app.modules.synchronization.models import SyncOperation
 from app.modules.synchronization.schemas import (
     MutationResult,
     QueuedMutation,
@@ -244,7 +244,9 @@ class SyncService:
             command_id = uuid.UUID(mutation.resource_id)
             action = p.get("action")
             if action == "accept":
-                await svc.accept(kitchen, chef, command_id, AcceptRequest(portions=p.get("portions")))
+                await svc.accept(
+                    kitchen, chef, command_id, AcceptRequest(portions=p.get("portions"))
+                )
             elif action == "decline":
                 await svc.decline(
                     kitchen,
@@ -279,7 +281,12 @@ class SyncService:
                 MenuItemCreateRequest(
                     name=p["name"],
                     description=p.get("description"),
-                    selling_price=Decimal(str(p["selling_price"])),
+                    # Optional (feedback round 2): a chef is never asked for a price.
+                    selling_price=(
+                        Decimal(str(p["selling_price"]))
+                        if p.get("selling_price") is not None
+                        else None
+                    ),
                     selling_price_currency=p.get("selling_price_currency"),
                 ),
             )
@@ -287,11 +294,14 @@ class SyncService:
 
         if op == "update_menu_item":
             menu_svc = MenuService(self._db)
+            fields = _strip_none(p)
+            if "selling_price" in p and p["selling_price"] is None:
+                fields["selling_price"] = None  # explicit null clears the price
             item = await menu_svc.update_item(
                 kitchen,
                 uuid.UUID(p["menu_id"]),
                 uuid.UUID(mutation.resource_id),
-                MenuItemUpdateRequest(**_strip_none(p)),
+                MenuItemUpdateRequest(**fields),
             )
             return item.id
 

@@ -34,6 +34,24 @@ function resolveBaseUrl(): string {
 
 export const API_BASE_URL = resolveBaseUrl();
 
+/**
+ * Base URL of the Food Bundles backend, from EXPO_FB_BACKEND_API_BASE_URL (read in
+ * app.config.js and passed through `extra.fbApiBaseUrl`). Empty when not configured:
+ * Food Bundles features then say so instead of calling anything.
+ */
+function resolveFoodBundlesBaseUrl(): string {
+  const extra = Constants.expoConfig?.extra as Record<string, unknown> | undefined;
+  const url = typeof extra?.fbApiBaseUrl === 'string' ? extra.fbApiBaseUrl : '';
+  return url.trim().replace(/\/+$/, '');
+}
+
+export const FB_API_BASE_URL = resolveFoodBundlesBaseUrl();
+
+/** Whether the Food Bundles backend URL is set for this build. */
+export function isFoodBundlesConfigured(): boolean {
+  return FB_API_BASE_URL !== '';
+}
+
 /** Milliseconds before a request times out.
  * AI agent calls (muse-spark-1.3) need ~60 s — keep this above the backend's AI_DEFAULT_TIMEOUT_SECONDS. */
 export const REQUEST_TIMEOUT_MS = 65_000;

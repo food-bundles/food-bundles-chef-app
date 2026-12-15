@@ -76,10 +76,24 @@ function dayLabel(iso: string, t: Translate, lang: string): string {
   return formatDate(`${iso}T12:00:00`, lang);
 }
 
+/** Tab label of a switchable feature (the same words the chef sees in Settings > Features). */
+function featureLabel(feature: unknown, t: Translate): string {
+  const name = asText(feature);
+  if (name === 'commands') return t('tabs.commands');
+  if (name === 'menu') return t('tabs.menu');
+  if (name === 'receiving') return t('tabs.receive');
+  return name;
+}
+
 /** Localised one-line title for the card, built from params. */
 /** The currency of a proposed menu price (set by the server), else the kitchen's. */
 function priceCurrency(params: Params): string {
   return asText(params.selling_price_currency) || activeKitchenCurrency();
+}
+
+/** Whether the proposed dish has a selling price (prices are optional). */
+function hasMenuPrice(params: Params): boolean {
+  return asText(params.selling_price) !== '';
 }
 
 /** A menu price in its currency (the server sets selling_price_currency; else the kitchen's). */
@@ -107,10 +121,12 @@ export function proposalTitle(p: ActionProposal, t: Translate, lang: string): st
     case 'create_ingredient':
       return t('agent.card.title.createIngredient', { name: asText(params.name), unit: asText(params.unit) });
     case 'add_menu_item':
-      return t('agent.card.title.addMenuItem', {
-        name: asText(params.name),
-        price: menuPrice(params, lang),
-      });
+      return hasMenuPrice(params)
+        ? t('agent.card.title.addMenuItem', {
+            name: asText(params.name),
+            price: menuPrice(params, lang),
+          })
+        : t('agent.card.title.addMenuItemNoPrice', { name: asText(params.name) });
     case 'link_recipe_ingredient':
       return t('agent.card.title.linkRecipe', {
         quantity: formatQuantity(asText(params.qty_per_portion), lang),
@@ -131,6 +147,8 @@ export function proposalTitle(p: ActionProposal, t: Translate, lang: string): st
         count: asList(params.lines).length,
         ref: orderRef(params.order_id),
       });
+    case 'enable_feature':
+      return t('agent.card.title.enableFeature', { feature: featureLabel(params.feature, t) });
     case 'undo':
       return t('agent.card.title.undo', { description: asText(params.description) || p.summary });
   }
@@ -163,7 +181,7 @@ export function proposalDetails(p: ActionProposal, t: Translate, lang: string): 
       const category = asText(params.category);
       return [
         row('agent.card.name', asText(params.name)),
-        row('agent.card.price', menuPrice(params, lang)),
+        ...(hasMenuPrice(params) ? [row('agent.card.price', menuPrice(params, lang))] : []),
         ...(params.original_price
           ? [
               row(
@@ -215,6 +233,8 @@ export function proposalDetails(p: ActionProposal, t: Translate, lang: string): 
           };
         }),
       ];
+    case 'enable_feature':
+      return [row('agent.card.feature', featureLabel(params.feature, t))];
     case 'undo':
       return [];
   }
@@ -253,6 +273,10 @@ export function editableFields(p: ActionProposal, t: Translate): EditableField[]
         { id: 'unit', path: ['unit'], label: t('agent.card.unit'), kind: 'text' },
       ];
     case 'add_menu_item':
+      // The price is editable only when the chef gave one; it is never asked for.
+      if (!hasMenuPrice(params)) {
+        return [{ id: 'name', path: ['name'], label: t('agent.card.name'), kind: 'text' }];
+      }
       return [
         { id: 'name', path: ['name'], label: t('agent.card.name'), kind: 'text' },
         {
@@ -298,6 +322,7 @@ export function editableFields(p: ActionProposal, t: Translate): EditableField[]
     case 'submit_order':
     case 'cancel_order':
     case 'start_delivery':
+    case 'enable_feature':
     case 'undo':
       return [];
   }
