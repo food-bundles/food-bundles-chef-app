@@ -9,14 +9,20 @@ from collections.abc import AsyncGenerator
 os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production-use")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 os.environ.setdefault("APP_ENV", "development")
+# Never send a real SMS from the test suite. pydantic-settings reads backend/.env, which may
+# select a real provider (e.g. OTP_PROVIDER=pindo); an environment variable wins over .env,
+# so this is forced (not setdefault) to the in-process fake.
+os.environ["OTP_PROVIDER"] = "mock"
 
 import pytest
 import pytest_asyncio
+from app.core.config import settings
+from app.core.database import Base, get_db
+from app.integrations.sms.base import SmsProvider
+from app.integrations.sms.mock_provider import MockSmsProvider
+from app.main import app
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from app.core.database import Base, get_db
-from app.main import app
 
 # Use an in-memory SQLite database for tests (swap for PostgreSQL in CI if needed)
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -25,6 +31,20 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 @pytest.fixture(scope="session")
 def event_loop_policy() -> asyncio.DefaultEventLoopPolicy:
     return asyncio.DefaultEventLoopPolicy()
+
+
+@pytest.fixture(autouse=True)
+def fake_sms_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Second guard: every OTP request in a test goes to the fake provider.
+
+    Even if a test changes settings.OTP_PROVIDER, the auth router's factory is replaced.
+    """
+    monkeypatch.setattr(settings, "OTP_PROVIDER", "mock")
+
+    def _fake() -> SmsProvider:
+        return MockSmsProvider()
+
+    monkeypatch.setattr("app.modules.authentication.router.get_sms_provider", _fake)
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -51,9 +71,7 @@ async def client(db: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
 
     app.dependency_overrides[get_db] = override_get_db
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
     app.dependency_overrides.clear()
