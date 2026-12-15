@@ -1,4 +1,8 @@
 import {
+  FB_OTP_GUARD_START,
+  fbOtpAfterWrong,
+  fbOtpTriesLeft,
+  fbOtpWaitSeconds,
   fbRegisterRefusal,
   isValidTin,
   normalizeFbPhone,
@@ -102,5 +106,23 @@ describe('fbRegisterRefusal', () => {
     expect(fbRegisterRefusal('Invalid or expired OTP')).toBe('otp_invalid');
     expect(fbRegisterRefusal('Something else')).toBeNull();
     expect(fbRegisterRefusal(undefined)).toBeNull();
+  });
+});
+
+describe('SMS code guard', () => {
+  const now = 1_000_000;
+
+  it('allows 5 wrong codes, then a 60 s wait', () => {
+    let guard = FB_OTP_GUARD_START;
+    for (let i = 1; i <= 4; i += 1) {
+      guard = fbOtpAfterWrong(guard, now);
+      expect(fbOtpTriesLeft(guard)).toBe(5 - i);
+      expect(fbOtpWaitSeconds(guard, now)).toBe(0);
+    }
+    guard = fbOtpAfterWrong(guard, now);
+    expect(fbOtpWaitSeconds(guard, now)).toBe(60);
+    expect(fbOtpWaitSeconds(guard, now + 59_500)).toBe(1);
+    expect(fbOtpWaitSeconds(guard, now + 60_000)).toBe(0);
+    expect(fbOtpTriesLeft(guard)).toBe(5);
   });
 });

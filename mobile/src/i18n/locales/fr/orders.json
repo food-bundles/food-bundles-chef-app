@@ -253,7 +253,7 @@
     "verifying": "Vérification…",
     "resend": "Envoyer un nouveau code",
     "resendIn": "Nouveau code dans {{seconds}} s",
-    "resent": "Un nouveau code a été envoyé.",
+    "resent": "Un nouveau code a été envoyé. Les codes ont 6 chiffres et sont valables 48 heures.",
     "signInInstead": "Me connecter plutôt avec ce compte",
     "errors": {
       "required": "Obligatoire",
@@ -269,7 +269,10 @@
       "contact_taken": "Ce téléphone ou cet e-mail a déjà un compte Food Bundles. Connectez-vous plutôt avec celui-ci.",
       "tin_invalid": "Food Bundles n'a pas accepté ce NIF. Vérifiez les 9 chiffres.",
       "otp_invalid": "Ce code est incorrect ou a expiré. Vérifiez-le ou envoyez un nouveau code."
-    }
+    },
+    "otpWrong_one": "Code incorrect. Encore {{count}} essai avant une courte attente.",
+    "otpWrong_other": "Code incorrect. Encore {{count}} essais avant une courte attente.",
+    "otpWait": "Trop de codes incorrects. Attendez {{seconds}} s, puis réessayez ou envoyez un nouveau code."
   },
   "fbCart": {
     "title_one": "Votre panier Food Bundles contient déjà {{count}} ligne",

@@ -24,7 +24,13 @@ import { AppTextField } from '@/components/ui/AppTextField';
 import { FormScreen } from '@/components/ui/FormScreen';
 import type { FormAction } from '@/components/ui/FormActionButton';
 import {
+  FB_OTP_GUARD_START,
+  FB_OTP_RESEND_SECONDS,
   FB_PASSWORD_MIN,
+  fbOtpAfterWrong,
+  fbOtpTriesLeft,
+  fbOtpWaitSeconds,
+  type FbOtpGuard,
   fbRegisterRefusal,
   normalizeFbPhone,
   validateFbRegister,
@@ -41,8 +47,6 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, spacing } from '@/lib/theme';
-
-const RESEND_SECONDS = 60;
 
 /** Translated text for a register / verify error (never the server's own text). */
 function errorKey(error: unknown): string {
@@ -81,6 +85,16 @@ export default function FbRegisterScreen() {
   const [otpPhone, setOtpPhone] = useState(params.phone ?? '');
   const [otp, setOtp] = useState('');
   const [resendIn, setResendIn] = useState(0);
+  // Wrong codes in this session (Food Bundles has no limit of its own): 5, then a 60 s wait.
+  const [guard, setGuard] = useState<FbOtpGuard>(FB_OTP_GUARD_START);
+  const [now, setNow] = useState(() => Date.now());
+  const waitLeft = fbOtpWaitSeconds(guard, now);
+
+  useEffect(() => {
+    if (guard.lockedUntil === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [guard.lockedUntil]);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -120,7 +134,7 @@ export default function FbRegisterScreen() {
         // The password is not kept once Food Bundles has it.
         setEdits((e) => ({ ...e, password: '', confirm: '' }));
         setOtpPhone(normalizeFbPhone(form.phone));
-        setResendIn(RESEND_SECONDS);
+        setResendIn(FB_OTP_RESEND_SECONDS);
         setStep('otp');
       },
     });
@@ -128,12 +142,25 @@ export default function FbRegisterScreen() {
 
   const submitOtp = () => {
     if (verify.isPending || !/^\d{6}$/.test(otp) || !otpPhone.trim()) return;
+    if (fbOtpWaitSeconds(guard, Date.now()) > 0) return;
     verify.mutate(
       { phone: normalizeFbPhone(otpPhone), otp, restaurantName: form.name.trim() },
       {
         onSuccess: (result) => {
           setOtp('');
+          setGuard(FB_OTP_GUARD_START);
           if (result.status === 'connected') afterFbConnected(next);
+        },
+        onError: (error) => {
+          if (
+            error instanceof FbError &&
+            fbRegisterRefusal(error.serverMessage) === 'otp_invalid'
+          ) {
+            const at = Date.now();
+            setGuard((g) => fbOtpAfterWrong(g, at));
+            setNow(at);
+            setOtp('');
+          }
         },
       },
     );
@@ -148,7 +175,7 @@ export default function FbRegisterScreen() {
         label: verify.isPending ? t('fbRegister.verifying') : t('fbRegister.verify'),
         onPress: submitOtp,
         loading: verify.isPending,
-        disabled: verify.isPending || !/^\d{6}$/.test(otp) || !otpPhone.trim(),
+        disabled: verify.isPending || waitLeft > 0 || !/^\d{6}$/.test(otp) || !otpPhone.trim(),
       },
     ];
     return (
@@ -178,7 +205,15 @@ export default function FbRegisterScreen() {
             returnKeyType="done"
             inputProps={{ textContentType: 'oneTimeCode', autoComplete: 'sms-otp' }}
           />
-          {verify.error ? (
+          {waitLeft > 0 ? (
+            <Text style={{ color: tk.danger, fontSize: fontSize.sm }} accessibilityRole="alert">
+              {t('fbRegister.otpWait', { seconds: waitLeft })}
+            </Text>
+          ) : guard.wrong > 0 && verify.isError ? (
+            <Text style={{ color: tk.danger, fontSize: fontSize.sm }} accessibilityRole="alert">
+              {t('fbRegister.otpWrong', { count: fbOtpTriesLeft(guard) })}
+            </Text>
+          ) : verify.error ? (
             <Text style={{ color: tk.danger, fontSize: fontSize.sm }} accessibilityRole="alert">
               {t(errorKey(verify.error))}
             </Text>
@@ -209,7 +244,7 @@ export default function FbRegisterScreen() {
             disabled={resendIn > 0 || resend.isPending || !otpPhone.trim()}
             onPress={() =>
               resend.mutate(normalizeFbPhone(otpPhone), {
-                onSuccess: () => setResendIn(RESEND_SECONDS),
+                onSuccess: () => setResendIn(FB_OTP_RESEND_SECONDS),
               })
             }
           />

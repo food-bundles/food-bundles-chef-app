@@ -90,3 +90,38 @@ export function fbRegisterRefusal(serverMessage: string | undefined): FbRegister
   if (m.includes('invalid or expired otp')) return 'otp_invalid';
   return null;
 }
+
+/** Seconds before another SMS code can be asked for. */
+export const FB_OTP_RESEND_SECONDS = 30;
+/** Wrong codes allowed in a row on this phone before a short wait (Food Bundles has no limit). */
+export const FB_OTP_MAX_WRONG = 5;
+/** The wait after too many wrong codes. */
+export const FB_OTP_LOCK_SECONDS = 60;
+
+/** Wrong-code guard for one register / verify session (kept in memory only). */
+export interface FbOtpGuard {
+  wrong: number;
+  /** Epoch ms until which the code cannot be sent; null when not waiting. */
+  lockedUntil: number | null;
+}
+
+export const FB_OTP_GUARD_START: FbOtpGuard = { wrong: 0, lockedUntil: null };
+
+/** After a wrong code: count it; the 5th in a row starts the wait and resets the count. */
+export function fbOtpAfterWrong(guard: FbOtpGuard, nowMs: number): FbOtpGuard {
+  const wrong = guard.wrong + 1;
+  if (wrong >= FB_OTP_MAX_WRONG)
+    return { wrong: 0, lockedUntil: nowMs + FB_OTP_LOCK_SECONDS * 1000 };
+  return { wrong, lockedUntil: null };
+}
+
+/** Whole seconds left to wait (0 = the code can be sent). */
+export function fbOtpWaitSeconds(guard: FbOtpGuard, nowMs: number): number {
+  if (guard.lockedUntil === null) return 0;
+  return Math.max(0, Math.ceil((guard.lockedUntil - nowMs) / 1000));
+}
+
+/** Tries left before the wait. */
+export function fbOtpTriesLeft(guard: FbOtpGuard): number {
+  return FB_OTP_MAX_WRONG - guard.wrong;
+}

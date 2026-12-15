@@ -253,7 +253,7 @@
     "verifying": "Birimo kwemezwa…",
     "resend": "Ohereza indi kode",
     "resendIn": "Indi kode mu masegonda {{seconds}}",
-    "resent": "Indi kode yoherejwe.",
+    "resent": "Indi kode yoherejwe. Kode zigira imibare 6 kandi zimara amasaha 48.",
     "signInInstead": "Ahubwo injira na iyo konti",
     "errors": {
       "required": "Birakenewe",
@@ -269,7 +269,10 @@
       "contact_taken": "Iyi telefoni cyangwa imeyili isanzwe ifite konti ya Food Bundles. Ahubwo injira na yo.",
       "tin_invalid": "Food Bundles ntiyemeye iyi TIN. Genzura imibare 9.",
       "otp_invalid": "Iyi kode si yo cyangwa yararangiye. Yigenzure cyangwa wohereze indi."
-    }
+    },
+    "otpWrong_one": "Kode si yo. Usigaje kugerageza {{count}} mbere yo gutegereza gato.",
+    "otpWrong_other": "Kode si yo. Usigaje kugerageza {{count}} mbere yo gutegereza gato.",
+    "otpWait": "Kode zitari zo zabaye nyinshi. Tegereza amasegonda {{seconds}}, hanyuma wongere ugerageze cyangwa wohereze indi kode."
   },
   "fbCart": {
     "title_one": "Agaseke kawe ka Food Bundles gasanzwemo umurongo {{count}}",

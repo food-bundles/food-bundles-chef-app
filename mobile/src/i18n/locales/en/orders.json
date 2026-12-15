@@ -253,7 +253,7 @@
     "verifying": "Verifying…",
     "resend": "Send a new code",
     "resendIn": "Send a new code in {{seconds}} s",
-    "resent": "A new code was sent.",
+    "resent": "A new code was sent. Codes are 6 digits and valid for 48 hours.",
     "signInInstead": "Sign in with that account instead",
     "errors": {
       "required": "Required",
@@ -269,7 +269,10 @@
       "contact_taken": "This phone or email already has a Food Bundles account. Sign in with it instead.",
       "tin_invalid": "Food Bundles did not accept this TIN. Check the 9 digits.",
       "otp_invalid": "This code is wrong or has expired. Check it or send a new code."
-    }
+    },
+    "otpWrong_one": "Wrong code. {{count}} try left before a short wait.",
+    "otpWrong_other": "Wrong code. {{count}} tries left before a short wait.",
+    "otpWait": "Too many wrong codes. Wait {{seconds}} s, then try again or send a new code."
   },
   "fbCart": {
     "title_one": "Your Food Bundles cart already has {{count}} line",
