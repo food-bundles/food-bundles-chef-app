@@ -41,7 +41,8 @@
       "spokenRepliesNoRw": "Ntibiraboneka mu Kinyarwanda — ibisubizo biguma ari inyandiko.",
       "photosVoice": "Ubufasha bwa AI ku mafoto n'amajwi",
       "photosVoiceSub": "Amafoto n'amajwi byoherezwa kuri serivisi ya AI kugira ngo bisomwe gusa, kandi Food Bundles ntibibika.",
-      "consentNextUse": "Uzabazwa niba ubyemera ubutaha ukoresheje AI."
+      "consentNextUse": "Uzabazwa niba ubyemera ubutaha ukoresheje AI.",
+      "howItWorks": "Uko AI ikoresha amafoto n’ijwi byawe"
     },
     "sectionSupport": "Ubufasha",
     "sectionAccount": "Konti",
@@ -67,7 +68,8 @@
       "sellingPricesDesc": "Erekana kandi wandike ibiciro byo kugurisha ku mafunguro, komande na raporo",
       "assistant": "Umufasha wa AI",
       "assistantDesc": "Bona ubufasha bwa AI mu gikoni",
-      "subtitle": "Fungura cyangwa ufunge ibikorwa"
+      "subtitle": "Fungura cyangwa ufunge ibikorwa",
+      "saveFailed": "Iyi mpinduka ntiyabitswe. Reba murandasi yawe wongere ugerageze."
     },
     "regional": {
       "title": "Igenamiterere ry'akarere",

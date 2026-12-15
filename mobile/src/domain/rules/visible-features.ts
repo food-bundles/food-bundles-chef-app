@@ -64,7 +64,8 @@ export function visibleFeatures(features: KitchenFeaturesDto): VisibleFeature[] 
   if (features.commands) visible.push('commands');
   if (features.menu) visible.push('menu');
   if (features.receiving) visible.push('receiving');
-  if (features.assistant) visible.push('assistant');
+  // AI is always on (round 3, R2): the assistant no longer has a switch.
+  visible.push('assistant');
 
   return visible;
 }
@@ -77,6 +78,7 @@ export function visibleFeatures(features: KitchenFeaturesDto): VisibleFeature[] 
  * @returns true if the feature should be shown
  */
 export function isFeatureVisible(features: KitchenFeaturesDto, feature: VisibleFeature): boolean {
+  if (feature === 'assistant') return true;
   return features[feature] === true;
 }
 

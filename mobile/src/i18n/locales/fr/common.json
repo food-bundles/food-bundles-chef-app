@@ -64,5 +64,11 @@
     "receive": "Réception",
     "commands": "Commandes",
     "requisition": "Réquisition"
+  },
+  "media": {
+    "removePhoto": "Supprimer la photo",
+    "photoSaved": "Photo enregistrée",
+    "photoFailed": "La photo n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.",
+    "uploading": "Enregistrement de la photo…"
   }
 }

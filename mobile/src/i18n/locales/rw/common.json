@@ -64,5 +64,11 @@
     "receive": "Kwakira",
     "commands": "Komande",
     "requisition": "Ibisabwa"
+  },
+  "media": {
+    "removePhoto": "Siba ifoto",
+    "photoSaved": "Ifoto yabitswe",
+    "photoFailed": "Ifoto ntiyabitswe. Reba murandasi yawe wongere ugerageze.",
+    "uploading": "Ifoto irimo kubikwa…"
   }
 }

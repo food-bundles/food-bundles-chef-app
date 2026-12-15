@@ -58,6 +58,8 @@ export interface KitchenDto {
   closing_time?: string;
   /** Feature flags (Phase 2) */
   features?: Record<string, boolean>;
+  /** Kitchen image URL (round 3); null = show the kitchen icon. Older servers omit it. */
+  image_url?: string | null;
   status: 'active' | 'archived';
   created_at: string;
   updated_at: string;

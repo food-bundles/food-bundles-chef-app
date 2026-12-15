@@ -41,7 +41,8 @@
       "spokenRepliesNoRw": "Pas encore disponible en kinyarwanda — les réponses restent en texte.",
       "photosVoice": "Aide de l'IA pour les photos et la voix",
       "photosVoiceSub": "Les photos et la voix sont envoyées à un service d'IA uniquement pour être lues, et ne sont pas conservées par Food Bundles.",
-      "consentNextUse": "Votre accord vous sera demandé lors de la prochaine utilisation de l'IA."
+      "consentNextUse": "Votre accord vous sera demandé lors de la prochaine utilisation de l'IA.",
+      "howItWorks": "Comment l'IA utilise vos photos et votre voix"
     },
     "sectionSupport": "Assistance",
     "sectionAccount": "Compte",
@@ -67,7 +68,8 @@
       "sellingPricesDesc": "Afficher et saisir les prix de vente des plats, commandes et rapports",
       "assistant": "Assistant IA",
       "assistantDesc": "Obtenir l'aide de l'IA en cuisine",
-      "subtitle": "Activer ou désactiver des fonctionnalités"
+      "subtitle": "Activer ou désactiver des fonctionnalités",
+      "saveFailed": "Ce changement n'a pas été enregistré. Vérifiez votre connexion et réessayez."
     },
     "regional": {
       "title": "Paramètres régionaux",

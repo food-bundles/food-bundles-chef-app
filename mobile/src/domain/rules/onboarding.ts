@@ -29,6 +29,11 @@ export interface OnboardingFacts {
   onboardingCompletedAt: string | null;
   /** Kitchens that are not archived. */
   activeKitchenCount: number;
+  /**
+   * The one-time AI notice (photos and voice go to an AI service) was accepted, on the server
+   * or on this phone. Not onboarding data: it is shown once, just before Home.
+   */
+  aiNoticeAccepted: boolean;
 }
 
 /**
@@ -47,9 +52,9 @@ export function onboardingStateFromFacts(facts: OnboardingFacts): OnboardingStat
 }
 
 /** Where the app opens after sign-in or a restart. */
-export type StartRoute = 'profile' | 'kitchen' | 'language' | 'home';
+export type StartRoute = 'profile' | 'kitchen' | 'language' | 'ai-notice' | 'home';
 
-/** The first step still missing, or Home when nothing is missing. */
+/** The first step still missing, or Home when nothing is missing (the AI notice aside). */
 export function startRouteFor(state: OnboardingState): StartRoute {
   const next = getNextOnboardingStep(state);
   return next === 'complete' ? 'home' : next;
@@ -78,16 +83,22 @@ export interface StartPlan {
  * sees onboarding, even when no language is stored (older accounts, or a chef who quit on the
  * language step). The current app language and onboarding_completed_at are then saved silently.
  * The language step is shown only inside an onboarding flow (`continue`).
+ * When every step is done but the AI notice was never accepted, the notice opens once
+ * (`ai-notice`) instead of Home.
  */
 export function planStart(facts: OnboardingFacts, mode: StartMode): StartPlan {
   const state = onboardingStateFromFacts(facts);
   const existingAccount = mode === 'start' && state.profileComplete && state.kitchenComplete;
-  const route: StartRoute = existingAccount ? 'home' : startRouteFor(state);
-  const home = route === 'home';
+  const stepsDone = existingAccount || startRouteFor(state) === 'home';
+  const route: StartRoute = !stepsDone
+    ? startRouteFor(state)
+    : facts.aiNoticeAccepted
+      ? 'home'
+      : 'ai-notice';
   return {
     route,
-    saveLanguage: home && facts.language == null,
-    markCompleted: home && facts.onboardingCompletedAt == null,
+    saveLanguage: stepsDone && facts.language == null,
+    markCompleted: stepsDone && facts.onboardingCompletedAt == null,
   };
 }
 

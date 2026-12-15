@@ -1,7 +1,5 @@
-import { Alert, Linking } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import i18n from '@/i18n';
 
 const CONSENT_KEY = 'fb.chef.ai_consent_v1';
 const SPOKEN_REPLIES_KEY = 'fb.chef.ai_spoken_replies';
@@ -13,6 +11,11 @@ export function privacyPolicyUrl(): string {
   return typeof url === 'string' ? url : '';
 }
 
+/**
+ * True when the one-time AI notice was accepted on this phone (the key also covers chefs who
+ * accepted the earlier per-use notice). The server keeps the same fact
+ * (`ai_disclosure_accepted_at`), so a new phone does not ask again.
+ */
 export async function hasAiConsent(): Promise<boolean> {
   try {
     return (await SecureStore.getItemAsync(CONSENT_KEY)) === 'yes';
@@ -22,47 +25,16 @@ export async function hasAiConsent(): Promise<boolean> {
 }
 
 /**
- * One-time notice before the first AI use: photos and voice are sent to an AI
- * service for processing and are not kept by Food Bundles. Resolves true when the
- * chef agrees (now or earlier).
+ * Remember on this phone that the AI notice was accepted.
+ *
+ * Round 3 (R2): AI is always on. There is no per-use consent prompt and no switch any more;
+ * the notice is shown once (onboarding / start gate) and the privacy policy stays in Settings.
  */
-export async function ensureAiConsent(): Promise<boolean> {
-  if (await hasAiConsent()) return true;
-  const t = i18n.t.bind(i18n);
-  const url = privacyPolicyUrl();
-  return new Promise((resolve) => {
-    const buttons: Parameters<typeof Alert.alert>[2] = [
-      { text: t('ai.consent.decline'), style: 'cancel', onPress: () => resolve(false) },
-      {
-        text: t('ai.consent.accept'),
-        onPress: () => {
-          void SecureStore.setItemAsync(CONSENT_KEY, 'yes').catch(() => undefined);
-          resolve(true);
-        },
-      },
-    ];
-    if (url) {
-      buttons.unshift({
-        text: t('ai.consent.policy'),
-        onPress: () => {
-          void Linking.openURL(url);
-          resolve(false);
-        },
-      });
-    }
-    Alert.alert(t('ai.consent.title'), t('ai.consent.body'), buttons, {
-      cancelable: true,
-      onDismiss: () => resolve(false),
-    });
-  });
-}
-
-/** Withdraw AI consent: the notice is shown again before the next photo or voice upload. */
-export async function revokeAiConsent(): Promise<void> {
+export async function recordAiNoticeAccepted(): Promise<void> {
   try {
-    await SecureStore.deleteItemAsync(CONSENT_KEY);
+    await SecureStore.setItemAsync(CONSENT_KEY, 'yes');
   } catch {
-    // Nothing stored.
+    // Not stored locally; the server copy still prevents asking again.
   }
 }
 

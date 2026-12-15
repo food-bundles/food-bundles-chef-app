@@ -41,7 +41,8 @@
       "spokenRepliesNoRw": "Not available in Kinyarwanda yet — replies stay as text.",
       "photosVoice": "AI help with photos and voice",
       "photosVoiceSub": "Photos and voice are sent to an AI service only to read them, and are not kept by Food Bundles.",
-      "consentNextUse": "You'll be asked to agree the next time you use AI."
+      "consentNextUse": "You'll be asked to agree the next time you use AI.",
+      "howItWorks": "How AI uses your photos and voice"
     },
     "sectionSupport": "Support",
     "sectionAccount": "Account",
@@ -67,7 +68,8 @@
       "sellingPricesDesc": "Show and enter selling prices on dishes, commands and reports",
       "assistant": "AI Assistant",
       "assistantDesc": "Get AI-powered kitchen assistance",
-      "subtitle": "Turn features on or off"
+      "subtitle": "Turn features on or off",
+      "saveFailed": "This change was not saved. Check your connection and try again."
     },
     "regional": {
       "title": "Regional settings",

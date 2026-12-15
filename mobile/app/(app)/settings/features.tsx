@@ -151,26 +151,15 @@ export default function FeaturesScreen() {
             />
           </View>
 
-          <View
-            style={[
-              styles.section,
-              { backgroundColor: tokens.surfaceRaised, marginTop: spacing.lg },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: tokens.textMuted }]}>
-              {t('settings.features.aiFeatures', 'AI Features')}
+          {updateFeatures.isError ? (
+            <Text
+              style={[styles.error, { color: tokens.danger }]}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
+              {t('settings.features.saveFailed')}
             </Text>
-
-            <FeatureRow
-              label={t('settings.features.assistant', 'AI Assistant')}
-              description={t(
-                'settings.features.assistantDesc',
-                'Get AI-powered kitchen assistance',
-              )}
-              value={features?.assistant ?? true}
-              onValueChange={(value) => handleToggle('assistant', value)}
-            />
-          </View>
+          ) : null}
         </ScrollView>
       )}
     </View>
@@ -225,5 +214,10 @@ const styles = StyleSheet.create({
   description: {
     fontSize: fontSize.sm,
     lineHeight: fontSize.sm * 1.4,
+  },
+  error: {
+    fontSize: fontSize.sm,
+    marginTop: spacing.md,
+    textAlign: 'center',
   },
 });

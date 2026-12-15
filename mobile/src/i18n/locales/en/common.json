@@ -64,5 +64,11 @@
     "receive": "Receive",
     "commands": "Commands",
     "requisition": "Requisition"
+  },
+  "media": {
+    "removePhoto": "Remove photo",
+    "photoSaved": "Photo saved",
+    "photoFailed": "The photo could not be saved. Check your connection and try again.",
+    "uploading": "Saving photo…"
   }
 }

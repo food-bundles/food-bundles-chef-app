@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import * as ImagePicker from 'expo-image-picker';
 import { getMe, updateProfile, type ChefProfile } from '@/api/auth-api';
 import { ApiError } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
@@ -12,6 +11,8 @@ import { FormScreen } from '@/components/ui/FormScreen';
 import { validateProfileData } from '@/domain/rules/onboarding';
 import { OnboardingProgress } from '@/features/authentication/OnboardingProgress';
 import { continueOnboarding } from '@/features/authentication/start-gate';
+import { askForPhoto } from '@/features/media/photo-picker';
+import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, spacing } from '@/lib/theme';
 import { useSessionStore } from '@/store/session-store';
@@ -69,38 +70,19 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const [email, setEmail] = useState(initial.email);
   const [tin, setTin] = useState(initial.tin);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const chefPhoto = useChefPhoto();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
 
   const isValid = validateProfileData({ name: name.trim() || null }).valid;
 
-  const pickPhoto = async (fromCamera: boolean) => {
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') {
-      Alert.alert(t('kitchens.photoPermissionTitle'), t('kitchens.photoPermissionBody'));
-      return;
-    }
-    const options: ImagePicker.ImagePickerOptions = {
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    };
-    const result = fromCamera
-      ? await ImagePicker.launchCameraAsync(options)
-      : await ImagePicker.launchImageLibraryAsync(options);
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) setPhotoUri(asset.uri);
-  };
-
-  const showPhotoPicker = () =>
-    Alert.alert(t('kitchens.photoTitle'), t('kitchens.photoSource'), [
-      { text: t('common.camera'), onPress: () => void pickPhoto(true) },
-      { text: t('common.gallery'), onPress: () => void pickPhoto(false) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
+  // The photo is saved as soon as it is picked (round 3, R2); a failure never blocks the step.
+  const pickChefPhoto = () =>
+    askForPhoto((uri) => {
+      setPhotoUri(uri);
+      chefPhoto.mutate(uri, { onError: () => setPhotoUri(null) });
+    });
 
   const handleContinue = async () => {
     if (!isValid || submitting.current) return;
@@ -158,7 +140,20 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
 
       <View style={styles.avatar}>
         {/* Initial on a coloured circle until the chef picks a photo; never a stock picture. */}
-        <Avatar uri={photoUri} name={name} size={96} onPress={showPhotoPicker} showCameraBadge />
+        <Avatar
+          uri={photoUri ?? imageSource(chef?.photoUrl)}
+          name={name}
+          size={96}
+          onPress={chefPhoto.isPending ? undefined : pickChefPhoto}
+          showCameraBadge
+        />
+        {chefPhoto.isPending ? (
+          <Text style={[styles.note, { color: tokens.textMuted }]}>{t('media.uploading')}</Text>
+        ) : chefPhoto.isError ? (
+          <Text style={[styles.error, { color: tokens.danger }]} accessibilityRole="alert">
+            {t('media.photoFailed')}
+          </Text>
+        ) : null}
       </View>
 
       <AppTextField
@@ -219,7 +214,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
   sub: { fontSize: fontSize.base, lineHeight: 22 },
-  avatar: { alignItems: 'center', marginVertical: spacing.sm },
+  avatar: { alignItems: 'center', marginVertical: spacing.sm, gap: spacing.xs },
   note: { fontSize: fontSize.sm, lineHeight: 20 },
   error: { fontSize: fontSize.sm },
 });

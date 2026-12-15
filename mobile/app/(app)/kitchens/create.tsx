@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormScreen } from '@/components/ui/FormScreen';
@@ -15,6 +14,8 @@ import {
 } from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
+import { askForPhoto } from '@/features/media/photo-picker';
+import { useKitchenImage } from '@/features/media/usePhotos';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize } from '@/lib/theme';
 import { deviceRegionDefaults } from '@/lib/regions';
@@ -31,6 +32,7 @@ export default function CreateKitchenScreen() {
   const saveDraft = useKitchenDraftStore((s) => s.saveDraft);
   const clearDraft = useKitchenDraftStore((s) => s.clearDraft);
   const [photoUri, setPhotoUri] = useState<string | null>(draft?.photoUri ?? null);
+  const kitchenImage = useKitchenImage();
 
   // Auto-detect region from device or phone number
   const chefPhone = chef?.phoneNumber;
@@ -80,41 +82,17 @@ export default function CreateKitchenScreen() {
     return () => subscription.unsubscribe();
   }, [watch, saveDraft, photoUri]);
 
-  const pickPhoto = async (fromCamera: boolean) => {
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') {
-      Alert.alert(t('kitchens.photoPermissionTitle'), t('kitchens.photoPermissionBody'));
-      return;
-    }
-    const options: ImagePicker.ImagePickerOptions = {
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    };
-    const result = fromCamera
-      ? await ImagePicker.launchCameraAsync(options)
-      : await ImagePicker.launchImageLibraryAsync(options);
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) {
-      setPhotoUri(asset.uri);
-      saveDraft({ photoUri: asset.uri });
-    }
-  };
-
   const showPhotoPicker = () =>
-    Alert.alert(t('kitchens.photoTitle'), t('kitchens.photoSource'), [
-      { text: t('common.camera'), onPress: () => void pickPhoto(true) },
-      { text: t('common.gallery'), onPress: () => void pickPhoto(false) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
+    askForPhoto((uri) => {
+      setPhotoUri(uri);
+      saveDraft({ photoUri: uri });
+    });
 
   const onSubmit = async (values: KitchenFormValues) => {
     if (submitting.current) return;
     submitting.current = true;
     try {
-      await createKitchen.mutateAsync({
+      const created = await createKitchen.mutateAsync({
         name: values.name,
         address: values.address || null,
         location: values.cuisineType || null,
@@ -124,6 +102,13 @@ export default function CreateKitchenScreen() {
         opening_time: values.openingTime,
         closing_time: values.closingTime,
       });
+      if (photoUri) {
+        // The kitchen is saved; its image follows (round 3, R2). If the upload fails the chef
+        // can set it again from the kitchen's page, so it does not block opening Home.
+        await kitchenImage
+          .mutateAsync({ kitchenId: created.id, localUri: photoUri })
+          .catch(() => undefined);
+      }
       clearDraft();
       router.replace('/(app)/(tabs)');
     } catch {
@@ -133,7 +118,7 @@ export default function CreateKitchenScreen() {
     }
   };
 
-  const isPending = isSubmitting || createKitchen.isPending;
+  const isPending = isSubmitting || createKitchen.isPending || kitchenImage.isPending;
 
   return (
     <FormScreen

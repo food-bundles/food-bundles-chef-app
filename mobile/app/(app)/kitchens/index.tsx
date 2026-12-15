@@ -10,6 +10,7 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
 import type { Kitchen } from '@/domain/models/kitchen';
 import { duplicateKitchenIds } from '@/domain/rules/kitchen-duplicates';
+import { KitchenThumb } from '@/features/kitchens/KitchenThumb';
 
 function ActiveBadge({ label }: { label: string }) {
   return (
@@ -99,7 +100,7 @@ export default function KitchensScreen() {
               return (
                 <ListRow
                   key={kitchen.id}
-                  icon={<UtensilsCrossed size={18} color={isActive ? colors.white : colors.brand[500]} strokeWidth={1.75} />}
+                  icon={<KitchenThumb imageUrl={kitchen.imageUrl} iconColor={isActive ? colors.white : colors.brand[500]} />}
                   iconBg={isActive ? colors.brand[500] : colors.brand[50]}
                   title={kitchen.name}
                   titleAccessory={isActive ? <ActiveBadge label={t('kitchens.active')} /> : undefined}
@@ -171,7 +172,7 @@ export default function KitchensScreen() {
               {archivedKitchens.map((kitchen, index) => (
                 <ListRow
                   key={kitchen.id}
-                  icon={<UtensilsCrossed size={18} color={colors.surface[400]} strokeWidth={1.75} />}
+                  icon={<KitchenThumb imageUrl={kitchen.imageUrl} iconColor={colors.surface[400]} />}
                   iconBg={colors.surface[100]}
                   title={kitchen.name}
                   subtitle={t('kitchens.archived')}

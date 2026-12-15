@@ -1,14 +1,12 @@
 import { updateProfile } from '@/api/auth-api';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  Bell,
-  BellOff,
   Bot,
   Check,
   ChevronLeft,
@@ -26,7 +24,7 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react-native';
-import { AppButton } from '@/components/ui/AppButton';
+import { Avatar } from '@/components/ui/Avatar';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { ListRow } from '@/components/ui/ListRow';
 import { Snackbar } from '@/components/ui/Snackbar';
@@ -41,20 +39,9 @@ import {
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
 } from '@/i18n/language';
-import {
-  getSpokenReplies,
-  hasAiConsent,
-  privacyPolicyUrl,
-  revokeAiConsent,
-  setSpokenReplies,
-} from '@/features/ai/consent';
-import {
-  cancelDailyLowStockReminder,
-  getNotificationPermissionStatus,
-  requestNotificationPermission,
-  scheduleDailyLowStockReminder,
-  type NotificationPermissionStatus,
-} from '@/services/notifications';
+import { getSpokenReplies, privacyPolicyUrl, setSpokenReplies } from '@/features/ai/consent';
+import { askForPhoto } from '@/features/media/photo-picker';
+import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 
 const SUPPORT_EMAIL = 'support@foodbundles.rw';
 
@@ -64,14 +51,12 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const signOut = useSessionStore((s) => s.signOut);
+  const chef = useSessionStore((s) => s.chef);
+  const chefPhoto = useChefPhoto();
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
 
-  const [permStatus, setPermStatus] = useState<NotificationPermissionStatus>('undetermined');
-  const [dailyReminder, setDailyReminder] = useState(false);
-  const [requesting, setRequesting] = useState(false);
   const [language, setLanguage] = useState<SupportedLanguage>(currentLanguage());
   const [spoken, setSpoken] = useState(false);
-  const [aiConsent, setAiConsent] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [snack, setSnack] = useState<string | null>(null);
 
@@ -80,32 +65,7 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     void getSpokenReplies().then(setSpoken);
-    void hasAiConsent().then(setAiConsent);
   }, []);
-
-  const refreshPermStatus = useCallback(async () => {
-    setPermStatus(await getNotificationPermissionStatus());
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    void getNotificationPermissionStatus().then((status) => {
-      if (active) setPermStatus(status);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Re-check permission when returning from the device settings (#19).
-  const appStateRef = useRef(AppState.currentState);
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (next) => {
-      if (appStateRef.current !== 'active' && next === 'active') void refreshPermStatus();
-      appStateRef.current = next;
-    });
-    return () => sub.remove();
-  }, [refreshPermStatus]);
 
   const changeLanguage = async (lang: SupportedLanguage) => {
     setLanguage(lang);
@@ -116,31 +76,9 @@ export default function SettingsScreen() {
     });
   };
 
-  const requestPermission = async () => {
-    setRequesting(true);
-    setPermStatus(await requestNotificationPermission());
-    setRequesting(false);
-  };
-
-  const toggleDailyReminder = async (value: boolean) => {
-    setDailyReminder(value);
-    if (value) await scheduleDailyLowStockReminder(7, 0);
-    else await cancelDailyLowStockReminder();
-  };
-
   const toggleSpoken = async (value: boolean) => {
     setSpoken(value);
     await setSpokenReplies(value);
-  };
-
-  const toggleAiConsent = async (value: boolean) => {
-    if (value) {
-      // Consent is given through the notice itself, on the next AI use.
-      setSnack(t('settings.ai.consentNextUse'));
-      return;
-    }
-    await revokeAiConsent();
-    setAiConsent(false);
   };
 
   // Real refresh: refetch everything the app is showing (no simulated "sync").
@@ -156,6 +94,27 @@ export default function SettingsScreen() {
       setRefreshing(false);
     }
   };
+
+  // AI is always on (round 3); the notice the chef accepted once stays readable here.
+  const showAiNotice = () =>
+    Alert.alert(t('ai.consent.title'), t('ai.consent.body'), [
+      ...(policyUrl
+        ? [{ text: t('settings.privacyPolicy'), onPress: () => void Linking.openURL(policyUrl) }]
+        : []),
+      { text: t('common.close'), style: 'cancel' as const },
+    ]);
+
+  const changePhoto = () =>
+    askForPhoto(
+      (uri) =>
+        chefPhoto.mutate(uri, {
+          onSuccess: () => setSnack(t('media.photoSaved')),
+          onError: () => setSnack(t('media.photoFailed')),
+        }),
+      chef?.photoUrl
+        ? () => chefPhoto.mutate(null, { onError: () => setSnack(t('media.photoFailed')) })
+        : undefined,
+    );
 
   const confirmSignOut = () =>
     Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmMsg'), [
@@ -214,71 +173,37 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Notifications */}
-        <Section title={t('settings.sectionNotifications')}>
-          <ListRow
-            icon={
-              permStatus === 'granted' ? (
-                <Bell size={18} color={tokens.link} />
-              ) : (
-                <BellOff size={18} color={tokens.textMuted} />
-              )
-            }
-            iconBg={tokens.primaryTint}
-            title={t('settings.pushNotifications')}
-            subtitle={
-              permStatus === 'granted'
-                ? t('settings.notificationsOn')
-                : permStatus === 'denied'
-                  ? t('settings.notificationsDenied')
-                  : t('settings.notificationsOff')
-            }
-            trailing={
-              permStatus === 'undetermined' ? (
-                <View style={styles.inlineButton}>
-                  <AppButton
-                    label={t('settings.enableNotifications')}
-                    onPress={() => void requestPermission()}
-                    loading={requesting}
-                  />
-                </View>
-              ) : undefined
-            }
-            chevron={false}
+        {/* Profile: photo (or initial), name and phone */}
+        <View
+          style={[
+            styles.card,
+            styles.profileCard,
+            { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border },
+          ]}
+        >
+          <Avatar
+            uri={imageSource(chef?.photoUrl)}
+            name={chef?.name}
+            size={56}
+            onPress={chefPhoto.isPending ? undefined : changePhoto}
+            showCameraBadge
           />
-          <ListRow
-            title={t('settings.dailyStockReminder')}
-            subtitle={t('settings.dailyStockReminderSub')}
-            trailing={
-              <Switch
-                value={dailyReminder}
-                onValueChange={(v) => void toggleDailyReminder(v)}
-                disabled={permStatus !== 'granted'}
-                trackColor={{ false: tokens.border, true: tokens.primary }}
-                thumbColor={tokens.surfaceRaised}
-                ios_backgroundColor={tokens.border}
-                accessibilityLabel={t('settings.dailyStockReminder')}
-              />
-            }
-            chevron={false}
-            separator={false}
-          />
-        </Section>
-        {permStatus === 'denied' ? (
-          <View style={[styles.banner, { backgroundColor: tokens.warningTint }]}>
-            <Text style={[styles.bannerTitle, { color: tokens.warningText }]}>
-              {t('settings.notificationsBlocked')}
+          <View style={styles.profileText}>
+            <Text style={[styles.profileName, { color: tokens.text }]} numberOfLines={1}>
+              {chef?.name || t('profile.title')}
             </Text>
-            <Text style={[styles.bannerBody, { color: tokens.text }]}>
-              {t('settings.notificationsBlockedBody')}
-            </Text>
-            <AppButton
-              label={t('settings.openSettings')}
-              variant="secondary"
-              onPress={() => void Linking.openSettings()}
-            />
+            {chef?.phoneNumber ? (
+              <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>
+                {chef.phoneNumber}
+              </Text>
+            ) : null}
+            {chefPhoto.isPending ? (
+              <Text style={[styles.footerMuted, { color: tokens.textMuted }]}>
+                {t('media.uploading')}
+              </Text>
+            ) : null}
           </View>
-        ) : null}
+        </View>
 
         {/* Kitchen */}
         <Section title={t('settings.sectionKitchen')}>
@@ -286,35 +211,30 @@ export default function SettingsScreen() {
             icon={<Sliders size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('settings.features.title')}
-            subtitle={t('settings.features.subtitle')}
             onPress={() => router.push('/(app)/settings/features')}
           />
           <ListRow
             icon={<MapPin size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('settings.regional.title')}
-            subtitle={t('settings.regional.subtitle')}
             onPress={() => router.push('/(app)/settings/regional')}
           />
           <ListRow
             icon={<Store size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('foodBundles.connect.title')}
-            subtitle={t('foodBundles.connect.rowSubtitle')}
             onPress={() => router.push('/(app)/settings/food-bundles')}
           />
           <ListRow
             icon={<Globe size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('settings.manageKitchens')}
-            subtitle={t('settings.manageKitchensSub')}
             onPress={() => router.push('/(app)/kitchens')}
           />
           <ListRow
             icon={<RefreshCw size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={refreshing ? t('settings.refreshing') : t('settings.syncData')}
-            subtitle={t('settings.syncDataSub')}
             onPress={() => void refreshData()}
             disabled={refreshing}
             chevron={false}
@@ -384,11 +304,7 @@ export default function SettingsScreen() {
             icon={<Volume2 size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
             title={t('settings.ai.spokenReplies')}
-            subtitle={
-              language === 'rw'
-                ? t('settings.ai.spokenRepliesNoRw')
-                : t('settings.ai.spokenRepliesSub')
-            }
+            subtitle={language === 'rw' ? t('settings.ai.spokenRepliesNoRw') : undefined}
             trailing={
               <Switch
                 value={spoken}
@@ -404,19 +320,8 @@ export default function SettingsScreen() {
           <ListRow
             icon={<Bot size={18} color={tokens.link} />}
             iconBg={tokens.primaryTint}
-            title={t('settings.ai.photosVoice')}
-            subtitle={t('settings.ai.photosVoiceSub')}
-            trailing={
-              <Switch
-                value={aiConsent}
-                onValueChange={(v) => void toggleAiConsent(v)}
-                trackColor={{ false: tokens.border, true: tokens.primary }}
-                thumbColor={tokens.surfaceRaised}
-                ios_backgroundColor={tokens.border}
-                accessibilityLabel={t('settings.ai.photosVoice')}
-              />
-            }
-            chevron={false}
+            title={t('settings.ai.howItWorks')}
+            onPress={showAiNotice}
             separator={false}
           />
         </Section>
@@ -436,7 +341,6 @@ export default function SettingsScreen() {
               icon={<Shield size={18} color={tokens.link} />}
               iconBg={tokens.primaryTint}
               title={t('settings.privacyPolicy')}
-              subtitle={t('settings.privacyPolicySub')}
               onPress={() => void Linking.openURL(policyUrl)}
               separator={false}
             />
@@ -457,7 +361,6 @@ export default function SettingsScreen() {
             icon={<Trash2 size={18} color={tokens.danger} />}
             iconBg={tokens.dangerTint}
             title={t('settings.deleteAccount')}
-            subtitle={t('settings.deleteAccountSub')}
             onPress={explainDeleteAccount}
             destructive
             chevron={false}
@@ -527,10 +430,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   card: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
-  inlineButton: { minWidth: 96 },
-  banner: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  bannerTitle: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
-  bannerBody: { fontSize: fontSize.sm, lineHeight: 20 },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+  },
+  profileText: { flex: 1, gap: 2 },
+  profileName: { fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   segmentWrap: { padding: spacing.md, gap: spacing.sm },
   rowTitle: { fontSize: fontSize.base, fontWeight: fontWeight.medium },
   segment: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

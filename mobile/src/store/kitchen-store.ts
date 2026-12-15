@@ -25,6 +25,7 @@ function dtoToKitchen(dto: KitchenDto): Kitchen {
     conversionEnabled: dto.conversion_enabled ?? false,
     openingTime: (dto.opening_time ?? DEFAULT_OPENING_TIME).slice(0, 5),
     closingTime: (dto.closing_time ?? DEFAULT_CLOSING_TIME).slice(0, 5),
+    imageUrl: dto.image_url ?? null,
   };
 }
 
@@ -33,6 +34,8 @@ interface KitchenState {
   activeKitchen: Kitchen | null;
   _hydrated: boolean;
   setKitchens: (dtos: KitchenDto[]) => void;
+  /** Replace one kitchen with the server's latest copy (also the active one). */
+  updateKitchen: (dto: KitchenDto) => void;
   setActiveKitchen: (kitchen: Kitchen) => void;
   setHydrated: () => void;
 }
@@ -52,6 +55,14 @@ export const useKitchenStore = create<KitchenState>()(
           activeKitchen: state.activeKitchen
             ? (kitchens.find((k) => k.id === state.activeKitchen!.id) ?? active)
             : active,
+        }));
+      },
+
+      updateKitchen: (dto) => {
+        const updated = dtoToKitchen(dto);
+        set((state) => ({
+          kitchens: state.kitchens.map((k) => (k.id === updated.id ? updated : k)),
+          activeKitchen: state.activeKitchen?.id === updated.id ? updated : state.activeKitchen,
         }));
       },
 

@@ -12,6 +12,7 @@ const empty: OnboardingFacts = {
   language: null,
   onboardingCompletedAt: null,
   activeKitchenCount: 0,
+  aiNoticeAccepted: true,
 };
 
 function route(facts: Partial<OnboardingFacts>) {
@@ -74,7 +75,13 @@ describe('existing accounts never see onboarding at a start (round 3 follow-up)'
   it('everything stored: Home, nothing to save', () => {
     expect(
       planStart(
-        { name: 'Ana', activeKitchenCount: 1, language: 'rw', onboardingCompletedAt: '2026-12-01' },
+        {
+          name: 'Ana',
+          activeKitchenCount: 1,
+          language: 'rw',
+          onboardingCompletedAt: '2026-12-01',
+          aiNoticeAccepted: true,
+        },
         'start',
       ),
     ).toEqual({ route: 'home', saveLanguage: false, markCompleted: false });
@@ -112,5 +119,31 @@ describe('existing accounts never see onboarding at a start (round 3 follow-up)'
         languageComplete: true,
       }),
     ).toBe('kitchen');
+  });
+});
+
+describe('the one-time AI notice (round 3, R2)', () => {
+  const done = { ...empty, name: 'Ana', activeKitchenCount: 1, language: 'en' };
+
+  it('opens once before Home when it was never accepted', () => {
+    expect(planStart({ ...done, aiNoticeAccepted: false }, 'start').route).toBe('ai-notice');
+  });
+
+  it('opens after the language step of a new chef', () => {
+    expect(planStart({ ...done, aiNoticeAccepted: false }, 'continue').route).toBe('ai-notice');
+  });
+
+  it('is skipped once accepted', () => {
+    expect(planStart({ ...done, aiNoticeAccepted: true }, 'start').route).toBe('home');
+  });
+
+  it('never comes before a missing onboarding step', () => {
+    expect(planStart({ ...empty, aiNoticeAccepted: false }, 'start').route).toBe('profile');
+  });
+
+  it('an existing account still gets its language and completion saved while the notice shows', () => {
+    expect(
+      planStart({ ...empty, name: 'Ana', activeKitchenCount: 1, aiNoticeAccepted: false }, 'start'),
+    ).toEqual({ route: 'ai-notice', saveLanguage: true, markCompleted: true });
   });
 });

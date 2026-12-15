@@ -39,7 +39,7 @@ describe('visible-features', () => {
       expect(result).toEqual(['stock', 'requisition', 'assistant']);
     });
 
-    it('returns empty array when all features are disabled', () => {
+    it('keeps only the assistant when all features are disabled (AI is always on, round 3)', () => {
       const features: KitchenFeaturesDto = {
         stock: false,
         requisition: false,
@@ -50,7 +50,20 @@ describe('visible-features', () => {
         selling_prices: false,
       };
       const result = visibleFeatures(features);
-      expect(result).toEqual([]);
+      expect(result).toEqual(['assistant']);
+    });
+
+    it('shows the assistant even when an older kitchen switched it off', () => {
+      const features: KitchenFeaturesDto = {
+        stock: true,
+        requisition: true,
+        commands: false,
+        menu: false,
+        receiving: false,
+        assistant: false,
+        selling_prices: false,
+      };
+      expect(isFeatureVisible(features, 'assistant')).toBe(true);
     });
 
     it('returns default visible features (stock, requisition, assistant)', () => {

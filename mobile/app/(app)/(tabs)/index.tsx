@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
+import { imageSource } from '@/features/media/usePhotos';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
 import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
 import { useHome } from '@/features/home/useHome';
@@ -136,7 +137,7 @@ export default function HomeScreen() {
       <HomeHeader
         kitchenName={kitchen.name}
         chefName={chef?.name ?? null}
-        chefPhotoUri={null}
+        chefPhotoUri={imageSource(chef?.photoUrl)}
         onSettings={() => router.push('/(app)/settings')}
         onProfile={() => router.push('/(app)/profile')}
         onAssistant={

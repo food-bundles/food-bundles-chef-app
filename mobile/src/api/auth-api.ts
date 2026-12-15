@@ -39,6 +39,10 @@ export interface ChefProfile {
   restaurant_id: string | null;
   restaurant_name: string | null;
   onboarding_completed_at: string | null;
+  /** Chef photo URL (round 3); null = show the initial. Older servers omit it. */
+  photo_url?: string | null;
+  /** When the one-time AI notice was accepted; null = not yet. Older servers omit it. */
+  ai_disclosure_accepted_at?: string | null;
   expo_push_token: string | null;
   created_at: string;
   updated_at: string;
@@ -58,6 +62,8 @@ export interface ProfileUpdateBody {
   restaurant_id?: string | null;
   restaurant_name?: string | null;
   onboarding_completed_at?: string | null;
+  /** Recorded once by the server; later values are ignored. */
+  ai_disclosure_accepted_at?: string;
 }
 
 export interface LocaleDefaultsResponse {
