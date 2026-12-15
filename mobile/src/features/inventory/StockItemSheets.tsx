@@ -1,7 +1,8 @@
 /**
  * Stock works without dishes or recipes (round 3, R3): add a stock item by hand, adjust it
  * (+ / −) and see its history. Counting uses the existing Count sheet on the Stock screen.
- * These calls need the network: a failure says so and the chef can try again.
+ * Add and Adjust go through the durable offline queue like counts: offline they are kept on the
+ * phone and sent later (the phone chooses the new item's id; the server skips replays).
  */
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,13 +13,10 @@ import { SelectableChip } from '@/components/ui/SelectableChip';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { formatDate, formatQuantity, formatTime } from '@/lib/format';
-import { createIngredient } from '@/api/ingredients-api';
-import {
-  getInventoryHistory,
-  recordInventoryEntry,
-  type InventoryEntryDto,
-} from '@/api/inventory-api';
+import { getInventoryHistory, type InventoryEntryDto } from '@/api/inventory-api';
 import { newRequestId } from '@/features/ai/ai-client';
+import { enqueueAndFlush } from '@/services/sync/sync-service';
+import type { QueuedOutcome } from '@/services/sync/queued-outcome';
 import { parseStockQuantity, stockItemInput } from '@/domain/calculations/stock-day';
 
 const UNITS = ['kg', 'g', 'L', 'ml', 'pcs'] as const;
@@ -38,7 +36,8 @@ export function AddStockItemSheet({
   visible: boolean;
   kitchenId: string;
   onClose: () => void;
-  onAdded: (name: string) => void;
+  /** `synced`: on the server now; `queued`: kept on the phone, sent when back online. */
+  onAdded: (name: string, outcome: Exclude<QueuedOutcome, 'failed'>) => void;
 }) {
   const { t } = useTranslation();
   const tk = useTheme();
@@ -48,8 +47,6 @@ export function AddStockItemSheet({
   const [lowLevel, setLowLevel] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  // One key per attempt, so a retry after a timeout never creates the item twice.
-  const [keys, setKeys] = useState(() => ({ item: newRequestId(), entry: newRequestId() }));
   const input = stockItemInput({ name, unit, quantity, lowLevel });
 
   const reset = () => {
@@ -58,7 +55,6 @@ export function AddStockItemSheet({
     setQuantity('');
     setLowLevel('');
     setFailed(false);
-    setKeys({ item: newRequestId(), entry: newRequestId() });
   };
 
   const save = async () => {
@@ -66,27 +62,21 @@ export function AddStockItemSheet({
     setBusy(true);
     setFailed(false);
     try {
-      const item = await createIngredient(
-        kitchenId,
-        {
-          name: input.name,
-          unit: input.unit,
-          low_stock_level: input.lowLevel === null ? null : String(input.lowLevel),
-        },
-        { idempotencyKey: keys.item },
-      );
-      await recordInventoryEntry(
-        kitchenId,
-        {
-          ingredient_id: item.id,
-          quantity: String(input.quantity),
-          change: 'set',
-          entry_type: 'opening',
-        },
-        { idempotencyKey: keys.entry },
-      );
+      const itemId = newRequestId(); // the new item's id, chosen here so it works offline
+      const outcome = await enqueueAndFlush(kitchenId, 'stock.create_item', {
+        resourceId: itemId,
+        ingredient_id: itemId,
+        name: input.name,
+        unit: input.unit,
+        quantity: String(input.quantity),
+        low_stock_level: input.lowLevel === null ? null : String(input.lowLevel),
+      });
+      if (outcome === 'failed') {
+        setFailed(true);
+        return;
+      }
       reset();
-      onAdded(item.name);
+      onAdded(input.name, outcome);
     } catch {
       setFailed(true);
     } finally {
@@ -151,7 +141,7 @@ export function AddStockItemSheet({
           </Text>
           {failed ? (
             <Text style={[styles.hint, { color: tk.danger }]} accessibilityLiveRegion="polite">
-              {t('stockDay.addFailed')}
+              {t('stockDay.addRefused')}
             </Text>
           ) : null}
           <AppButton
@@ -177,7 +167,7 @@ export function AdjustStockSection({
   kitchenId: string;
   ingredientId: string;
   unit: string;
-  onAdjusted: () => void;
+  onAdjusted: (outcome: Exclude<QueuedOutcome, 'failed'>) => void;
 }) {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
@@ -197,14 +187,20 @@ export function AdjustStockSection({
     setBusy(true);
     setFailed(false);
     try {
-      await recordInventoryEntry(
-        kitchenId,
-        { ingredient_id: ingredientId, quantity: String(value), change, entry_type: 'adjustment' },
-        { idempotencyKey: newRequestId() },
-      );
+      const outcome = await enqueueAndFlush(kitchenId, 'stock.update_quantity', {
+        resourceId: ingredientId,
+        ingredient_id: ingredientId,
+        quantity: String(value),
+        change,
+        entry_type: 'adjustment',
+      });
+      if (outcome === 'failed') {
+        setFailed(true);
+        return;
+      }
       setAmount('');
       await history.refetch();
-      onAdjusted();
+      onAdjusted(outcome);
     } catch {
       setFailed(true);
     } finally {
@@ -247,7 +243,7 @@ export function AdjustStockSection({
       </View>
       {failed ? (
         <Text style={[styles.hint, { color: tk.danger }]} accessibilityLiveRegion="polite">
-          {t('stockDay.adjustFailed')}
+          {t('stockDay.adjustRefused')}
         </Text>
       ) : null}
       <Text style={[styles.label, { color: tk.textMuted }]}>{t('stockDay.historyTitle')}</Text>

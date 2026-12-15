@@ -1,5 +1,7 @@
 import { mutationQueueRepo } from '@/data/service-container';
 import { translateMutations, flushMutations } from '@/api/sync-api';
+import type { MutationOperation } from '@/data/repositories/mutation-queue-repository';
+import { NETWORK_ERROR, queuedOutcome, type QueuedOutcome } from './queued-outcome';
 
 export type FlushResult =
   | { status: 'nothing_to_sync' }
@@ -71,9 +73,27 @@ export async function flushPendingMutations(kitchenId: string): Promise<FlushRes
     // (markFailed increments retryCount; we don't want that here)
     await Promise.all(
       mapped.map((m) =>
-        mutationQueueRepo.markFailed(m.operation_id, 'network_error')
+        mutationQueueRepo.markFailed(m.operation_id, NETWORK_ERROR)
       )
     );
     return { status: 'error', error };
   }
+}
+
+/**
+ * Queue one change (durable: it survives a restart), try to send it now, and say what happened
+ * to it: synced, queued for later (offline) or refused by the server.
+ */
+export async function enqueueAndFlush(
+  kitchenId: string,
+  operation: MutationOperation,
+  payload: Record<string, unknown>,
+): Promise<QueuedOutcome> {
+  const queued = await mutationQueueRepo.enqueue({ kitchenId, operation, payload });
+  await flushPendingMutations(kitchenId);
+  const [pending, failed] = await Promise.all([
+    mutationQueueRepo.listPending(kitchenId),
+    mutationQueueRepo.listFailed(kitchenId),
+  ]);
+  return queuedOutcome([...pending, ...failed].find((m) => m.id === queued.id));
 }

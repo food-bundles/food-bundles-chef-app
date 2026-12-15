@@ -17,6 +17,7 @@ Supported operation types (from mobile MutationQueue):
   update_recipe_line    — RecipeLine field update
   delete_recipe_line    — RecipeLine deletion
 """
+
 from __future__ import annotations
 
 import uuid
@@ -45,6 +46,8 @@ OperationType = Literal[
     "create_command",
     "command_action",
     "count_stock",
+    # Round 3: a stock item added offline (the phone chooses its id) with its opening quantity.
+    "create_stock_item",
 ]
 
 

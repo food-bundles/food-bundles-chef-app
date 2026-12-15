@@ -212,15 +212,18 @@ export default function StockScreen() {
         kitchenId={kitchenId}
         onClose={() => setUsedBy(null)}
         onRequest={(r) => void requestRow(r)}
-        onAdjusted={() => void qc.invalidateQueries({ queryKey: ['inventory'] })}
+        onAdjusted={(outcome) => {
+          if (outcome === 'queued') setSnack(t('stockDay.adjustQueued'));
+          void qc.invalidateQueries({ queryKey: ['inventory'] });
+        }}
       />
       <AddStockItemSheet
         visible={adding}
         kitchenId={kitchenId}
         onClose={() => setAdding(false)}
-        onAdded={(name) => {
+        onAdded={(name, outcome) => {
           setAdding(false);
-          setSnack(t('stockDay.itemAdded', { name }));
+          setSnack(t(outcome === 'queued' ? 'stockDay.itemQueued' : 'stockDay.itemAdded', { name }));
           void qc.invalidateQueries({ queryKey: ['inventory'] });
           void qc.invalidateQueries({ queryKey: ['catalog', 'ingredients'] });
         }}
@@ -335,7 +338,7 @@ function UsedBySheet({
   kitchenId: string;
   onClose: () => void;
   onRequest: (row: StockDayRowDto) => void;
-  onAdjusted: () => void;
+  onAdjusted: (outcome: 'synced' | 'queued') => void;
 }) {
   const { t, i18n } = useTranslation();
   const tk = useTheme();

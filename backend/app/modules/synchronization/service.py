@@ -22,7 +22,7 @@ from app.core.exceptions import AppError, ValidationError
 from app.modules.chefs.models import Chef
 from app.modules.commands.schemas import AcceptRequest, CommandCreateRequest, DeclineRequest
 from app.modules.commands.service import CommandService
-from app.modules.ingredients.schemas import IngredientUpdateRequest
+from app.modules.ingredients.schemas import IngredientCreateRequest, IngredientUpdateRequest
 from app.modules.ingredients.service import IngredientService
 from app.modules.inventory.schemas import InventoryEntryCreateRequest
 from app.modules.inventory.service import InventoryService
@@ -177,11 +177,37 @@ class SyncService:
                 InventoryEntryCreateRequest(
                     ingredient_id=uuid.UUID(p["ingredient_id"]),
                     quantity=Decimal(str(p["quantity"])),
+                    # Round 3: Adjust (+ / -) works offline: "add" / "remove" apply to the
+                    # level at sync time; "set" (the default) is a stock take.
+                    change=p.get("change", "set"),
                     entry_type=p.get("entry_type", "adjustment"),
                     notes=p.get("notes"),
                 ),
             )
             return entry.id
+
+        if op == "create_stock_item":
+            low = p.get("low_stock_level")
+            ingredient = await IngredientService(self._db).create_ingredient(
+                kitchen,
+                IngredientCreateRequest(
+                    name=p["name"],
+                    unit=p["unit"],
+                    low_stock_level=Decimal(str(low)) if low is not None else None,
+                ),
+                ingredient_id=uuid.UUID(p["ingredient_id"]),
+            )
+            await InventoryService(self._db).record_stock(
+                kitchen,
+                chef.id,
+                InventoryEntryCreateRequest(
+                    ingredient_id=ingredient.id,
+                    quantity=Decimal(str(p["quantity"])),
+                    change="set",
+                    entry_type="opening",
+                ),
+            )
+            return ingredient.id
 
         if op == "create_order":
             order_svc = OrderService(self._db)

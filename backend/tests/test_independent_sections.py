@@ -219,3 +219,98 @@ async def test_stock_item_without_dishes_add_adjust_count_history(
     )
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["low_stock_level"] is None
+
+
+def _mutation(op: str, resource_id: str, payload: dict, operation_id: str | None = None) -> dict:
+    return {
+        "operation_id": operation_id or str(uuid.uuid4()),
+        "operation_type": op,
+        "resource_id": resource_id,
+        "payload": payload,
+        "queued_at": "2026-12-15T07:40:00Z",
+    }
+
+
+async def test_stock_item_added_and_adjusted_offline_syncs_once(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    """Round 3 follow-up: Add item and Adjust go through the durable offline queue."""
+    h, base = await _empty_kitchen(client, db)
+    kitchen_id = base.rsplit("/", 1)[-1]
+    item_id = str(uuid.uuid4())  # chosen on the phone
+    add_op = str(uuid.uuid4())
+    batch = {
+        "kitchen_id": kitchen_id,
+        "mutations": [
+            _mutation(
+                "create_stock_item",
+                item_id,
+                {
+                    "ingredient_id": item_id,
+                    "name": "Beans",
+                    "unit": "kg",
+                    "quantity": "10",
+                    "low_stock_level": "4",
+                },
+                add_op,
+            ),
+            _mutation(
+                "record_inventory",
+                item_id,
+                {
+                    "ingredient_id": item_id,
+                    "quantity": "7",
+                    "change": "remove",
+                    "entry_type": "adjustment",
+                },
+            ),
+            _mutation(
+                "record_inventory",
+                item_id,
+                {"ingredient_id": item_id, "quantity": "2", "change": "add"},
+            ),
+        ],
+    }
+    result = (await client.post("/api/v1/sync", json=batch, headers=h)).json()
+    assert [r["status"] for r in result["results"]] == ["applied"] * 3, result
+    assert result["results"][0]["server_id"] == item_id
+
+    # The phone retries after a lost response: nothing is applied twice.
+    again = (await client.post("/api/v1/sync", json=batch, headers=h)).json()
+    assert [r["status"] for r in again["results"]] == ["skipped"] * 3, again
+
+    rows = (await client.get(f"{base}/stock/today", headers=h)).json()["rows"]
+    row = next(r for r in rows if r["ingredient_id"] == item_id)
+    assert Decimal(row["left"]) == Decimal("5")  # 10 - 7 + 2
+    assert row["level"] == "ok"  # own level 4: 5 is not below it
+    history = (await client.get(f"{base}/inventory/{item_id}/history", headers=h)).json()
+    assert len(history) == 3
+
+
+async def test_offline_stock_item_id_from_another_kitchen_is_refused(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    h1, base1 = await _empty_kitchen(client, db)
+    h2, base2 = await _empty_kitchen(client, db)
+    item_id = str(uuid.uuid4())
+    payload = {"ingredient_id": item_id, "name": "Salt", "unit": "kg", "quantity": "1"}
+    first = await client.post(
+        "/api/v1/sync",
+        json={
+            "kitchen_id": base1.rsplit("/", 1)[-1],
+            "mutations": [_mutation("create_stock_item", item_id, payload)],
+        },
+        headers=h1,
+    )
+    assert first.json()["results"][0]["status"] == "applied"
+    second = await client.post(
+        "/api/v1/sync",
+        json={
+            "kitchen_id": base2.rsplit("/", 1)[-1],
+            "mutations": [_mutation("create_stock_item", item_id, payload)],
+        },
+        headers=h2,
+    )
+    assert second.json()["results"][0]["status"] == "failed"
+    rows = (await client.get(f"{base2}/stock/today", headers=h2)).json()["rows"]
+    assert all(r["ingredient_id"] != item_id for r in rows)

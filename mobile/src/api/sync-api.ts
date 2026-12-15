@@ -20,7 +20,8 @@ type BackendOperationType =
   | 'delete_recipe_line'
   | 'create_command'
   | 'command_action'
-  | 'count_stock';
+  | 'count_stock'
+  | 'create_stock_item';
 
 // ── Operation name mapping ────────────────────────────────────────────────────
 // Mobile local names (dot-notation) → backend names (snake_case).
@@ -40,6 +41,7 @@ const OPERATION_MAP: Partial<Record<MutationOperation, BackendOperationType>> = 
   'command.create':            'create_command',
   'command.action':            'command_action',
   'stock.count':               'count_stock',
+  'stock.create_item':         'create_stock_item',
 };
 
 // Operations that have no backend handler.

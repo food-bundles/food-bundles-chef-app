@@ -4,7 +4,12 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import KitchenAccessDeniedError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    ConflictError,
+    KitchenAccessDeniedError,
+    NotFoundError,
+    ValidationError,
+)
 from app.modules.catalog.models import CatalogProduct
 from app.modules.ingredients.models import Ingredient
 from app.modules.ingredients.repository import IngredientRepository
@@ -24,8 +29,20 @@ class IngredientService:
         return await self._repo.list_for_kitchen(kitchen.id, active_only=active_only)
 
     async def create_ingredient(
-        self, kitchen: Kitchen, data: IngredientCreateRequest
+        self,
+        kitchen: Kitchen,
+        data: IngredientCreateRequest,
+        ingredient_id: uuid.UUID | None = None,
     ) -> Ingredient:
+        """Create an ingredient. `ingredient_id` is the id the phone chose for an item added
+        offline (round 3): the same id in this kitchen returns the existing item (a replay);
+        the same id in another kitchen is refused."""
+        if ingredient_id is not None:
+            existing = await self._db.get(Ingredient, ingredient_id)
+            if existing is not None:
+                if existing.kitchen_id != kitchen.id:
+                    raise ConflictError("This stock item id is already used.")
+                return existing
         if data.catalog_product_id is not None:
             product = await self._catalog_product(data.catalog_product_id)
             if data.cost_per_unit is None and product.reference_price is not None:
@@ -54,6 +71,8 @@ class IngredientService:
             low_stock_level=data.low_stock_level,
             catalog_product_id=data.catalog_product_id,
         )
+        if ingredient_id is not None:
+            ingredient.id = ingredient_id
         return await self._repo.create(ingredient)
 
     async def _catalog_product(self, product_id: uuid.UUID) -> CatalogProduct:
