@@ -233,7 +233,11 @@
     "unverified": "Le téléphone de ce compte n'est pas encore vérifié. Saisissez le code envoyé par SMS par Food Bundles.",
     "enterCode": "Saisir le code",
     "manageConnection": "Connexion Food Bundles",
-    "useOtherAccount": "Utiliser un autre compte"
+    "useOtherAccount": "Utiliser un autre compte",
+    "againIntro": "Une connexion Food Bundles dure 24 heures. Saisissez votre mot de passe pour continuer à commander pour {{restaurant}}.",
+    "againIntroUnnamed": "Une connexion Food Bundles dure 24 heures. Saisissez votre mot de passe pour continuer à commander.",
+    "againKept": "Votre réquisition et votre panier sont conservés. Rien n'est perdu.",
+    "otherAccount": "Utiliser un autre compte"
   },
   "fbRegister": {
     "title": "Créer mon restaurant",

@@ -233,7 +233,11 @@
     "unverified": "Telefoni y’iyi konti ntiremezwa. Andika kode Food Bundles yohereje kuri SMS.",
     "enterCode": "Andika kode",
     "manageConnection": "Guhuza na Food Bundles",
-    "useOtherAccount": "Koresha indi konti"
+    "useOtherAccount": "Koresha indi konti",
+    "againIntro": "Kwinjira kuri Food Bundles bimara amasaha 24. Andika ijambo ry'ibanga ukomeze gutumiza kuri {{restaurant}}.",
+    "againIntroUnnamed": "Kwinjira kuri Food Bundles bimara amasaha 24. Andika ijambo ry'ibanga ukomeze gutumiza.",
+    "againKept": "Urutonde rwawe n'agaseke byabitswe. Nta kintu cyatakaye.",
+    "otherAccount": "Koresha indi konti"
   },
   "fbRegister": {
     "title": "Fungura resitora yanjye",

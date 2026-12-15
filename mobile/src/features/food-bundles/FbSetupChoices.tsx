@@ -21,7 +21,8 @@ import { useFbSessionStore } from './fb-session';
 /** Where to go after connecting ('order' = the requisition's send screen). */
 export type FbSetupNext = 'order' | undefined;
 
-export type FbSignInMode = 'account' | 'affiliate';
+/** 'again' = the short re-sign-in after a session ended (identifier filled in). */
+export type FbSignInMode = 'account' | 'affiliate' | 'again';
 
 /** Open the sign-in form for a mode, carrying where to go next. */
 export function openFbSignIn(mode: FbSignInMode, next: FbSetupNext): void {
@@ -96,7 +97,7 @@ export function FbSetupChoices({ next }: { next: FbSetupNext }) {
           <View style={styles.action}>
             <AppButton
               label={t('fbSetup.signInAgain')}
-              onPress={() => openFbSignIn('account', next)}
+              onPress={() => openFbSignIn('again', next)}
             />
           </View>
         </AppCard>

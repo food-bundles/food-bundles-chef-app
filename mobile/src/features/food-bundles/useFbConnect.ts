@@ -55,6 +55,12 @@ export async function linkFor(session: FbSession): Promise<FbConnectResult> {
   };
 }
 
+/** Remember the identifier the chef signed in with (to prefill "sign in again"). */
+export function withIdentifier(result: FbConnectResult, identifier: string): FbConnectResult {
+  if (result.status !== 'connected') return result;
+  return { ...result, link: { ...result.link, identifier } };
+}
+
 /**
  * Save a connection: the token in secure storage, the restaurant (name and id) on the
  * chef's profile. The profile update is best effort (offline keeps the connection).
@@ -84,7 +90,13 @@ export function useFbConnect() {
   const save = useFbSessionStore((s) => s.save);
   return useMutation({
     mutationFn: async (input: { identifier: string; password: string }) =>
-      keep(await linkFor(await fbLogin(input.identifier, input.password)), save),
+      keep(
+        withIdentifier(
+          await linkFor(await fbLogin(input.identifier, input.password)),
+          input.identifier,
+        ),
+        save,
+      ),
   });
 }
 
@@ -97,7 +109,8 @@ export function useFbVerifyAndConnect() {
   return useMutation({
     mutationFn: async (input: { phone: string; otp: string; restaurantName: string }) => {
       const session = await fbVerifyOtp(input.phone, input.otp);
-      return keep(await linkFor({ ...session, name: session.name ?? input.restaurantName }), save);
+      const result = await linkFor({ ...session, name: session.name ?? input.restaurantName });
+      return keep(withIdentifier(result, input.phone), save);
     },
   });
 }

@@ -233,7 +233,11 @@
     "unverified": "This account's phone is not verified yet. Enter the code Food Bundles sent by SMS.",
     "enterCode": "Enter the code",
     "manageConnection": "Food Bundles connection",
-    "useOtherAccount": "Use another account"
+    "useOtherAccount": "Use another account",
+    "againIntro": "Food Bundles sign-ins last 24 hours. Enter your password to keep ordering for {{restaurant}}.",
+    "againIntroUnnamed": "Food Bundles sign-ins last 24 hours. Enter your password to keep ordering.",
+    "againKept": "Your requisition and cart are kept. Nothing is lost.",
+    "otherAccount": "Use another account"
   },
   "fbRegister": {
     "title": "Create my restaurant",

@@ -410,10 +410,17 @@ const paymentMethodsSchema = z.object({
   ),
 });
 
+/** A payment method as Food Bundles lists it. `id` is for the API only, never shown. */
+export interface FbPaymentMethod {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
 /** Active payment methods (public list). */
-export async function fbPaymentMethods(): Promise<{ id: string; name: string }[]> {
+export async function fbPaymentMethods(): Promise<FbPaymentMethod[]> {
   const res = await fbRequest('/payment-method/active', { schema: paymentMethodsSchema });
-  return res.data.map((m) => ({ id: m.id, name: m.name }));
+  return res.data.map((m) => ({ id: m.id, name: m.name, description: m.description ?? null }));
 }
 
 // ── Cart ───────────────────────────────────────────────────────────────────────
@@ -509,14 +516,33 @@ const checkoutSchema = z.object({
       success: z.boolean().optional(),
       order: orderSchema.nullish(),
       redirectUrl: z.string().nullish(),
+      /** Payment state at once: "successful" (wallet), "pending" (MoMo, card), "failed". */
+      status: z.string().nullish(),
+      error: z.string().nullish(),
     })
     .passthrough(),
 });
 
 export interface FbCheckoutResult {
   order: FbOrder | null;
-  /** Payment page to open, when the payment method needs one. */
+  /** Payment page to open, when the payment method needs one ('' from Food Bundles = none). */
   redirectUrl: string | null;
+  /** "successful", "pending" or "failed" as Food Bundles answered at checkout (null = not said). */
+  paymentState: string | null;
+}
+
+/**
+ * Food Bundles answers 200 even when the payment could not start (`success: false`); the
+ * order is then cancelled on their side. The app shows this as an error, never as an order.
+ */
+export class FbPaymentFailed extends Error {
+  /** Food Bundles' own message (shown only as a detail, after the translated sentence). */
+  readonly serverMessage: string | null;
+  constructor(serverMessage: string | null) {
+    super('Food Bundles payment could not start');
+    this.name = 'FbPaymentFailed';
+    this.serverMessage = serverMessage;
+  }
 }
 
 /**
@@ -533,7 +559,11 @@ export async function fbCheckout(
      * such as wallet.pay from this field, not from the id.
      */
     paymentMethod: string;
+    billingName?: string;
+    billingEmail?: string;
     billingPhone?: string;
+    /** Required in practice: a registered restaurant has no location on Food Bundles. */
+    billingAddress?: string;
     notes?: string;
     deliveryDate?: string;
   },
@@ -544,15 +574,140 @@ export async function fbCheckout(
     body,
     schema: checkoutSchema,
   });
-  return { order: res.data.order ?? null, redirectUrl: res.data.redirectUrl ?? null };
+  if (res.data.success === false) throw new FbPaymentFailed(res.data.error ?? null);
+  return {
+    order: res.data.order ?? null,
+    redirectUrl: res.data.redirectUrl ? res.data.redirectUrl : null,
+    paymentState: res.data.status ?? null,
+  };
+}
+
+const statusSchema = z.object({
+  data: z
+    .object({
+      orderId: z.string(),
+      orderNumber: z.string(),
+      paymentStatus: z.string(),
+      orderStatus: z.string(),
+      totalAmount: z.number(),
+    })
+    .passthrough(),
+});
+
+/** Payment and order status of one order (`GET /checkouts/:orderId/status`). */
+export interface FbOrderStatus {
+  orderId: string;
+  orderNumber: string;
+  paymentStatus: string;
+  orderStatus: string;
+  totalAmount: number;
+}
+
+/**
+ * The status of an order placed by this account. Food Bundles allows it for the restaurant
+ * account only (an affiliate gets 403): use `fbGetOrder` for an affiliate.
+ */
+export async function fbCheckoutStatus(token: string, orderId: string): Promise<FbOrderStatus> {
+  const res = await fbRequest(`${MOBILE}/checkouts/${encodeURIComponent(orderId)}/status`, {
+    token,
+    schema: statusSchema,
+  });
+  const d = res.data;
+  return {
+    orderId: d.orderId,
+    orderNumber: d.orderNumber,
+    paymentStatus: d.paymentStatus,
+    orderStatus: d.orderStatus,
+    totalAmount: d.totalAmount,
+  };
+}
+
+const orderItemSchema = z
+  .object({
+    productName: z.string(),
+    quantity: z.number(),
+    unit: z.string(),
+    unitPrice: z.number(),
+    subtotal: z.number(),
+  })
+  .passthrough();
+
+const orderDetailSchema = orderSchema.extend({
+  paymentStatus: z.string(),
+  deliveryFee: z.number().nullish(),
+  redirectUrl: z.string().nullish(),
+  requestedDelivery: z.string().nullish(),
+  billingAddress: z.string().nullish(),
+  notes: z.string().nullish(),
+  orderItems: z.array(orderItemSchema).optional().default([]),
+});
+
+/** One order with its lines (only the fields the app shows; ids for the API only). */
+export interface FbOrderDetail {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  totalAmount: number;
+  deliveryFee: number | null;
+  /** Payment page link Food Bundles stored for the order (card), or null. */
+  redirectUrl: string | null;
+  requestedDelivery: string | null;
+  billingAddress: string | null;
+  notes: string | null;
+  createdAt: string | null;
+  items: { name: string; quantity: number; unit: string; subtotal: number }[];
+}
+
+/** One order of this restaurant (`GET /orders/:orderId`), for owners and affiliates. */
+export async function fbGetOrder(token: string, orderId: string): Promise<FbOrderDetail> {
+  const res = await fbRequest(`${MOBILE}/orders/${encodeURIComponent(orderId)}`, {
+    token,
+    schema: z.object({ data: orderDetailSchema }),
+  });
+  const o = res.data;
+  return {
+    id: o.id,
+    orderNumber: o.orderNumber,
+    status: o.status,
+    paymentStatus: o.paymentStatus,
+    paymentMethod: o.paymentMethod ?? null,
+    totalAmount: o.totalAmount,
+    deliveryFee: o.deliveryFee ?? null,
+    redirectUrl: o.redirectUrl ? o.redirectUrl : null,
+    requestedDelivery: o.requestedDelivery ?? null,
+    billingAddress: o.billingAddress ?? null,
+    notes: o.notes ?? null,
+    createdAt: o.createdAt ?? null,
+    items: o.orderItems.map((i) => ({
+      name: i.productName,
+      quantity: i.quantity,
+      unit: i.unit,
+      subtotal: i.subtotal,
+    })),
+  };
 }
 
 /** The restaurant's orders, newest first. */
 export async function fbListOrders(token: string, page = 1): Promise<FbOrder[]> {
+  return (await fbListOrdersPage(token, page)).orders;
+}
+
+/** One page of the restaurant's orders, newest first, and whether more pages exist. */
+export async function fbListOrdersPage(
+  token: string,
+  page = 1,
+  limit = 20,
+): Promise<{ orders: FbOrder[]; hasMore: boolean }> {
   const res = await fbRequest(`${MOBILE}/orders`, {
     token,
-    query: { page },
-    schema: z.object({ data: z.array(orderSchema) }),
+    query: { page, limit },
+    schema: z.object({
+      data: z.array(orderSchema),
+      pagination: z.object({ page: z.number(), totalPages: z.number() }).partial().optional(),
+    }),
   });
-  return res.data;
+  const totalPages = res.pagination?.totalPages ?? page;
+  return { orders: res.data, hasMore: page < totalPages };
 }

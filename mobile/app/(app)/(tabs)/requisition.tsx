@@ -39,6 +39,7 @@ import { isFoodBundlesConfigured } from '@/api/config';
 import { fbSetupState } from '@/features/food-bundles/fb-connect';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSheet';
+import { openFbSignIn } from '@/features/food-bundles/FbSetupChoices';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
 
 export default function RequisitionScreen() {
@@ -269,6 +270,8 @@ export default function RequisitionScreen() {
               );
               // The send screen only once ordering is set up (round 3, R4).
               if (state === 'ready') router.push('/(app)/requisition/send');
+              // Session ended: straight to the short "sign in again" (S5.4).
+              else if (state === 'expired') openFbSignIn('again', 'order');
               else
                 router.push({ pathname: '/(app)/food-bundles/setup', params: { next: 'order' } });
             });

@@ -1,6 +1,12 @@
 import { FbError } from '@/api/fb-client';
 import { fbCanPlaceOrders, fbConnectStep } from '@/features/food-bundles/fb-connect';
-import { FB_SESSION_KEY, useFbSessionStore, type FbLink } from '@/features/food-bundles/fb-session';
+import {
+  FB_RELOGIN_KEY,
+  FB_SESSION_KEY,
+  fbReloginHint,
+  useFbSessionStore,
+  type FbLink,
+} from '@/features/food-bundles/fb-session';
 
 const mockStore: Record<string, string> = {};
 jest.mock('expo-secure-store', () => ({
@@ -83,5 +89,45 @@ describe('useFbSessionStore', () => {
     expect(await useFbSessionStore.getState().handleError(new FbError('auth'))).toBe(true);
     expect(useFbSessionStore.getState().link).toBeNull();
     expect(mockStore[FB_SESSION_KEY]).toBeUndefined();
+  });
+});
+
+describe('session ended (sign in again)', () => {
+  const withId: FbLink = { ...link, identifier: '0788123456' };
+
+  beforeEach(async () => {
+    await useFbSessionStore.getState().clear();
+    useFbSessionStore.setState({ hasHydrated: false });
+  });
+
+  it('keeps the restaurant and identifier, never the token or a password', () => {
+    const hint = fbReloginHint(withId);
+    expect(hint).toEqual({ restaurantName: withId.restaurantName, identifier: '0788123456' });
+    expect(JSON.stringify(hint)).not.toContain(withId.token);
+  });
+
+  it('remembers the identifier across a restart after a 401', async () => {
+    await useFbSessionStore.getState().save(withId);
+    await useFbSessionStore.getState().handleError(new FbError('auth'));
+    expect(mockStore[FB_SESSION_KEY]).toBeUndefined();
+    expect(mockStore[FB_RELOGIN_KEY]).not.toContain(withId.token);
+    useFbSessionStore.setState({ link: null, expired: null, hasHydrated: false });
+    await useFbSessionStore.getState().hydrate();
+    expect(useFbSessionStore.getState().link).toBeNull();
+    expect(useFbSessionStore.getState().expired).toEqual({
+      restaurantName: withId.restaurantName,
+      identifier: '0788123456',
+    });
+  });
+
+  it('forgets the hint on a new connection and on disconnect', async () => {
+    await useFbSessionStore.getState().save(withId);
+    await useFbSessionStore.getState().handleError(new FbError('auth'));
+    await useFbSessionStore.getState().save(withId);
+    expect(mockStore[FB_RELOGIN_KEY]).toBeUndefined();
+    expect(useFbSessionStore.getState().expired).toBeNull();
+    await useFbSessionStore.getState().handleError(new FbError('auth'));
+    await useFbSessionStore.getState().clear();
+    expect(mockStore[FB_RELOGIN_KEY]).toBeUndefined();
   });
 });

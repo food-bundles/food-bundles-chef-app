@@ -6,6 +6,12 @@
  * 24 h and cannot be refreshed), clears the connection and sets `expired`, so the screens
  * show "sign in again" with the restaurant's name. Signing out of the app clears it too
  * (see session-store signOut).
+ *
+ * Session ended (round 3, S5.4): when the connection ends by itself, a small sign-in hint
+ * (restaurant name and the identifier the chef signed in with, never the password or the
+ * token) is kept in secure storage, so after a restart the app still offers the short
+ * "sign in again" screen with the identifier filled in. The requisition draft and the
+ * cart record (per account) are separate stores and are not touched.
  */
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
@@ -14,6 +20,8 @@ import { FbError } from '@/api/fb-client';
 import { scrubFbProductCaches } from './fb-product-cache';
 
 export const FB_SESSION_KEY = 'fb.foodbundles.session';
+/** Secure-store key of the sign-in hint kept after a session ends by itself. */
+export const FB_RELOGIN_KEY = 'fb.foodbundles.relogin';
 
 const linkSchema = z.object({
   token: z.string().min(1),
@@ -25,6 +33,8 @@ const linkSchema = z.object({
   customerTypeId: z.string().nullable().optional(),
   /** RESTAURANT or HOTEL (the restaurant's role for pricing). Older links omit it. */
   role: z.string().optional(),
+  /** The phone, email or TIN the chef signed in with (to prefill "sign in again"). */
+  identifier: z.string().optional(),
 });
 
 /** A saved Food Bundles connection. `accountId` is for API calls only, never shown. */
@@ -48,12 +58,53 @@ export function fbTokenExpired(token: string, nowMs: number = Date.now()): boole
   }
 }
 
-/** Remove the stored connection (used on app sign-out). Never throws. */
+const hintSchema = z.object({
+  restaurantName: z.string(),
+  identifier: z.string().optional(),
+});
+
+/** What "sign in again" needs: the restaurant's name and the identifier (never a password). */
+export type FbExpired = z.infer<typeof hintSchema>;
+
+/** The sign-in hint for an ended connection. Never includes the token or a password. */
+export function fbReloginHint(link: FbLink): FbExpired {
+  return link.identifier
+    ? { restaurantName: link.restaurantName, identifier: link.identifier }
+    : { restaurantName: link.restaurantName };
+}
+
+/** Remove the stored connection and sign-in hint (used on app sign-out). Never throws. */
 export async function clearStoredFbLink(): Promise<void> {
+  await removeSecure(FB_SESSION_KEY);
+  await removeSecure(FB_RELOGIN_KEY);
+}
+
+async function removeSecure(key: string): Promise<void> {
   try {
-    await SecureStore.deleteItemAsync(FB_SESSION_KEY);
+    await SecureStore.deleteItemAsync(key);
   } catch {
     // Secure storage unavailable: nothing was stored there.
+  }
+}
+
+async function readHint(): Promise<FbExpired | null> {
+  try {
+    const raw = await SecureStore.getItemAsync(FB_RELOGIN_KEY);
+    if (!raw) return null;
+    const parsed = hintSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** End the stored connection but keep the sign-in hint. Never throws. */
+async function endStoredLink(hint: FbExpired): Promise<void> {
+  await removeSecure(FB_SESSION_KEY);
+  try {
+    await SecureStore.setItemAsync(FB_RELOGIN_KEY, JSON.stringify(hint));
+  } catch {
+    // Not kept: after a restart the chef picks "Sign in" and types the identifier.
   }
 }
 
@@ -64,7 +115,7 @@ interface FbSessionState {
    * Set when the connection ended by itself (401 or expired token): the name of the
    * restaurant to sign in to again. Cleared by a new connection or by Disconnect.
    */
-  expired: { restaurantName: string } | null;
+  expired: FbExpired | null;
   /** Clear the connection if its token has expired; returns true in that case. */
   checkExpiry(): Promise<boolean>;
   /** Read the saved connection from secure storage. */
@@ -99,18 +150,20 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
     // Clear Food Bundles' purchase price from any product cache written by an older version.
     void scrubFbProductCaches(['guest', ...(link ? [link.accountId] : [])]);
     if (link && fbTokenExpired(link.token)) {
-      set({ link: null, hasHydrated: true, expired: { restaurantName: link.restaurantName } });
-      await clearStoredFbLink();
+      const hint = fbReloginHint(link);
+      set({ link: null, hasHydrated: true, expired: hint });
+      await endStoredLink(hint);
       return;
     }
-    set({ link, hasHydrated: true });
+    set({ link, hasHydrated: true, expired: link ? null : await readHint() });
   },
 
   async checkExpiry() {
     const link = get().link;
     if (!link || !fbTokenExpired(link.token)) return false;
-    set({ link: null, expired: { restaurantName: link.restaurantName } });
-    await clearStoredFbLink();
+    const hint = fbReloginHint(link);
+    set({ link: null, expired: hint });
+    await endStoredLink(hint);
     return true;
   },
 
@@ -122,6 +175,7 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
     } catch {
       // Not persisted: the chef signs in again after a restart.
     }
+    await removeSecure(FB_RELOGIN_KEY);
   },
 
   async clear() {
@@ -132,8 +186,9 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
   async handleError(error) {
     const link = get().link;
     if (error instanceof FbError && error.kind === 'auth' && link) {
-      set({ link: null, expired: { restaurantName: link.restaurantName } });
-      await clearStoredFbLink();
+      const hint = fbReloginHint(link);
+      set({ link: null, expired: hint });
+      await endStoredLink(hint);
       return true;
     }
     return false;
