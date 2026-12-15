@@ -1,4 +1,4 @@
-"""Commands service (Phase 9, spec screens 05–08).
+"""Commands service (Phase 9, spec screens 05-08).
 
 Stock movements follow docs/domain-rules.md: accepting a command (or recording it straight to
 Cooking) takes its recipe out of stock; declining takes nothing; cancelling an accepted
@@ -107,6 +107,8 @@ class CommandService:
             if c.status in excluded:
                 continue
             for line in c.lines:
+                if line.menu_item_id is None:
+                    continue
                 ordered[line.menu_item_id] += (
                     line.accepted_qty if line.accepted_qty is not None else line.qty
                 )
@@ -152,7 +154,9 @@ class CommandService:
 
     # ── writing ────────────────────────────────────────────────────────────────
 
-    async def create(self, kitchen: Kitchen, chef: Chef, data: CommandCreateRequest) -> CommandResponse:
+    async def create(
+        self, kitchen: Kitchen, chef: Chef, data: CommandCreateRequest
+    ) -> CommandResponse:
         if data.id is not None:
             existing = await self._db.get(Command, data.id)
             if existing is not None:
@@ -173,6 +177,18 @@ class CommandService:
         items = {item.id: item for item in await self._menu_items(kitchen)}
         lines: list[CommandLine] = []
         for req in data.lines:
+            if req.menu_item_id is None:
+                # "Other item": no menu needed, nothing taken out of stock.
+                lines.append(
+                    CommandLine(
+                        menu_item_id=None,
+                        dish_name=req.name or "",
+                        qty=req.qty,
+                        unit_price=req.unit_price,
+                        unit_price_currency=kitchen.currency,
+                    )
+                )
+                continue
             item = items.get(req.menu_item_id)
             if item is None:
                 raise NotFoundError("Dish not found in this kitchen's menu.")
@@ -222,7 +238,9 @@ class CommandService:
             if line.id in partial:
                 taken = partial[line.id]
                 if taken < 0 or taken > line.qty:
-                    raise ValidationError("Accepted portions must be between 0 and the ordered quantity.")
+                    raise ValidationError(
+                        "Accepted portions must be between 0 and the ordered quantity."
+                    )
                 line.accepted_qty = taken
             else:
                 line.accepted_qty = line.qty
@@ -295,9 +313,11 @@ class CommandService:
             command.status = rules.done_status(command.type)
 
     async def _move_stock(self, kitchen: Kitchen, chef: Chef, command: Command, sign: int) -> None:
-        """sign −1: take the accepted portions' recipes out; +1: put them back."""
+        """sign -1: take the accepted portions' recipes out; +1: put them back."""
         use: dict[uuid.UUID, Decimal] = defaultdict(lambda: _ZERO)
         for line in command.lines:
+            if line.menu_item_id is None:
+                continue  # "Other item" lines have no recipe
             portions = Decimal(line.accepted_qty if line.accepted_qty is not None else line.qty)
             for need in await self._recipe(line.menu_item_id):
                 use[uuid.UUID(need.ingredient_id)] += need.qty_per_portion * portions
@@ -324,7 +344,11 @@ class CommandService:
         stock: dict[str, Decimal],
     ) -> StockCheckResponse:
         check = rules.stock_check(
-            [(line.qty, recipes.get(line.menu_item_id, [])) for line in command.lines], stock
+            [
+                (line.qty, recipes.get(line.menu_item_id, []) if line.menu_item_id else [])
+                for line in command.lines
+            ],
+            stock,
         )
         return StockCheckResponse(
             enough=check.enough,

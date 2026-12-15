@@ -56,6 +56,8 @@ class Ingredient(Base):
     # safety_buffer_fraction: override per ingredient (null → use SAFETY_BUFFER_FRACTION)
     safety_buffer_fraction: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Optional low-stock level set by the chef (round 3, R3); null = use the usage history.
+    low_stock_level: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     # Phase 9: the Food Bundles catalogue product this ingredient is. Its cost follows the
     # catalogue price ("every price is the Food Bundles price"). Null = custom ingredient.
     catalog_product_id: Mapped[uuid.UUID | None] = mapped_column(

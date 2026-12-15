@@ -96,8 +96,10 @@ class CommandLine(Base):
         nullable=False,
         index=True,
     )
-    menu_item_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=False
+    # Null for an "Other item" line recorded without a menu (round 3, R3): it has only a name,
+    # a quantity and an optional price, and takes nothing out of stock.
+    menu_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=True
     )
     dish_name: Mapped[str] = mapped_column(String(200), nullable=False)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)

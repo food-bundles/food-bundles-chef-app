@@ -56,7 +56,9 @@ class RequisitionService:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def suggested(self, kitchen: Kitchen, for_date: date | None = None) -> RequisitionResponse:
+    async def suggested(
+        self, kitchen: Kitchen, for_date: date | None = None
+    ) -> RequisitionResponse:
         today = kitchen_today(kitchen)
         target = for_date or today + timedelta(days=1)
         days = same_weekdays(target, settings.REQUISITION_SAME_WEEKDAYS)
@@ -64,10 +66,16 @@ class RequisitionService:
 
         recipes = RecipeRepository(self._db)
         items = (
-            await self._db.execute(
-                select(MenuItem).where(MenuItem.kitchen_id == kitchen.id, MenuItem.is_active.is_(True))
+            (
+                await self._db.execute(
+                    select(MenuItem).where(
+                        MenuItem.kitchen_id == kitchen.id, MenuItem.is_active.is_(True)
+                    )
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         expected: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
         for item in items:
             avg = average_portions(portions.get(item.id, {}), days)
@@ -99,7 +107,7 @@ class RequisitionService:
             if ing is None or not ing.is_active:
                 continue
             left = await inventory.current_stock(kitchen.id, ing_id)
-            s = suggest(
+            sug = suggest(
                 expected.get(ing_id, Decimal("0")),
                 shortages.get(ing_id, Decimal("0")),
                 left,
@@ -108,7 +116,7 @@ class RequisitionService:
                 yld,
                 settings.REQUISITION_ROUND_TO_PACK,
             )
-            if s.qty <= 0:
+            if sug.qty <= 0:
                 continue
             price = ing.cost_per_unit
             lines.append(
@@ -118,18 +126,22 @@ class RequisitionService:
                     name=ing.name,
                     unit=ing.unit,
                     left=left,
-                    need=s.need,
+                    need=sug.need,
                     pack_size=ing.selling_unit_size,
-                    suggested_qty=s.qty,
+                    suggested_qty=sug.qty,
                     price_per_unit=price,
                     currency=ing.cost_per_unit_currency or kitchen.currency,
                     fb_price=ing.catalog_product_id is not None,
-                    line_total=(s.qty * price) if price is not None else None,
+                    line_total=(sug.qty * price) if price is not None else None,
                 )
             )
         lines.sort(key=lambda line: line.name)
         total = sum(
-            (line.line_total for line in lines if line.line_total is not None and line.currency == kitchen.currency),
+            (
+                line.line_total
+                for line in lines
+                if line.line_total is not None and line.currency == kitchen.currency
+            ),
             Decimal("0"),
         )
         return RequisitionResponse(
@@ -142,13 +154,19 @@ class RequisitionService:
         out: dict[uuid.UUID, dict[date, int]] = defaultdict(lambda: defaultdict(int))
         excluded = settings.ORDERED_TODAY_EXCLUDES
         rows = await self._db.execute(
-            select(Command.service_date, CommandLine.menu_item_id, CommandLine.qty, CommandLine.accepted_qty)
+            select(
+                Command.service_date,
+                CommandLine.menu_item_id,
+                CommandLine.qty,
+                CommandLine.accepted_qty,
+            )
             .join(Command, Command.id == CommandLine.command_id)
             .where(
                 Command.kitchen_id == kitchen.id,
                 Command.service_date >= since,
                 Command.service_date <= until,
                 Command.status.not_in(excluded),
+                CommandLine.menu_item_id.is_not(None),  # "Other item" lines have no recipe
             )
         )
         command_days: set[tuple[uuid.UUID, date]] = set()
@@ -156,7 +174,11 @@ class RequisitionService:
             out[dish][day] += accepted if accepted is not None else qty
             command_days.add((dish, day))
         sales = await self._db.execute(
-            select(DailySaleRecord.sale_date, DailySaleRecord.menu_item_id, DailySaleRecord.portions_sold).where(
+            select(
+                DailySaleRecord.sale_date,
+                DailySaleRecord.menu_item_id,
+                DailySaleRecord.portions_sold,
+            ).where(
                 DailySaleRecord.kitchen_id == kitchen.id,
                 DailySaleRecord.sale_date >= since,
                 DailySaleRecord.sale_date <= until,

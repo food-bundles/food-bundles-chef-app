@@ -20,6 +20,8 @@ class IngredientCreateRequest(BaseModel):
     days_open_per_week: int = Field(7, ge=1, le=7)
     safety_buffer_fraction: Decimal | None = Field(None, gt=0, le=1)
     notes: str | None = None
+    # Optional low-stock level (round 3): amber below it, red below half of it.
+    low_stock_level: Decimal | None = Field(None, ge=0)
     # Food Bundles catalogue product: the cost is copied from its price when not given,
     # and follows it when the catalogue refreshes.
     catalog_product_id: uuid.UUID | None = None
@@ -39,6 +41,8 @@ class IngredientUpdateRequest(BaseModel):
     safety_buffer_fraction: Decimal | None = Field(None, gt=0, le=1)
     notes: str | None = None
     catalog_product_id: uuid.UUID | None = None
+    # Sent as null: the level is cleared (the usage rule applies again).
+    low_stock_level: Decimal | None = Field(None, ge=0)
 
 
 class IngredientResponse(BaseModel):
@@ -57,6 +61,7 @@ class IngredientResponse(BaseModel):
     safety_buffer_fraction: Decimal | None
     is_active: bool
     notes: str | None
+    low_stock_level: Decimal | None = None
     catalog_product_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime

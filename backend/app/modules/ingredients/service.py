@@ -51,6 +51,7 @@ class IngredientService:
             days_open_per_week=data.days_open_per_week,
             safety_buffer_fraction=data.safety_buffer_fraction,
             notes=data.notes,
+            low_stock_level=data.low_stock_level,
             catalog_product_id=data.catalog_product_id,
         )
         return await self._repo.create(ingredient)
@@ -72,6 +73,8 @@ class IngredientService:
     ) -> Ingredient:
         ingredient = await self._require_owned(kitchen, ingredient_id)
         changes = data.model_dump(exclude_none=True)
+        if "low_stock_level" in data.model_fields_set and data.low_stock_level is None:
+            ingredient.low_stock_level = None  # cleared on purpose
         requested_currency = changes.pop("cost_per_unit_currency", None)
         if "cost_per_unit" in changes:
             changes["cost_per_unit"] = check_unit_cost(changes["cost_per_unit"])
@@ -97,7 +100,6 @@ class IngredientService:
                 raise NotFoundError("Ingredient not found.")
             raise KitchenAccessDeniedError()
         return ingredient
-
 
 
 async def sync_catalog_prices(db: AsyncSession, product: CatalogProduct) -> int:
