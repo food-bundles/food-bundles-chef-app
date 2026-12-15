@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { persistStorage } from '@/lib/persist-storage';
-import type { FbProduct } from '@/api/fb-client';
+import { FB_INTERNAL_FIELDS, type FbProduct } from '@/api/fb-client';
 
 const MAX_PRODUCTS = 300;
 
@@ -44,13 +44,33 @@ export type FbProductCache = z.infer<typeof cacheSchema>;
 
 const keyFor = (accountKey: string) => `fb.products.cache.${accountKey}`;
 
+/** Whether stored text holds a Food Bundles internal field (e.g. its purchase price). */
+export function hasInternalField(raw: string): boolean {
+  return FB_INTERNAL_FIELDS.some((field) => raw.includes(`"${field}"`));
+}
+
+/** Rewrite the saved products of these accounts without internal fields. Never throws. */
+export async function scrubFbProductCaches(accountKeys: readonly string[]): Promise<void> {
+  for (const key of accountKeys) await readFbProductCache(key);
+}
+
 /** The saved products and categories for this account ('guest' when not connected). */
 export async function readFbProductCache(accountKey: string): Promise<FbProductCache | null> {
   try {
     const raw = await persistStorage.getItem(keyFor(accountKey));
     if (!raw) return null;
     const parsed = cacheSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success) {
+      // Unreadable: drop it rather than keep anything Food Bundles marked internal.
+      if (hasInternalField(raw)) await persistStorage.removeItem(keyFor(accountKey));
+      return null;
+    }
+    // A cache written before round 3 session 5 may hold Food Bundles' purchase price:
+    // rewrite it without (the schema keeps only the fields the app shows).
+    if (hasInternalField(raw)) {
+      await persistStorage.setItem(keyFor(accountKey), JSON.stringify(parsed.data));
+    }
+    return parsed.data;
   } catch {
     return null;
   }
@@ -80,7 +100,8 @@ export async function saveFbProductCache(
         ? update.categories.map((c) => ({ id: c.id, name: c.name }))
         : (current?.categories ?? []),
     };
-    await persistStorage.setItem(keyFor(accountKey), JSON.stringify(next));
+    // Parsing keeps only the shown fields: nothing else is ever written.
+    await persistStorage.setItem(keyFor(accountKey), JSON.stringify(cacheSchema.parse(next)));
   } catch {
     // Not cached: the list works online only.
   }

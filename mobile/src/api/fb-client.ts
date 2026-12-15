@@ -112,9 +112,32 @@ async function fbRequest<T>(path: string, options: RequestOptions<T>): Promise<T
       serverMessage: parsed.success ? parsed.data.message : undefined,
     });
   }
-  const parsed = options.schema.safeParse(json);
+  // Food Bundles' own figures never pass this point (not shown, cached or sent on).
+  const parsed = options.schema.safeParse(stripFbInternalFields(json));
   if (!parsed.success) throw new FbError('malformed', { status: response.status });
   return parsed.data;
+}
+
+/**
+ * Keys Food Bundles sends that are its internal business data, never for a customer:
+ * its own purchase price (cost) on products and customer-type prices.
+ */
+export const FB_INTERNAL_FIELDS: readonly string[] = ['purchasePrice'];
+
+/**
+ * Remove Food Bundles' internal fields at any depth (pure; returns a new value). Applied to
+ * every Food Bundles response before it is parsed, so no screen, cache or request can see them.
+ */
+export function stripFbInternalFields(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripFbInternalFields);
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(value)) {
+      if (!FB_INTERNAL_FIELDS.includes(key)) out[key] = stripFbInternalFields(inner);
+    }
+    return out;
+  }
+  return value;
 }
 
 // ── Sign-in ────────────────────────────────────────────────────────────────────

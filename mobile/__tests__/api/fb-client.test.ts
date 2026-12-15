@@ -4,6 +4,7 @@ import {
   fbErrorKind,
   fbErrorMessageKey,
   fbIdentifierField,
+  stripFbInternalFields,
   fbIsUnverified,
   fbListProducts,
   fbLogin,
@@ -280,5 +281,38 @@ describe('fbTokenExpired', () => {
 
   it('does not treat an unreadable token as expired', () => {
     expect(fbTokenExpired('not-a-jwt', now)).toBe(false);
+  });
+});
+
+describe("Food Bundles' purchase price", () => {
+  it('is removed at any depth', () => {
+    expect(
+      stripFbInternalFields({
+        data: [
+          { id: 'p', purchasePrice: 700, customerTypePrices: [{ price: 900, purchasePrice: 600 }] },
+        ],
+      }),
+    ).toEqual({ data: [{ id: 'p', customerTypePrices: [{ price: 900 }] }] });
+  });
+
+  it('never reaches the app from the products list', async () => {
+    fetchMock.mockResolvedValue(
+      respond(200, {
+        data: [
+          {
+            id: 'p1',
+            productName: 'Rice',
+            unitPrice: 1000,
+            purchasePrice: 700,
+            unit: 'kg',
+            customerTypePrices: [
+              { price: 900, purchasePrice: 600, customerType: { id: 'c', name: 'Restaurant' } },
+            ],
+          },
+        ],
+      }),
+    );
+    const { products } = await fbListProducts(null);
+    expect(JSON.stringify(products)).not.toContain('purchasePrice');
   });
 });

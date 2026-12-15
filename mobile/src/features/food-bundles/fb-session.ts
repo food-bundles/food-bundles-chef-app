@@ -11,6 +11,7 @@ import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { create } from 'zustand';
 import { FbError } from '@/api/fb-client';
+import { scrubFbProductCaches } from './fb-product-cache';
 
 export const FB_SESSION_KEY = 'fb.foodbundles.session';
 
@@ -95,6 +96,8 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
     } catch {
       link = null;
     }
+    // Clear Food Bundles' purchase price from any product cache written by an older version.
+    void scrubFbProductCaches(['guest', ...(link ? [link.accountId] : [])]);
     if (link && fbTokenExpired(link.token)) {
       set({ link: null, hasHydrated: true, expired: { restaurantName: link.restaurantName } });
       await clearStoredFbLink();

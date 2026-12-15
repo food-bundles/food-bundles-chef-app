@@ -1,5 +1,11 @@
 import type { FbProduct } from '@/api/fb-client';
-import { filterFbProducts, mergeFbProducts } from '@/features/food-bundles/fb-product-cache';
+import {
+  filterFbProducts,
+  hasInternalField,
+  mergeFbProducts,
+  readFbProductCache,
+  saveFbProductCache,
+} from '@/features/food-bundles/fb-product-cache';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
@@ -34,5 +40,38 @@ describe('offline product cache', () => {
     expect(filterFbProducts(list, ' rice ', null).map((p) => p.id)).toEqual(['a', 'c']);
     expect(filterFbProducts(list, '', 'grains').map((p) => p.id)).toEqual(['a', 'b']);
     expect(filterFbProducts(list, 'rice', 'flour').map((p) => p.id)).toEqual(['c']);
+  });
+});
+
+describe('Food Bundles purchase price', () => {
+  const kv = jest.requireMock<{
+    default: { getItem: jest.Mock; setItem: jest.Mock; removeItem: jest.Mock };
+  }>('expo-sqlite/kv-store').default;
+
+  beforeEach(() => {
+    kv.getItem.mockReset();
+    kv.setItem.mockReset();
+    kv.removeItem.mockReset();
+  });
+
+  it('rewrites a cache that still holds a purchase price', async () => {
+    const old = {
+      savedAt: '2026-12-15T10:00:00Z',
+      products: [{ ...product('a', 'Rice'), purchasePrice: 700 }],
+      categories: [],
+    };
+    kv.getItem.mockResolvedValue(JSON.stringify(old));
+    const cache = await readFbProductCache('acc-1');
+    expect(cache?.products[0]).not.toHaveProperty('purchasePrice');
+    const written = String(kv.setItem.mock.calls[0]![1]);
+    expect(written).not.toContain('purchasePrice');
+    expect(hasInternalField(written)).toBe(false);
+  });
+
+  it('never writes a purchase price when saving products', async () => {
+    kv.getItem.mockResolvedValue(null);
+    const leaked = { ...product('a', 'Rice'), purchasePrice: 700 } as FbProduct;
+    await saveFbProductCache('acc-1', { products: [leaked] });
+    expect(String(kv.setItem.mock.calls[0]![1])).not.toContain('purchasePrice');
   });
 });
