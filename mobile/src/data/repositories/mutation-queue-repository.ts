@@ -15,7 +15,9 @@ export type MutationOperation =
   // Phase 9: commands and counts work offline during service.
   | 'command.create'
   | 'command.action'
-  | 'stock.count';
+  | 'stock.count'
+  // Round 3: a stock item added offline (the phone chooses its id) with its opening quantity.
+  | 'stock.create_item';
 
 export interface QueuedMutation {
   id: string;

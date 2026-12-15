@@ -110,7 +110,8 @@
     "sendError": "Couldn't save the requisition. Check your connection and try again.",
     "orderNoteFb": "Requisition ordered on Food Bundles",
     "fbError": {
-      "cart_busy": "The restaurant's Food Bundles cart already has items. Ask them to order or empty it, then try again.",
+      "cart_busy_one": "The restaurant's Food Bundles cart has {{count}} item someone else added. Nothing was changed or ordered. Ask them to order or remove it, then try again.",
+      "cart_busy_other": "The restaurant's Food Bundles cart has {{count}} items someone else added. Nothing was changed or ordered. Ask them to order or remove them, then try again.",
       "nothing_matched": "None of these items are in the Food Bundles catalogue. Share the list on WhatsApp instead.",
       "no_payment_method": "This payment method is not available on Food Bundles right now. Choose another way."
     },
@@ -156,7 +157,13 @@
     "marketPriceInvalid": "Type a price, for example 1500.",
     "fbCheaper": "Food Bundles is cheaper by {{diff}}/{{unit}}",
     "marketCheaper": "The market is cheaper by {{diff}}/{{unit}}",
-    "samePrice": "Same price: Food Bundles stays the default"
+    "samePrice": "Same price: Food Bundles stays the default",
+    "priceAtConfirmation": "Price at confirmation",
+    "unpricedNote_one": "{{count}} item has no price yet: it is priced at confirmation and is not in the total.",
+    "unpricedNote_other": "{{count}} items have no price yet: they are priced at confirmation and are not in the total.",
+    "msgTotalUnknown": "Total: price at confirmation (Food Bundles prices)",
+    "orderButton": "Order",
+    "theRestaurant": "The restaurant"
   },
   "foodBundles": {
     "errors": {
@@ -196,5 +203,92 @@
       "disconnectTitle": "Disconnect Food Bundles?",
       "disconnectMessage": "You will stop ordering for {{restaurant}} until you sign in again."
     }
+  },
+  "fbProducts": {
+    "search": "Search Food Bundles products",
+    "allCategories": "All",
+    "addNamed": "Add {{name}}, {{price}}",
+    "none": "No Food Bundles product matches. Add it as a custom item below.",
+    "noneSaved": "No saved product matches. Connect to the internet to see all Food Bundles products.",
+    "offline": "Offline: these are the products saved on this phone. Prices may have changed.",
+    "custom": "Add a custom item",
+    "customNamed": "Add “{{name}}” as a custom item",
+    "customName": "Item name"
+  },
+  "fbSetup": {
+    "title": "Set up ordering",
+    "intro": "To order on Food Bundles, connect a Food Bundles account. Choose one:",
+    "createTitle": "Create my restaurant on Food Bundles",
+    "createBody": "New to Food Bundles? We fill in your kitchen's details and you confirm your phone with a code.",
+    "signInTitle": "Sign in with my Food Bundles account",
+    "signInBody": "Use the phone, email or TIN and the password of your restaurant's account.",
+    "affiliateTitle": "Use an account a restaurant made for me",
+    "affiliateBody": "The restaurant added you on Food Bundles and gave you a sign-in.",
+    "passwordNote": "Your password goes to Food Bundles only. The app never stores it.",
+    "expiredTitle": "Sign in again",
+    "expiredBody": "Your Food Bundles sign-in for {{restaurant}} has ended. Sign in again to keep ordering.",
+    "expiredBodyUnnamed": "Your Food Bundles sign-in has ended. Sign in again to keep ordering.",
+    "signInAgain": "Sign in again",
+    "signInIntro": "Sign in with your restaurant's Food Bundles account: phone, email or TIN, and the password.",
+    "unverified": "This account's phone is not verified yet. Enter the code Food Bundles sent by SMS.",
+    "enterCode": "Enter the code",
+    "manageConnection": "Food Bundles connection",
+    "useOtherAccount": "Use another account",
+    "againIntro": "Food Bundles sign-ins last 24 hours. Enter your password to keep ordering for {{restaurant}}.",
+    "againIntroUnnamed": "Food Bundles sign-ins last 24 hours. Enter your password to keep ordering.",
+    "againKept": "Your requisition and cart are kept. Nothing is lost.",
+    "otherAccount": "Use another account"
+  },
+  "fbRegister": {
+    "title": "Create my restaurant",
+    "intro": "We filled in what we know. Check it: Food Bundles uses these details for your orders and invoices.",
+    "name": "Restaurant or business name",
+    "phone": "Phone",
+    "email": "Email",
+    "tin": "TIN (9 digits)",
+    "password": "Food Bundles password",
+    "confirm": "Repeat the password",
+    "smsNote": "Food Bundles sends a 6-digit code to this phone by SMS. Your password goes to Food Bundles only and is never stored in the app.",
+    "create": "Create my restaurant",
+    "creating": "Creating…",
+    "otpIntro": "Enter the 6-digit code Food Bundles sent to your phone by SMS. It is valid for 48 hours.",
+    "code": "Code",
+    "verify": "Verify and connect",
+    "verifying": "Verifying…",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {{seconds}} s",
+    "resent": "A new code was sent. Codes are 6 digits and valid for 48 hours.",
+    "signInInstead": "Sign in with that account instead",
+    "errors": {
+      "required": "Required",
+      "name_short": "At least 2 characters",
+      "email_invalid": "Enter a valid email",
+      "phone_invalid": "Enter a valid phone number",
+      "tin_invalid": "A TIN is 9 digits and not all zeros",
+      "password_short": "At least {{min}} characters",
+      "confirm_mismatch": "The passwords do not match"
+    },
+    "refused": {
+      "tin_taken": "A Food Bundles account already uses this TIN. Sign in with that account instead.",
+      "contact_taken": "This phone or email already has a Food Bundles account. Sign in with it instead.",
+      "tin_invalid": "Food Bundles did not accept this TIN. Check the 9 digits.",
+      "otp_invalid": "This code is wrong or has expired. Check it or send a new code."
+    },
+    "otpWrong_one": "Wrong code. {{count}} try left before a short wait.",
+    "otpWrong_other": "Wrong code. {{count}} tries left before a short wait.",
+    "otpWait": "Too many wrong codes. Wait {{seconds}} s, then try again or send a new code."
+  },
+  "fbCart": {
+    "title_one": "Your Food Bundles cart already has {{count}} line",
+    "title_other": "Your Food Bundles cart already has {{count}} lines",
+    "body": "This app did not add them (maybe from another phone or before a reinstall). Choose what to order:",
+    "replace": "Use my list instead (clear these lines)",
+    "keep": "Keep these lines too",
+    "replaceTitle": "Clear these lines?",
+    "replaceMessage_one": "{{count}} line will be removed from your Food Bundles cart and only your list is ordered.",
+    "replaceMessage_other": "{{count}} lines will be removed from your Food Bundles cart and only your list is ordered.",
+    "keepTitle": "Order these lines too?",
+    "keepMessage_one": "{{count}} line stays in the cart and is ordered with your list.",
+    "keepMessage_other": "{{count}} lines stay in the cart and are ordered with your list."
   }
 }

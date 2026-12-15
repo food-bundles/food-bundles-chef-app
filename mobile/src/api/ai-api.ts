@@ -1,6 +1,7 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 import { responseToApiError, throwToApiError } from './errors';
 import { getAccessToken } from './http-client';
+import { requireAiNotice } from '@/features/ai/ai-client';
 
 // ── DTOs ──────────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,7 @@ export async function assessQuality(
   productName: string,
   expectedUnit: string,
 ): Promise<QualityAssessmentResponseDto> {
+  await requireAiNotice(); // no photo is sent before the AI notice was accepted
   // Use FormData — this endpoint accepts multipart/form-data
   const form = new FormData();
   form.append('product_name', productName);
@@ -83,6 +85,7 @@ export async function transcribeAudio(
   language: 'en' | 'fr' | 'rw',
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<TranscriptionResponseDto> {
+  await requireAiNotice(); // no voice clip is sent before the AI notice was accepted
   const form = new FormData();
   form.append('language', language);
   // expo-audio HIGH_QUALITY preset records AAC in an .m4a container.

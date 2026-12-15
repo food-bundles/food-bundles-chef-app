@@ -30,6 +30,10 @@ ios/build/
 GoogleService-Info.plist
 google-services.json
 
+# Photos saved by the local storage provider (LOCAL_STORAGE_PATH="./storage" is relative to where
+# the server starts; backend/.gitignore covers backend/storage)
+/storage/
+
 # Environment files — allow only safe examples
 .env
 .env.local

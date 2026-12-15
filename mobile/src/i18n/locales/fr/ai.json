@@ -27,7 +27,8 @@
       "server": "Une erreur s'est produite — réessayez.",
       "too_small": "Le menu ou le document est trop petit sur la photo — rapprochez-vous.",
       "refused": "Je ne peux pas vous aider avec cela. Posez une question sur votre menu, votre stock, vos ventes ou vos livraisons.",
-      "interrupted": "Réponse interrompue. Touchez Réessayer pour redemander."
+      "interrupted": "Réponse interrompue. Touchez Réessayer pour redemander.",
+      "notice_required": "L'IA n'a pas été utilisée : rien n'a été envoyé. Remplissez à la main, ou appuyez de nouveau sur le bouton IA pour lire l'avis."
     },
     "consent": {
       "title": "Aide de l'IA pour les photos et la voix",
@@ -44,7 +45,8 @@
       "delivery_note": "Bon de livraison"
     },
     "notice": {
-      "eyebrow": "Avant de commencer"
+      "eyebrow": "Avant de commencer",
+      "declineHint": "Votre choix est enregistré. L'IA n'est pas utilisée tant que vous n'appuyez pas sur Continuer."
     }
   },
   "clarify": {

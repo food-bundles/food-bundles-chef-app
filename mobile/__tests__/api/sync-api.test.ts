@@ -34,6 +34,26 @@ describe('translateMutations', () => {
       expect(mapped[0]!.operation_type).toBe('record_inventory');
     });
 
+    it('maps stock.create_item → create_stock_item with the phone-chosen id (round 3)', () => {
+      const m = makeMutation({
+        operation: 'stock.create_item',
+        payload: { resourceId: 'item-1', ingredient_id: 'item-1', name: 'Rice', unit: 'kg', quantity: '10' },
+      });
+      const { mapped, unsupported } = translateMutations([m]);
+      expect(unsupported).toHaveLength(0);
+      expect(mapped[0]!.operation_type).toBe('create_stock_item');
+      expect(mapped[0]!.resource_id).toBe('item-1');
+      expect(mapped[0]!.payload).toEqual({ ingredient_id: 'item-1', name: 'Rice', unit: 'kg', quantity: '10' });
+    });
+
+    it('keeps the Adjust direction for record_inventory (round 3)', () => {
+      const m = makeMutation({
+        operation: 'stock.update_quantity',
+        payload: { resourceId: 'item-1', ingredient_id: 'item-1', quantity: '2', change: 'remove' },
+      });
+      expect(translateMutations([m]).mapped[0]!.payload).toMatchObject({ change: 'remove' });
+    });
+
     it('maps order.submit → submit_order', () => {
       const m = makeMutation({ operation: 'order.submit' });
       const { mapped } = translateMutations([m]);

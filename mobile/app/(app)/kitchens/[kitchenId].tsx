@@ -19,6 +19,7 @@ import { imageSource, useKitchenImage } from '@/features/media/usePhotos';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, radius, spacing } from '@/lib/theme';
 import type { FormAction } from '@/components/ui/FormActionButton';
+import { photoErrorKey } from '@/features/media/photo-errors';
 
 export default function KitchenDetailScreen() {
   const { t } = useTranslation();
@@ -175,7 +176,7 @@ export default function KitchenDetailScreen() {
           </Text>
         ) : kitchenImage.isError ? (
           <Text style={{ color: tk.danger, fontSize: fontSize.sm, textAlign: 'center' }} accessibilityRole="alert">
-            {t('media.photoFailed')}
+            {t(photoErrorKey(kitchenImage.error))}
           </Text>
         ) : null}
         {updateKitchen.isError || archiveKitchen.isError ? (

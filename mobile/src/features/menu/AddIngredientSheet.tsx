@@ -33,6 +33,8 @@ export interface AddIngredientSheetProps {
   secondaryAction?: { label: string; onPress: () => void };
   /** Sheet title (defaults to "Add ingredient"). */
   title?: string;
+  /** "item" in the requisition ("Add a custom item"), "ingredient" in recipes (default). */
+  customWord?: 'ingredient' | 'item';
   onAdd: (line: DraftLine) => void;
   onClose: () => void;
 }
@@ -65,9 +67,11 @@ export function AddIngredientSheet({
   currency,
   secondaryAction,
   title,
+  customWord = 'ingredient',
   onAdd,
   onClose,
 }: AddIngredientSheetProps) {
+  const item = customWord === 'item';
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const [query, setQuery] = useState('');
@@ -135,7 +139,7 @@ export function AddIngredientSheet({
         {custom ? (
           <View style={styles.custom}>
             <Text style={[styles.hint, { color: tk.textMuted }]}>{t('dish.customHint')}</Text>
-            <AppTextField label={t('dish.customName')} value={custom.name} onChangeText={(name) => setCustom({ ...custom, name })} />
+            <AppTextField label={item ? t('fbProducts.customName') : t('dish.customName')} value={custom.name} onChangeText={(name) => setCustom({ ...custom, name })} />
             <View style={styles.units}>
               {BASE_UNITS.map((u) => (
                 <SelectableChip key={u} label={u} selected={custom.unit === u} onPress={() => setCustom({ ...custom, unit: u })} />
@@ -148,7 +152,7 @@ export function AddIngredientSheet({
               onChangeText={(price) => setCustom({ ...custom, price: price.replace(/[^0-9.,]/g, '') })}
             />
             <AppButton
-              label={t('dish.addCustom')}
+              label={item ? t('fbProducts.custom') : t('dish.addCustom')}
               size="lg"
               disabled={!custom.name.trim()}
               onPress={() => {
@@ -174,12 +178,16 @@ export function AddIngredientSheet({
                   <AppPressable
                     onPress={() => setCustom({ name: query.trim(), unit: 'kg', price: '' })}
                     accessibilityRole="button"
-                    accessibilityLabel={query.trim() ? t('dish.addCustomNamed', { name: query.trim() }) : t('dish.addCustom')}
+                    accessibilityLabel={query.trim()
+                        ? t(item ? 'fbProducts.customNamed' : 'dish.addCustomNamed', { name: query.trim() })
+                        : t(item ? 'fbProducts.custom' : 'dish.addCustom')}
                     style={({ pressed }) => [styles.footerRow, { borderColor: tk.border }, pressed && styles.pressed]}
                   >
                     <Plus size={18} color={tk.link} />
                     <Text style={[styles.footerText, { color: tk.link }]}>
-                      {query.trim() ? t('dish.addCustomNamed', { name: query.trim() }) : t('dish.addCustom')}
+                      {query.trim()
+                        ? t(item ? 'fbProducts.customNamed' : 'dish.addCustomNamed', { name: query.trim() })
+                        : t(item ? 'fbProducts.custom' : 'dish.addCustom')}
                     </Text>
                   </AppPressable>
                   {secondaryAction ? (

@@ -23,6 +23,8 @@ export interface DraftReqLine extends ReqLine {
   left: number | null;
   need: number | null;
   fbPrice: boolean;
+  /** Food Bundles product id when picked from the Food Bundles products (round 3, R4). */
+  fbProductId?: string | null;
   /** Typed by the chef: not in any catalogue (sent as free text). Older drafts omit it. */
   custom?: boolean;
   /** Optional note for the supplier (custom items). */

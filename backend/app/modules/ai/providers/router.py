@@ -167,6 +167,8 @@ class ProviderRouter:
             request = replace(request, tier=catalog.cheaper_tier(request.tier))
 
         order = self.order(policy)
+        # The configured primary, before the canary narrows the order to Meta.
+        configured_primary = order[0] if order else None
         # Step 3 canary: kitchens and features outside it are served by Meta only.
         outside_canary = "anthropic" in order and not await self._canary.includes(
             request.kitchen_id, request.feature
@@ -227,7 +229,7 @@ class ProviderRouter:
                 breaker.record_success()
                 health.record_success(name, result.latency_ms)
                 served_usage = billed[-1].usage if billed else result.usage
-                is_primary = name == order[0]
+                is_primary = name == configured_primary
                 routed = Routed(
                     value=value,
                     provider=name,
@@ -431,7 +433,6 @@ class ProviderRouter:
             repaired=repaired,
         )
 
-
     # ── streaming (Step 1b) ────────────────────────────────────────────────────
 
     async def stream(
@@ -461,6 +462,8 @@ class ProviderRouter:
             request = replace(request, tier=catalog.cheaper_tier(request.tier))
 
         order = self.order(policy)
+        # The configured primary, before the canary narrows the order to Meta.
+        configured_primary = order[0] if order else None
         outside_canary = "anthropic" in order and not await self._canary.includes(
             request.kitchen_id, request.feature
         )
@@ -577,11 +580,15 @@ class ProviderRouter:
                     raise AiStreamInterruptedError() from None
                 breaker.record_success()
                 health.record_success(name, final.latency_ms if final else 0)
-                is_primary = name == order[0]
+                is_primary = name == configured_primary
                 served_fallback = None if is_primary else fallback_reason
                 served_skip = None if is_primary or fallback_reason else skip_reason
                 outcome = (
-                    "fallback" if served_fallback else "primary_skipped" if served_skip else "success"
+                    "fallback"
+                    if served_fallback
+                    else "primary_skipped"
+                    if served_skip
+                    else "success"
                 )
                 self._log(
                     request,
@@ -630,7 +637,6 @@ class ProviderRouter:
         raise AiProviderError(f"{request.feature} provider error")
 
 
-
 @dataclass
 class StreamEvent(Generic[T]):
     """`delta`: raw text as it arrives; `done`: the parsed value (last event)."""
@@ -641,13 +647,19 @@ class StreamEvent(Generic[T]):
     value: T | None = None
 
 
-async def _single_chunk(provider: LLMProvider, request: LLMRequest, timeout: float) -> AsyncIterator[StreamChunk]:
+async def _single_chunk(
+    provider: LLMProvider, request: LLMRequest, timeout: float
+) -> AsyncIterator[StreamChunk]:
     """Providers without streaming (Meta): the whole answer is the first and only chunk."""
-    result = await asyncio.wait_for(provider.generate(request, timeout), timeout=timeout + _DEADLINE_GRACE_SECONDS)
+    result = await asyncio.wait_for(
+        provider.generate(request, timeout), timeout=timeout + _DEADLINE_GRACE_SECONDS
+    )
     yield StreamChunk(text=result.text, final=result)
 
 
-def _stream_of(provider: LLMProvider, request: LLMRequest, timeout: float) -> AsyncIterator[StreamChunk]:
+def _stream_of(
+    provider: LLMProvider, request: LLMRequest, timeout: float
+) -> AsyncIterator[StreamChunk]:
     streamer = getattr(provider, "stream", None)
     if streamer is not None:
         return cast(AsyncIterator[StreamChunk], streamer(request, timeout))

@@ -1,5 +1,6 @@
 import { request } from './http-client';
 import type { ClarifyOption, ScanAnswers } from '@/features/ai/schemas';
+import { requireAiNotice } from '@/features/ai/ai-client';
 
 // ── DTOs ──────────────────────────────────────────────────────────────────────
 
@@ -56,6 +57,11 @@ export interface AgentRequest {
   language?: 'en' | 'fr' | 'rw';
   /** Finish a draft proposal with the chef's answer to a server question (no model call). */
   resolve?: { draft: ActionProposal; answers: ScanAnswers } | null;
+}
+
+/** True when a message in the turn carries a photo (sent only after the AI notice). */
+export function agentTurnHasImage(body: AgentRequest): boolean {
+  return body.messages.some((m) => Boolean(m.image_data));
 }
 
 export interface AgentResponse {
@@ -120,12 +126,14 @@ export interface ReceiveDeliveryParams {
 
 // ── API call ──────────────────────────────────────────────────────────────────
 
-export function agentTurn(
+export async function agentTurn(
   kitchenId: string,
   body: AgentRequest,
   signal?: AbortSignal,
   requestId?: string,
 ): Promise<AgentResponse> {
+  // A photo attached to a chat message is sent only after the AI notice was accepted.
+  if (agentTurnHasImage(body)) await requireAiNotice();
   return request<AgentResponse>(`/kitchens/${kitchenId}/ai/agent`, {
     method: 'POST',
     body,

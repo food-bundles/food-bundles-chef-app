@@ -1,5 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { fbAffiliateAccount, fbLogin, fbSwitchRole, type FbSession } from '@/api/fb-client';
+import {
+  fbAffiliateAccount,
+  fbLogin,
+  fbSwitchRole,
+  fbVerifyOtp,
+  type FbSession,
+} from '@/api/fb-client';
 import { updateProfile } from '@/api/auth-api';
 import { fbConnectStep } from './fb-connect';
 import { useFbSessionStore, type FbLink } from './fb-session';
@@ -10,7 +16,8 @@ export type FbConnectResult =
   /** Signed in, but the account cannot order for a restaurant. Nothing is saved. */
   | { status: 'not_affiliate' };
 
-async function linkFor(session: FbSession): Promise<FbConnectResult> {
+/** Turn a Food Bundles session into a connection (switching to the affiliate role if needed). */
+export async function linkFor(session: FbSession): Promise<FbConnectResult> {
   const step = fbConnectStep(session.role, session.roles);
   if (step === 'not_affiliate') return { status: 'not_affiliate' };
   if (step === 'switch_to_affiliate') {
@@ -27,6 +34,9 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
         kind: 'restaurant',
         restaurantName: session.name ?? '',
         permissions: [],
+        role: session.role,
+        // A restaurant account's own profile says its customer type (null = none).
+        customerTypeId: session.customerTypeId ?? null,
       },
     };
   }
@@ -40,8 +50,35 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
       kind: 'affiliate',
       restaurantName: account.restaurantName,
       permissions: account.permissions,
+      // The restaurant's customer type is not visible to an affiliate: left unknown.
     },
   };
+}
+
+/** Remember the identifier the chef signed in with (to prefill "sign in again"). */
+export function withIdentifier(result: FbConnectResult, identifier: string): FbConnectResult {
+  if (result.status !== 'connected') return result;
+  return { ...result, link: { ...result.link, identifier } };
+}
+
+/**
+ * Save a connection: the token in secure storage, the restaurant (name and id) on the
+ * chef's profile. The profile update is best effort (offline keeps the connection).
+ */
+async function keep(result: FbConnectResult, save: (link: FbLink) => Promise<void>) {
+  if (result.status !== 'connected') return result;
+  await save(result.link);
+  if (result.link.restaurantName) {
+    try {
+      await updateProfile({
+        restaurant_id: result.restaurantId,
+        restaurant_name: result.link.restaurantName,
+      });
+    } catch {
+      // The connection itself is saved; the profile label is refreshed on the next connect.
+    }
+  }
+  return result;
 }
 
 /**
@@ -52,21 +89,28 @@ async function linkFor(session: FbSession): Promise<FbConnectResult> {
 export function useFbConnect() {
   const save = useFbSessionStore((s) => s.save);
   return useMutation({
-    mutationFn: async (input: { identifier: string; password: string }) => {
-      const result = await linkFor(await fbLogin(input.identifier, input.password));
-      if (result.status !== 'connected') return result;
-      await save(result.link);
-      if (result.link.restaurantName) {
-        try {
-          await updateProfile({
-            restaurant_id: result.restaurantId,
-            restaurant_name: result.link.restaurantName,
-          });
-        } catch {
-          // The connection itself is saved; the profile label is refreshed on the next connect.
-        }
-      }
-      return result;
+    mutationFn: async (input: { identifier: string; password: string }) =>
+      keep(
+        withIdentifier(
+          await linkFor(await fbLogin(input.identifier, input.password)),
+          input.identifier,
+        ),
+        save,
+      ),
+  });
+}
+
+/**
+ * Verify a new restaurant's phone with the code Food Bundles sent, then connect it
+ * like a sign-in (the verify reply carries the token).
+ */
+export function useFbVerifyAndConnect() {
+  const save = useFbSessionStore((s) => s.save);
+  return useMutation({
+    mutationFn: async (input: { phone: string; otp: string; restaurantName: string }) => {
+      const session = await fbVerifyOtp(input.phone, input.otp);
+      const result = await linkFor({ ...session, name: session.name ?? input.restaurantName });
+      return keep(withIdentifier(result, input.phone), save);
     },
   });
 }

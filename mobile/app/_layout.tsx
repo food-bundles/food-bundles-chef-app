@@ -25,6 +25,7 @@ import { initNotificationHandler } from '@/services/notifications';
 import i18n from '@/i18n';
 import { restoreLanguage } from '@/i18n/language';
 import { darkTheme } from '@/lib/theme';
+import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -131,6 +132,8 @@ function AppShell() {
               contentStyle: { backgroundColor: tokens.surface },
             }}
           />
+          {/* The AI notice, shown when an AI feature is tapped before it was accepted. */}
+          <AiNoticeHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>

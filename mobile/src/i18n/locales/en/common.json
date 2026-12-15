@@ -69,6 +69,9 @@
     "removePhoto": "Remove photo",
     "photoSaved": "Photo saved",
     "photoFailed": "The photo could not be saved. Check your connection and try again.",
+    "photoWrongType": "Only JPEG, PNG or WebP photos can be saved. Choose another photo.",
+    "photoTooLarge": "This photo is too large. Choose a smaller photo.",
+    "photoStorageDown": "Photos cannot be saved right now. Try again later.",
     "uploading": "Saving photo…"
   }
 }

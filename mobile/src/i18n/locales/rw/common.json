@@ -69,6 +69,9 @@
     "removePhoto": "Siba ifoto",
     "photoSaved": "Ifoto yabitswe",
     "photoFailed": "Ifoto ntiyabitswe. Reba murandasi yawe wongere ugerageze.",
+    "photoWrongType": "Amafoto ya JPEG, PNG cyangwa WebP gusa ni yo abikwa. Hitamo indi foto.",
+    "photoTooLarge": "Iyi foto ni nini cyane. Hitamo foto ntoya.",
+    "photoStorageDown": "Amafoto ntashobora kubikwa ubu. Ongera ugerageze nyuma.",
     "uploading": "Ifoto irimo kubikwa…"
   }
 }

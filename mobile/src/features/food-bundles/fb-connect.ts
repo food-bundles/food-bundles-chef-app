@@ -46,3 +46,29 @@ export type FbLinkKind = 'affiliate' | 'restaurant';
 export function fbCanPlaceOrders(kind: FbLinkKind, permissions: readonly string[]): boolean {
   return kind === 'restaurant' || permissions.includes(FB_PERMISSION_PLACE_ORDERS);
 }
+
+/** Where the chef stands with ordering on Food Bundles. */
+export type FbSetupState =
+  /** EXPO_FB_BACKEND_API_BASE_URL is empty in this build. */
+  | 'not_configured'
+  /** The last connection ended (401 or expired token): sign in again. */
+  | 'expired'
+  /** No connection yet: the "Set up ordering" choices. */
+  | 'not_connected'
+  /** Connected as an affiliate without the orders.place permission. */
+  | 'no_order_permission'
+  | 'ready';
+
+/**
+ * Decide the setup state. The requisition's Order button opens the send screen only when
+ * this is 'ready'; otherwise it opens Set up ordering.
+ */
+export function fbSetupState(
+  configured: boolean,
+  link: { kind: FbLinkKind; permissions: readonly string[] } | null,
+  expired: boolean,
+): FbSetupState {
+  if (!configured) return 'not_configured';
+  if (!link) return expired ? 'expired' : 'not_connected';
+  return fbCanPlaceOrders(link.kind, link.permissions) ? 'ready' : 'no_order_permission';
+}

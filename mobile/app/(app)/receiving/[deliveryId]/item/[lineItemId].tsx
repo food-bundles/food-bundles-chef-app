@@ -15,6 +15,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useDeliveryDetail } from '@/features/receiving/useDeliveries';
 import { usePendingDecisions } from '@/features/receiving/pendingDecisions';
 import { assessQuality } from '@/api/ai-api';
+import { AiError } from '@/features/ai/ai-client';
 import { ApiError } from '@/api/errors';
 import { isShortDelivery } from '@/domain/calculations/purchasing';
 import { MAX_PHOTO_SIZE_BYTES } from '@/constants';
@@ -154,10 +155,13 @@ export default function LineItemReceiveScreen() {
       }
     } catch (err) {
       const is503 = err instanceof ApiError && err.status === 503;
+      const noNotice = err instanceof AiError && err.code === 'notice_required';
       setAssessError(
-        is503
-          ? t('receiving.aiUnavailable')
-          : t('receiving.assessmentFailed'),
+        noNotice
+          ? t('ai.errors.notice_required')
+          : is503
+            ? t('receiving.aiUnavailable')
+            : t('receiving.assessmentFailed'),
       );
     } finally {
       setAssessing(false);
