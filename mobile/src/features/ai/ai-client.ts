@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { API_BASE_URL } from '@/api/config';
 import { ApiError } from '@/api/errors';
 import { getAccessToken, request } from '@/api/http-client';
+import { hasAiConsent } from './consent';
 import type { PreparedImage } from './image-prep';
 
 /**
@@ -22,6 +23,8 @@ export type AiErrorCode =
   | 'refused'
   /** Step 1b: the streamed reply broke after text was shown (offer Retry). */
   | 'interrupted'
+  /** The AI notice was not accepted: nothing was sent (round 3). */
+  | 'notice_required'
   | 'auth'
   | 'server';
 
@@ -50,6 +53,29 @@ export const AI_TIMEOUTS = {
   chat: 40_000,
   transcribe: 30_000,
 } as const;
+
+/** Shows the AI notice and resolves true only when the chef tapped Continue. */
+export type AiNoticeAsker = () => Promise<boolean>;
+
+let noticeAsker: AiNoticeAsker | null = null;
+
+/** The signed-in layout registers the notice sheet here (null when it unmounts). */
+export function setAiNoticeAsker(asker: AiNoticeAsker | null): void {
+  noticeAsker = asker;
+}
+
+/**
+ * No photo or voice data leaves the phone before the AI notice was accepted (round 3). Every
+ * call that sends a photo, an image or a voice clip awaits this first. When the notice was not
+ * accepted on this phone it is shown (the chef tapped an AI feature); "Not now" or no sheet
+ * means nothing is sent and `AiError('notice_required')` is thrown, so the screen falls back to
+ * manual entry.
+ */
+export async function requireAiNotice(): Promise<void> {
+  if (await hasAiConsent()) return;
+  const asked = noticeAsker ? await noticeAsker() : false;
+  if (!asked || !(await hasAiConsent())) throw new AiError('notice_required');
+}
 
 /** Random request ID for tracing a call across app logs and server logs. Not a security token. */
 export function newRequestId(): string {
@@ -177,6 +203,7 @@ function sendMultipart(
  * progress), retries transport/5xx failures twice, and validates the JSON response.
  */
 export async function aiUpload<T>(opts: AiUploadOptions<T>): Promise<T> {
+  await requireAiNotice();
   const token = await getAccessToken();
   return withRetry(async () => {
     const requestId = newRequestId();

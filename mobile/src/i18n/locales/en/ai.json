@@ -27,7 +27,8 @@
       "server": "Something went wrong — try again.",
       "too_small": "The menu or document is too small in the photo — move closer.",
       "refused": "I can't help with that. Try asking about your menu, stock, sales or deliveries.",
-      "interrupted": "Response interrupted. Tap Retry to ask again."
+      "interrupted": "Response interrupted. Tap Retry to ask again.",
+      "notice_required": "AI was not used: nothing was sent. Fill this in by hand, or tap the AI button again to read the notice."
     },
     "consent": {
       "title": "AI help with photos and voice",
@@ -44,7 +45,8 @@
       "delivery_note": "Delivery note"
     },
     "notice": {
-      "eyebrow": "Before you start"
+      "eyebrow": "Before you start",
+      "declineHint": "Your choice is saved. AI is not used until you tap Continue."
     }
   },
   "clarify": {

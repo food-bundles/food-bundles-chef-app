@@ -16,7 +16,11 @@ import {
   type StartMode,
   type StartRoute,
 } from '@/domain/rules/onboarding';
-import { hasAiConsent } from '@/features/ai/consent';
+import {
+  hasAiConsent,
+  hasAiNoticeDismissed,
+  rememberAcceptanceFromServer,
+} from '@/features/ai/consent';
 import { isSupportedLanguage } from '@/i18n/device-language';
 import { currentLanguage, setAppLanguage } from '@/i18n/language';
 import { useKitchenStore } from '@/store/kitchen-store';
@@ -103,12 +107,16 @@ export async function resolveStartRoute(mode: StartMode = 'start'): Promise<Star
 
     const noticeOnServer = Boolean(profile.ai_disclosure_accepted_at);
     const noticeOnPhone = await hasAiConsent();
+    // Accepted with Continue on another phone or before a reinstall: keep it on this phone too,
+    // so the AI client does not show the notice again.
+    if (noticeOnServer && !noticeOnPhone) await rememberAcceptanceFromServer();
     const facts = {
       name: profile.name,
       language: profile.language,
       onboardingCompletedAt: profile.onboarding_completed_at,
       activeKitchenCount: kitchens.filter((k) => !k.archived_at).length,
       aiNoticeAccepted: noticeOnServer || noticeOnPhone,
+      aiNoticeDismissed: await hasAiNoticeDismissed(),
     };
     const plan = planStart(facts, mode);
     const state = onboardingStateFromFacts(facts);

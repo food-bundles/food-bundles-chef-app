@@ -11,8 +11,8 @@
  */
 import { API_BASE_URL } from './config';
 import { getAccessToken } from './http-client';
-import type { AgentRequest, AgentResponse } from './agent-api';
-import { AiError, type AiErrorCode } from '@/features/ai/ai-client';
+import { agentTurnHasImage, type AgentRequest, type AgentResponse } from './agent-api';
+import { AiError, requireAiNotice, type AiErrorCode } from '@/features/ai/ai-client';
 
 /** The server has no streaming endpoint (older deployment): use POST /agent instead. */
 export class StreamUnsupportedError extends Error {
@@ -92,6 +92,8 @@ export async function streamAgentTurn(
   body: AgentRequest,
   opts: StreamAgentOptions,
 ): Promise<AgentResponse> {
+  // A photo attached to a chat message is sent only after the AI notice was accepted.
+  if (agentTurnHasImage(body)) await requireAiNotice();
   const token = await getAccessToken();
   return new Promise<AgentResponse>((resolve, reject) => {
     const xhr = new XMLHttpRequest();

@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { updateProfile } from '@/api/auth-api';
 
 const CONSENT_KEY = 'fb.chef.ai_consent_v1';
+const DISMISSED_KEY = 'fb.chef.ai_notice_dismissed_v1';
 const SPOKEN_REPLIES_KEY = 'fb.chef.ai_spoken_replies';
 
 /** Privacy policy URL from build config (EXPO_PUBLIC_PRIVACY_POLICY_URL); empty when not configured. */
@@ -24,17 +26,50 @@ export async function hasAiConsent(): Promise<boolean> {
   }
 }
 
-/**
- * Remember on this phone that the AI notice was accepted.
- *
- * Round 3 (R2): AI is always on. There is no per-use consent prompt and no switch any more;
- * the notice is shown once (onboarding / start gate) and the privacy policy stays in Settings.
- */
-export async function recordAiNoticeAccepted(): Promise<void> {
+async function storeAccepted(): Promise<void> {
   try {
     await SecureStore.setItemAsync(CONSENT_KEY, 'yes');
   } catch {
-    // Not stored locally; the server copy still prevents asking again.
+    // Not stored locally; the server copy still prevents asking again at the next start.
+  }
+}
+
+/**
+ * The chef tapped Continue on the AI notice. This is the ONLY way to accept it (round 3): the
+ * onboarding notice and the notice shown when an AI feature is tapped both call this. Stored on
+ * the phone and (best effort) on the server (`ai_disclosure_accepted_at`).
+ */
+export async function acceptAiNotice(): Promise<void> {
+  await storeAccepted();
+  await updateProfile({ ai_disclosure_accepted_at: new Date().toISOString() }).catch(() => {
+    // Offline: the start gate copies the phone's record to the server later.
+  });
+}
+
+/**
+ * The server says this chef accepted the notice (with Continue, on another phone or before a
+ * reinstall). The start gate keeps the same fact on this phone so the AI client does not ask
+ * again. This records an earlier acceptance; it never accepts on the chef's behalf.
+ */
+export async function rememberAcceptanceFromServer(): Promise<void> {
+  await storeAccepted();
+}
+
+/** The chef chose "Not now": the start gate stops showing the notice; AI features still ask. */
+export async function recordAiNoticeDismissed(): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(DISMISSED_KEY, 'yes');
+  } catch {
+    // Not stored: the notice is shown again at the next start, which is harmless.
+  }
+}
+
+/** True when the chef dismissed the notice with "Not now" on this phone. */
+export async function hasAiNoticeDismissed(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(DISMISSED_KEY)) === 'yes';
+  } catch {
+    return false;
   }
 }
 

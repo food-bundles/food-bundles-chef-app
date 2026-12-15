@@ -135,6 +135,10 @@ describe('the one-time AI notice (round 3, R2)', () => {
 
   it('is skipped once accepted', () => {
     expect(planStart({ ...done, aiNoticeAccepted: true }, 'start').route).toBe('home');
+    // "Not now": Home opens; the AI client still asks before sending a photo or a voice clip.
+    expect(
+      planStart({ ...done, aiNoticeAccepted: false, aiNoticeDismissed: true }, 'start').route,
+    ).toBe('home');
   });
 
   it('never comes before a missing onboarding step', () => {

@@ -72,6 +72,7 @@ const VOICE_ERROR_KEYS: Record<Extract<VoiceState, { status: 'error' }>['code'],
   offline: 'ai.errors.offline',
   timeout: 'ai.errors.timeout',
   unavailable: 'agent.voice.unavailable',
+  notice_required: 'ai.errors.notice_required',
   failed: 'agent.voice.failed',
 };
 

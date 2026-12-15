@@ -34,6 +34,11 @@ export interface OnboardingFacts {
    * or on this phone. Not onboarding data: it is shown once, just before Home.
    */
   aiNoticeAccepted: boolean;
+  /**
+   * The chef chose "Not now" on the notice (on this phone). The start gate then opens Home; the
+   * AI client still shows the notice before any photo or voice is sent. Older callers omit it.
+   */
+  aiNoticeDismissed?: boolean;
 }
 
 /**
@@ -92,7 +97,7 @@ export function planStart(facts: OnboardingFacts, mode: StartMode): StartPlan {
   const stepsDone = existingAccount || startRouteFor(state) === 'home';
   const route: StartRoute = !stepsDone
     ? startRouteFor(state)
-    : facts.aiNoticeAccepted
+    : facts.aiNoticeAccepted || facts.aiNoticeDismissed === true
       ? 'home'
       : 'ai-notice';
   return {

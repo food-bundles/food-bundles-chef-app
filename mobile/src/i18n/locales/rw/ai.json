@@ -27,7 +27,8 @@
       "server": "Hari ikitagenze neza — ongera ugerageze.",
       "too_small": "Menu cyangwa urupapuro ni bito cyane ku ifoto — egera hafi.",
       "refused": "Sinshobora kugufasha kuri ibyo. Gerageza kubaza ibijyanye na menu, ububiko, ibyagurishijwe cyangwa ibyakiriwe.",
-      "interrupted": "Igisubizo cyahagaze. Kanda Ongera ugerageze kugira ngo wongere ubaze."
+      "interrupted": "Igisubizo cyahagaze. Kanda Ongera ugerageze kugira ngo wongere ubaze.",
+      "notice_required": "AI ntiyakoreshejwe: nta kintu cyoherejwe. Uzuza n'intoki, cyangwa wongere ukande buto ya AI usome itangazo."
     },
     "consent": {
       "title": "Ubufasha bwa AI ku mafoto n'amajwi",
@@ -44,7 +45,8 @@
       "delivery_note": "Urupapuro rw'ibyakiriwe"
     },
     "notice": {
-      "eyebrow": "Mbere yo gutangira"
+      "eyebrow": "Mbere yo gutangira",
+      "declineHint": "Icyo wahisemo cyabitswe. AI ntikoreshwa keretse ukanze Komeza."
     }
   },
   "clarify": {

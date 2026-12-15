@@ -8,7 +8,7 @@ import {
 } from 'expo-audio';
 import { transcribeAudio } from '@/api/ai-api';
 import { ApiError } from '@/api/errors';
-import { AI_TIMEOUTS } from './ai-client';
+import { AI_TIMEOUTS, AiError, requireAiNotice } from './ai-client';
 import type { AiFeatures } from './schemas';
 
 export type VoiceLanguage = 'en' | 'fr' | 'rw';
@@ -17,7 +17,17 @@ export type VoiceState =
   | { status: 'idle' }
   | { status: 'recording'; seconds: number; level: number }
   | { status: 'transcribing' }
-  | { status: 'error'; code: 'mic_denied' | 'no_speech' | 'offline' | 'timeout' | 'unavailable' | 'failed' };
+  | {
+      status: 'error';
+      code:
+        | 'mic_denied'
+        | 'no_speech'
+        | 'offline'
+        | 'timeout'
+        | 'unavailable'
+        | 'notice_required'
+        | 'failed';
+    };
 
 /** Hard cap on one push-to-talk clip. */
 export const MAX_RECORDING_SECONDS = 60;
@@ -81,7 +91,9 @@ export function useVoiceInput({
         setState({ status: 'idle' });
       } catch (err) {
         if (controller.signal.aborted && abortRef.current !== controller) return;
-        if (err instanceof ApiError && err.kind === 'transport') {
+        if (err instanceof AiError && err.code === 'notice_required') {
+          setState({ status: 'error', code: 'notice_required' });
+        } else if (err instanceof ApiError && err.kind === 'transport') {
           setState({ status: 'error', code: controller.signal.aborted ? 'timeout' : 'offline' });
         } else if (err instanceof ApiError && err.status === 503) {
           setState({ status: 'error', code: 'unavailable' });
@@ -111,6 +123,13 @@ export function useVoiceInput({
   }, [recorder, transcribe]);
 
   const start = useCallback(async () => {
+    // Ask for the AI notice before recording (transcribeAudio checks again before sending).
+    try {
+      await requireAiNotice();
+    } catch {
+      setState({ status: 'error', code: 'notice_required' });
+      return;
+    }
     const existing = await getRecordingPermissionsAsync();
     const permission = existing.granted ? existing : await requestRecordingPermissionsAsync();
     if (!permission.granted) {
