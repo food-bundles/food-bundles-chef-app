@@ -27,7 +27,7 @@ export function StartGate() {
   const tokens = useTheme();
   const decision = useQuery({
     queryKey: ['start-gate'],
-    queryFn: resolveStartRoute,
+    queryFn: () => resolveStartRoute('start'),
     retry: false,
     gcTime: 0,
     staleTime: 0,

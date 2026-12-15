@@ -1,5 +1,11 @@
 import { describe, it, expect } from '@jest/globals';
-import { onboardingStateFromFacts, startRouteFor, type OnboardingFacts } from './onboarding';
+import {
+  onboardingStateFromFacts,
+  planStart,
+  startRouteFor,
+  startRouteForCached,
+  type OnboardingFacts,
+} from './onboarding';
 
 const empty: OnboardingFacts = {
   name: null,
@@ -47,5 +53,64 @@ describe('onboarding decided from server facts (round 3)', () => {
 
   it('a kitchen made before the name (old flow) still asks the name first', () => {
     expect(route({ activeKitchenCount: 1, language: 'fr' })).toBe('profile');
+  });
+});
+
+describe('existing accounts never see onboarding at a start (round 3 follow-up)', () => {
+  it('name and a kitchen, nothing else stored: Home, and the language and completion are saved', () => {
+    expect(planStart({ ...empty, name: 'Ana', activeKitchenCount: 1 }, 'start')).toEqual({
+      route: 'home',
+      saveLanguage: true,
+      markCompleted: true,
+    });
+  });
+
+  it('language stored but completion missing: Home, only completion is saved', () => {
+    expect(
+      planStart({ ...empty, name: 'Ana', activeKitchenCount: 1, language: 'fr' }, 'start'),
+    ).toEqual({ route: 'home', saveLanguage: false, markCompleted: true });
+  });
+
+  it('everything stored: Home, nothing to save', () => {
+    expect(
+      planStart(
+        { name: 'Ana', activeKitchenCount: 1, language: 'rw', onboardingCompletedAt: '2026-12-01' },
+        'start',
+      ),
+    ).toEqual({ route: 'home', saveLanguage: false, markCompleted: false });
+  });
+
+  it('inside the onboarding flow the language step is still shown after the kitchen step', () => {
+    expect(planStart({ ...empty, name: 'Ana', activeKitchenCount: 1 }, 'continue')).toEqual({
+      route: 'language',
+      saveLanguage: false,
+      markCompleted: false,
+    });
+  });
+
+  it('missing name or kitchen still opens that step and saves nothing', () => {
+    expect(planStart({ ...empty, activeKitchenCount: 1 }, 'start').route).toBe('profile');
+    expect(planStart({ ...empty, name: 'Ana' }, 'start')).toEqual({
+      route: 'kitchen',
+      saveLanguage: false,
+      markCompleted: false,
+    });
+  });
+
+  it('an offline start with a cached name and kitchen opens Home', () => {
+    expect(
+      startRouteForCached({
+        profileComplete: true,
+        kitchenComplete: true,
+        languageComplete: false,
+      }),
+    ).toBe('home');
+    expect(
+      startRouteForCached({
+        profileComplete: true,
+        kitchenComplete: false,
+        languageComplete: true,
+      }),
+    ).toBe('kitchen');
   });
 });

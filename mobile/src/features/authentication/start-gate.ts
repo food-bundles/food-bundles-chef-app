@@ -11,7 +11,9 @@ import { listKitchens } from '@/api/kitchens-api';
 import { ApiError } from '@/api/errors';
 import {
   onboardingStateFromFacts,
-  startRouteFor,
+  planStart,
+  startRouteForCached,
+  type StartMode,
   type StartRoute,
 } from '@/domain/rules/onboarding';
 import { isSupportedLanguage } from '@/i18n/device-language';
@@ -80,11 +82,13 @@ async function applyProfile(profile: ChefProfile): Promise<void> {
  *
  * Side effects: refreshes the chef in the session store, stores the kitchens (which makes the
  * first active kitchen active when none is), applies the saved language, caches the state, and
- * marks onboarding complete on the server once every step is satisfied.
+ * when the chef lands on Home silently records what is missing on the server (the current app
+ * language and onboarding_completed_at), so an existing account never sees onboarding again.
  *
+ * @param mode `start` for a cold start or sign-in, `continue` after an onboarding step.
  * @throws ApiError when the server cannot be reached and nothing is cached, or on auth errors.
  */
-export async function resolveStartRoute(): Promise<StartDecision> {
+export async function resolveStartRoute(mode: StartMode = 'start'): Promise<StartDecision> {
   const chefId = useSessionStore.getState().chef?.id ?? null;
   try {
     const [profile, kitchens] = await withTimeout(
@@ -94,26 +98,32 @@ export async function resolveStartRoute(): Promise<StartDecision> {
     await applyProfile(profile);
     useKitchenStore.getState().setKitchens(kitchens);
 
-    const state = onboardingStateFromFacts({
+    const facts = {
       name: profile.name,
       language: profile.language,
       onboardingCompletedAt: profile.onboarding_completed_at,
       activeKitchenCount: kitchens.filter((k) => !k.archived_at).length,
-    });
-    await saveCachedOnboarding(profile.id, state);
+    };
+    const plan = planStart(facts, mode);
+    const state = onboardingStateFromFacts(facts);
+    await saveCachedOnboarding(
+      profile.id,
+      plan.route === 'home' ? { ...state, languageComplete: true } : state,
+    );
 
-    const route = startRouteFor(state);
-    if (route === 'home' && !profile.onboarding_completed_at) {
-      // Every step is satisfied (for example the language was saved from Settings): record it.
-      updateProfile({ onboarding_completed_at: new Date().toISOString() }).catch(() => {
-        // Not fatal: the steps are already decided from the saved data.
+    if (plan.saveLanguage || plan.markCompleted) {
+      updateProfile({
+        ...(plan.saveLanguage ? { language: currentLanguage() } : {}),
+        ...(plan.markCompleted ? { onboarding_completed_at: new Date().toISOString() } : {}),
+      }).catch(() => {
+        // Not fatal: the route is already decided from the saved data; the next start retries.
       });
     }
-    return { route, source: 'server' };
+    return { route: plan.route, source: 'server' };
   } catch (err) {
     if (chefId && isUnreachable(err)) {
       const cached = await loadCachedOnboarding(chefId);
-      if (cached) return { route: startRouteFor(cached), source: 'cache' };
+      if (cached) return { route: startRouteForCached(cached), source: 'cache' };
     }
     throw err;
   }
@@ -128,7 +138,7 @@ export async function resolveStartRoute(): Promise<StartDecision> {
 export async function continueOnboarding(fallback: StartRoute): Promise<StartRoute> {
   let route: StartRoute = fallback;
   try {
-    route = (await resolveStartRoute()).route;
+    route = (await resolveStartRoute('continue')).route;
   } catch {
     // The step was saved; the next start re-checks the server.
   }

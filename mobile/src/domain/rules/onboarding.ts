@@ -56,6 +56,48 @@ export function startRouteFor(state: OnboardingState): StartRoute {
 }
 
 /**
+ * Why the route is being decided:
+ * - `start`: a cold start or a fresh sign-in (the start gate)
+ * - `continue`: the chef just saved an onboarding step and moves to the next one
+ */
+export type StartMode = 'start' | 'continue';
+
+/** The route plus what must be recorded silently on the server. */
+export interface StartPlan {
+  route: StartRoute;
+  /** Save the current app language (none is stored yet). */
+  saveLanguage: boolean;
+  /** Record onboarding_completed_at (not stored yet). */
+  markCompleted: boolean;
+}
+
+/**
+ * Decide where the app opens.
+ *
+ * Existing accounts: at a start, a chef with a saved name and at least one active kitchen never
+ * sees onboarding, even when no language is stored (older accounts, or a chef who quit on the
+ * language step). The current app language and onboarding_completed_at are then saved silently.
+ * The language step is shown only inside an onboarding flow (`continue`).
+ */
+export function planStart(facts: OnboardingFacts, mode: StartMode): StartPlan {
+  const state = onboardingStateFromFacts(facts);
+  const existingAccount = mode === 'start' && state.profileComplete && state.kitchenComplete;
+  const route: StartRoute = existingAccount ? 'home' : startRouteFor(state);
+  const home = route === 'home';
+  return {
+    route,
+    saveLanguage: home && facts.language == null,
+    markCompleted: home && facts.onboardingCompletedAt == null,
+  };
+}
+
+/** The same start rule for a cached state (offline start): name + kitchen opens Home. */
+export function startRouteForCached(state: OnboardingState): StartRoute {
+  if (state.profileComplete && state.kitchenComplete) return 'home';
+  return startRouteFor(state);
+}
+
+/**
  * Check if onboarding is complete.
  */
 export function isOnboardingComplete(state: OnboardingState): boolean {
