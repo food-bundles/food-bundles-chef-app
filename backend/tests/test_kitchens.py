@@ -137,3 +137,50 @@ async def test_kitchen_ownership_isolation(client: AsyncClient, monkeypatch) -> 
 async def test_kitchen_requires_auth(client: AsyncClient) -> None:
     resp = await client.get("/api/v1/kitchens")
     assert resp.status_code == 401
+
+
+async def test_create_kitchen_twice_returns_the_same_kitchen(
+    client: AsyncClient, monkeypatch
+) -> None:
+    """A double tap or a repeated onboarding pass must not create a duplicate kitchen."""
+    tokens = await _get_tokens(client, monkeypatch, "+250780001020")
+    body = {
+        "name": "Test",
+        "location": "Kigali",
+        "currency": "RWF",
+        "timezone": "Africa/Kigali",
+        "country": "RW",
+    }
+    first = await client.post("/api/v1/kitchens", json=body, headers=_auth(tokens))
+    again = await client.post(
+        "/api/v1/kitchens",
+        json={**body, "name": "  test ", "location": "kigali"},
+        headers=_auth(tokens),
+    )
+    assert first.status_code == 201
+    assert again.status_code == 201
+    assert again.json()["id"] == first.json()["id"]
+
+    other_city = await client.post(
+        "/api/v1/kitchens", json={**body, "location": "Musanze"}, headers=_auth(tokens)
+    )
+    assert other_city.json()["id"] != first.json()["id"]
+
+    listed = await client.get("/api/v1/kitchens", headers=_auth(tokens))
+    assert len(listed.json()) == 2
+
+
+async def test_archived_kitchen_is_not_reused(client: AsyncClient, monkeypatch) -> None:
+    """After archiving a duplicate, creating it again makes a new kitchen."""
+    tokens = await _get_tokens(client, monkeypatch, "+250780001021")
+    body = {
+        "name": "FB",
+        "location": "Kigali",
+        "currency": "RWF",
+        "timezone": "Africa/Kigali",
+        "country": "RW",
+    }
+    first = await client.post("/api/v1/kitchens", json=body, headers=_auth(tokens))
+    await client.delete(f"/api/v1/kitchens/{first.json()['id']}", headers=_auth(tokens))
+    again = await client.post("/api/v1/kitchens", json=body, headers=_auth(tokens))
+    assert again.json()["id"] != first.json()["id"]

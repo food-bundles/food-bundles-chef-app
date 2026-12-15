@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+ChefLanguage = Literal["en", "fr", "rw"]
 
 
 class ChefProfileResponse(BaseModel):
@@ -14,6 +17,7 @@ class ChefProfileResponse(BaseModel):
     name: str | None
     email: str | None
     preferred_locale: str
+    language: str | None
     country: str | None
     tin: str | None
     restaurant_id: str | None
@@ -29,6 +33,7 @@ class ChefProfileUpdateRequest(BaseModel):
     name: str | None = Field(None, max_length=200)
     email: EmailStr | None = None
     preferred_locale: str | None = Field(None, min_length=2, max_length=5)
+    language: ChefLanguage | None = None
     country: str | None = Field(None, min_length=2, max_length=2)
     tin: str | None = Field(None, max_length=50)
     restaurant_id: str | None = Field(None, max_length=50)

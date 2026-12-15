@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,14 @@ from app.modules.kitchens.schemas import (
 from app.shared.enums import KitchenStatus
 from app.shared.money_fields import exact_money
 
+#: A create with the same name and city as a kitchen made this recently returns that kitchen.
+DUPLICATE_WINDOW = timedelta(minutes=10)
+
+
+def _normalise(value: str | None) -> str:
+    """Compare names case- and space-insensitively ("  Test " == "test")."""
+    return " ".join((value or "").split()).casefold()
+
 
 class KitchenService:
     def __init__(self, db: AsyncSession) -> None:
@@ -32,6 +40,14 @@ class KitchenService:
         return await self._repo.list_for_chef(chef.id)
 
     async def create_kitchen(self, chef: Chef, data: KitchenCreateRequest) -> Kitchen:
+        """Create a kitchen, or return the one this chef just created with the same name and city.
+
+        A double tap, a retry after a lost response or a repeated onboarding pass used to create
+        duplicates. Within DUPLICATE_WINDOW the same request returns the existing kitchen.
+        """
+        recent = await self._find_recent_duplicate(chef, data)
+        if recent is not None:
+            return recent
         kitchen = Kitchen(
             chef_id=chef.id,
             name=data.name,
@@ -45,6 +61,24 @@ class KitchenService:
             closing_time=data.closing_time,
         )
         return await self._repo.create(kitchen)
+
+    async def _find_recent_duplicate(
+        self, chef: Chef, data: KitchenCreateRequest
+    ) -> Kitchen | None:
+        name = _normalise(data.name)
+        city = _normalise(data.location)
+        cutoff = datetime.now(UTC) - DUPLICATE_WINDOW
+        for kitchen in await self._repo.list_for_chef(chef.id):
+            created = kitchen.created_at
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=UTC)
+            if (
+                created >= cutoff
+                and _normalise(kitchen.name) == name
+                and _normalise(kitchen.location) == city
+            ):
+                return kitchen
+        return None
 
     async def get_kitchen(self, chef: Chef, kitchen_id: uuid.UUID) -> Kitchen:
         return await self._require_owned(chef, kitchen_id)

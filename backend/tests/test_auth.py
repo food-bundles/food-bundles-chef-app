@@ -185,3 +185,42 @@ async def test_update_profile_with_onboarding_completed(client: AsyncClient, mon
     assert resp.status_code == 200
     body = resp.json()
     assert body["onboarding_completed_at"] is not None
+
+
+async def test_language_is_null_until_chosen_then_saved(client: AsyncClient, monkeypatch) -> None:
+    """Round 3: onboarding asks for the language only while the server has none."""
+    tokens = await _authenticate(client, monkeypatch, "+250780000011")
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    resp = await client.get("/api/v1/auth/me", headers=headers)
+    assert resp.json()["language"] is None
+
+    resp = await client.patch("/api/v1/auth/me", headers=headers, json={"language": "rw"})
+    assert resp.status_code == 200
+    assert resp.json()["language"] == "rw"
+    assert resp.json()["preferred_locale"] == "rw"
+
+    resp = await client.patch("/api/v1/auth/me", headers=headers, json={"language": "de"})
+    assert resp.status_code == 422
+
+
+async def test_restaurant_link_can_be_cleared(client: AsyncClient, monkeypatch) -> None:
+    """Disconnecting Food Bundles sends nulls, which must clear the saved restaurant."""
+    tokens = await _authenticate(client, monkeypatch, "+250780000012")
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    await client.patch(
+        "/api/v1/auth/me",
+        headers=headers,
+        json={"restaurant_id": "r-1", "restaurant_name": "Chez Nous"},
+    )
+    resp = await client.patch(
+        "/api/v1/auth/me",
+        headers=headers,
+        json={"restaurant_id": None, "restaurant_name": None},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["restaurant_id"] is None
+    assert resp.json()["restaurant_name"] is None
+    # Fields not sent stay as they were.
+    resp = await client.patch("/api/v1/auth/me", headers=headers, json={"name": "Ana"})
+    assert resp.json()["name"] == "Ana"

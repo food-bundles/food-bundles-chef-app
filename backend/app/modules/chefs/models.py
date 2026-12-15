@@ -23,6 +23,8 @@ class Chef(Base):
     name: Mapped[str | None] = mapped_column(String(200))
     email: Mapped[str | None] = mapped_column(String(254), unique=True)
     preferred_locale: Mapped[str] = mapped_column(String(5), default="en")
+    # The language the chef chose; null until chosen, so onboarding asks for it once.
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     tin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     restaurant_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
