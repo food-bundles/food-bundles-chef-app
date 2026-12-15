@@ -1,3 +1,4 @@
+import { updateProfile } from '@/api/auth-api';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -109,6 +110,10 @@ export default function SettingsScreen() {
   const changeLanguage = async (lang: SupportedLanguage) => {
     setLanguage(lang);
     await setAppLanguage(lang);
+    // Saved on the server too, so the choice follows the chef to other devices (round 3).
+    updateProfile({ language: lang }).catch(() => {
+      // Offline: the device keeps the choice; the next change syncs it.
+    });
   };
 
   const requestPermission = async () => {

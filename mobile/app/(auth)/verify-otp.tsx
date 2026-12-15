@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { verifyOtp, getMe, updateProfile } from '@/api/auth-api';
-import { listKitchens } from '@/api/kitchens-api';
 import { ApiError } from '@/api/errors';
 import { useSessionStore } from '@/store/session-store';
 import { authPalette, colors } from '@/lib/theme';
@@ -63,22 +62,9 @@ export default function VerifyOtpScreen() {
         }
       }
 
-      // Check if onboarding is needed
-      if (!profile.onboarding_completed_at) {
-        router.replace('/(onboarding)/profile');
-        return;
-      }
-
-      let destination: string = '/(app)/(tabs)';
-      try {
-        const kitchens = await listKitchens();
-        if (kitchens.filter((k) => !k.archived_at).length === 0) {
-          destination = '/(app)/kitchens/create';
-        }
-      } catch {
-        /* default to tabs */
-      }
-      router.replace(destination as Parameters<typeof router.replace>[0]);
+      // The start gate decides from the server's profile and kitchens which step (if any)
+      // is still missing, so a returning chef is never asked again.
+      router.replace('/');
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.errorCode === 'OTP_EXPIRED') {

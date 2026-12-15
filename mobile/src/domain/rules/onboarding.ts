@@ -20,6 +20,41 @@ export function getNextOnboardingStep(state: OnboardingState): OnboardingStep {
   return 'complete';
 }
 
+/** What the server says about the signed-in chef: the only facts that decide onboarding. */
+export interface OnboardingFacts {
+  name: string | null;
+  /** The language the chef chose; null when never chosen. */
+  language: string | null;
+  /** Set once onboarding finished; older accounts may have it without a language. */
+  onboardingCompletedAt: string | null;
+  /** Kitchens that are not archived. */
+  activeKitchenCount: number;
+}
+
+/**
+ * Derive each step's state from server data (round 3: the server is the source of truth).
+ *
+ * - a name is saved → the profile step is done
+ * - at least one active kitchen → the kitchen step is done
+ * - a language is saved, or onboarding was completed before languages were stored → done
+ */
+export function onboardingStateFromFacts(facts: OnboardingFacts): OnboardingState {
+  return {
+    profileComplete: (facts.name ?? '').trim().length > 0,
+    kitchenComplete: facts.activeKitchenCount > 0,
+    languageComplete: facts.language != null || facts.onboardingCompletedAt != null,
+  };
+}
+
+/** Where the app opens after sign-in or a restart. */
+export type StartRoute = 'profile' | 'kitchen' | 'language' | 'home';
+
+/** The first step still missing, or Home when nothing is missing. */
+export function startRouteFor(state: OnboardingState): StartRoute {
+  const next = getNextOnboardingStep(state);
+  return next === 'complete' ? 'home' : next;
+}
+
 /**
  * Check if onboarding is complete.
  */

@@ -32,6 +32,8 @@ export interface ChefProfile {
   name: string | null;
   email: string | null;
   preferred_locale: string;
+  /** The language the chef chose; null until chosen (onboarding asks once). */
+  language: string | null;
   country: string | null;
   tin: string | null;
   restaurant_id: string | null;
@@ -50,6 +52,7 @@ export interface ProfileUpdateBody {
   name?: string | null;
   email?: string | null;
   preferred_locale?: string | null;
+  language?: 'en' | 'fr' | 'rw';
   country?: string | null;
   tin?: string | null;
   restaurant_id?: string | null;

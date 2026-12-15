@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
@@ -8,7 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { useCreateKitchen } from '@/features/kitchens/useKitchens';
-import { kitchenSchema, type KitchenFormValues } from '@/features/kitchens/kitchen-schema';
+import {
+  kitchenSchema,
+  restoreKitchenDraft,
+  type KitchenFormValues,
+} from '@/features/kitchens/kitchen-schema';
 import { DEFAULT_CLOSING_TIME, DEFAULT_OPENING_TIME } from '@/store/kitchen-store';
 import { KitchenFormFields } from '@/features/kitchens/KitchenFormFields';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -41,7 +45,8 @@ export default function CreateKitchenScreen() {
     formState: { errors, isSubmitting },
   } = useForm<KitchenFormValues>({
     resolver: zodResolver(kitchenSchema),
-    defaultValues: draft ?? {
+    // A restored draft never blanks the defaults (round 3: "Opens at" came back empty).
+    defaultValues: restoreKitchenDraft(draft, {
       name: '',
       address: '',
       cuisineType: '',
@@ -51,8 +56,10 @@ export default function CreateKitchenScreen() {
       timezone: deviceRegion.timezone ?? 'Africa/Kigali',
       openingTime: DEFAULT_OPENING_TIME,
       closingTime: DEFAULT_CLOSING_TIME,
-    },
+    }),
   });
+  // Client lock: a second tap while the first create is in flight does nothing.
+  const submitting = useRef(false);
 
   // Auto-save draft as form values change
   useEffect(() => {
@@ -104,6 +111,8 @@ export default function CreateKitchenScreen() {
     ]);
 
   const onSubmit = async (values: KitchenFormValues) => {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
       await createKitchen.mutateAsync({
         name: values.name,
@@ -119,6 +128,8 @@ export default function CreateKitchenScreen() {
       router.replace('/(app)/(tabs)');
     } catch {
       // createKitchen.isError renders the inline message below the fields
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -149,6 +160,7 @@ export default function CreateKitchenScreen() {
         autoFocusName
         setValue={setValue}
         hideRegionFields
+        details="collapsed"
       >
         {createKitchen.isError ? (
           <Text

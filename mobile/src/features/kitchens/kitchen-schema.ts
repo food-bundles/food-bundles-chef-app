@@ -50,3 +50,61 @@ export function sanitiseClockInput(text: string): string {
 }
 
 export type KitchenFormValues = z.infer<typeof kitchenSchema>;
+
+/** True for a valid 24-hour "HH:MM". */
+export function isClock(value: unknown): value is string {
+  return typeof value === 'string' && CLOCK.test(value);
+}
+
+/**
+ * Times offered by the opening/closing picker: every `stepMinutes` from 00:00, plus `current`
+ * when it is a valid time off the grid (an older kitchen saved at 07:10 keeps its time).
+ */
+export function timeSlots(stepMinutes = 15, current?: string | null): string[] {
+  const step = Math.max(1, Math.floor(stepMinutes));
+  const slots: string[] = [];
+  for (let m = 0; m < 24 * 60; m += step) {
+    const hh = String(Math.floor(m / 60)).padStart(2, '0');
+    const mm = String(m % 60).padStart(2, '0');
+    slots.push(`${hh}:${mm}`);
+  }
+  if (isClock(current) && !slots.includes(current)) {
+    slots.push(current);
+    slots.sort();
+  }
+  return slots;
+}
+
+/**
+ * Restore a saved kitchen draft over the form defaults.
+ *
+ * Round 3 bug: the draft replaced the defaults wholesale, so a time the chef had cleared (or a
+ * draft saved by an older version without times) came back empty with "Use 24-hour time".
+ * Now a draft value is used only when it is usable; times must be valid, and the region
+ * fields must not be blank. Everything else falls back to the defaults.
+ */
+export function restoreKitchenDraft(
+  draft: Partial<Record<keyof KitchenFormValues, unknown>> | null | undefined,
+  defaults: KitchenFormValues,
+): KitchenFormValues {
+  if (!draft) return defaults;
+  const text = (key: keyof KitchenFormValues): string => {
+    const value = draft[key];
+    return typeof value === 'string' ? value : (defaults[key] ?? '');
+  };
+  const nonBlank = (key: 'country' | 'currency' | 'timezone'): string => {
+    const value = text(key).trim();
+    return value || defaults[key];
+  };
+  return {
+    name: text('name'),
+    cuisineType: text('cuisineType'),
+    address: text('address'),
+    seatingCapacity: text('seatingCapacity'),
+    country: nonBlank('country'),
+    currency: nonBlank('currency'),
+    timezone: nonBlank('timezone'),
+    openingTime: isClock(draft.openingTime) ? draft.openingTime : defaults.openingTime,
+    closingTime: isClock(draft.closingTime) ? draft.closingTime : defaults.closingTime,
+  };
+}

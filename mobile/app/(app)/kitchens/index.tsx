@@ -9,6 +9,7 @@ import { ListRow } from '@/components/ui/ListRow';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
 import type { Kitchen } from '@/domain/models/kitchen';
+import { duplicateKitchenIds } from '@/domain/rules/kitchen-duplicates';
 
 function ActiveBadge({ label }: { label: string }) {
   return (
@@ -37,6 +38,8 @@ export default function KitchensScreen() {
 
   const activeKitchens = kitchens.filter((k) => !k.isArchived);
   const archivedKitchens = kitchens.filter((k) => k.isArchived);
+  // Likely accidental copies: flagged only; the chef archives them from the kitchen's page.
+  const duplicates = duplicateKitchenIds(activeKitchens);
 
   const handleSelect = (kitchen: Kitchen) => {
     setActiveKitchen(kitchen);
@@ -84,7 +87,15 @@ export default function KitchensScreen() {
               const isActive = kitchen.id === activeKitchen?.id;
               // cuisineType holds the city (sent to the backend as `location`)
               const hasLocation = Boolean(kitchen.cuisineType);
-              const subtitle = [kitchen.cuisineType, kitchen.address].filter(Boolean).join(' · ') || undefined;
+              const isDuplicate = duplicates.has(kitchen.id);
+              const subtitle =
+                [
+                  kitchen.cuisineType,
+                  kitchen.address,
+                  isDuplicate ? t('kitchens.possibleDuplicate') : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined;
               return (
                 <ListRow
                   key={kitchen.id}
@@ -119,7 +130,11 @@ export default function KitchensScreen() {
                     </View>
                   }
                   onPress={() => handleSelect(kitchen)}
-                  accessibilityLabel={`${isActive ? 'Active kitchen' : 'Select kitchen'}: ${kitchen.name}`}
+                  accessibilityLabel={
+                    isActive
+                      ? t('kitchens.activeKitchenA11y', { name: kitchen.name })
+                      : t('kitchens.selectKitchenA11y', { name: kitchen.name })
+                  }
                   separator={index < activeKitchens.length - 1}
                 />
               );

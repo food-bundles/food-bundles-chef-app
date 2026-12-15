@@ -29,6 +29,14 @@
     "finish": "Tangira",
     "invalidProfile": "Suzuma amakuru yawe ugerageze",
     "noConnection": "Nta nteruro y'internet",
-    "saveError": "Kubika byanze. Gerageza ukundi"
+    "saveError": "Kubika byanze. Gerageza ukundi",
+    "progressLabel": "Intambwe ya {{step}} kuri {{total}}",
+    "connectRestaurantLater": "Ukorera resitora iri kuri Food Bundles? Uzashobora guhuza konti yayo nyuma muri Igenamiterere."
+  },
+  "startGate": {
+    "loading": "Turimo gufungura igikoni cyawe…",
+    "offline": "Nta murandasi. Fungura murandasi wongere ugerageze.",
+    "serverDown": "Seriveri ntisubiza ubu. Ongera ugerageze mu kanya.",
+    "failed": "Ntibyakunze gufungura konti yawe. Ongera ugerageze."
   }
 }
