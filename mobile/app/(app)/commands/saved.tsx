@@ -104,6 +104,8 @@ export default function CommandSavedScreen() {
 
         <CommandSummaryCard command={command} statusLabel={statusLabel} />
         {command.lines.map((line) => {
+          // An "Other item" has no menu dish, so it has no day total or "can make".
+          if (line.menu_item_id === null) return null;
           const [orderedBefore, canMakeBefore] = was[line.menu_item_id] ?? [0, null];
           const totals = dayTotalsAfter(orderedBefore, line.qty, canMakeBefore);
           return (

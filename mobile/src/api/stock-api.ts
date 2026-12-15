@@ -13,6 +13,8 @@ export interface StockDayRowDto {
   left: string;
   level: StockLevel;
   avg_service_use: string | null;
+  /** The chef's own low level, when set (round 3). Older servers omit it. */
+  low_stock_level?: string | null;
 }
 
 export interface StockDayDto {

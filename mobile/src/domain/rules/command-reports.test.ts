@@ -239,4 +239,16 @@ describe('command-reports without selling prices', () => {
       { dishName: 'Chips', portionsOrdered: 2, revenue: 10000, currency: 'RWF' },
     ]);
   });
+
+  it('reports an "Other item" line (no menu dish) by its name', () => {
+    const cmd = mockCommand('c-other', 'served', [
+      { dish_name: 'Bottled water', qty: 2, unit_price: '500', unit_price_currency: 'RWF' },
+    ]);
+    const line = cmd.lines[0];
+    if (line) line.menu_item_id = null;
+    expect(calculateRevenue([cmd])).toEqual([{ amount: 1000, currency: 'RWF' }]);
+    expect(calculateTopDishes([cmd])).toEqual([
+      { dishName: 'Bottled water', portionsOrdered: 2, revenue: 1000, currency: 'RWF' },
+    ]);
+  });
 });

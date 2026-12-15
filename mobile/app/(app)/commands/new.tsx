@@ -18,11 +18,10 @@ import {
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, Minus, Plus } from 'lucide-react-native';
+import { ChevronLeft, Minus, Plus, X } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { SelectableChip } from '@/components/ui/SelectableChip';
-import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { formatAmount, formatMoney } from '@/lib/money';
@@ -43,7 +42,10 @@ import {
   formatCommandNo,
   initialStatus,
   isOutOfStock,
+  otherItemLines,
+  otherItemsAsPicked,
   type CommandType,
+  type OtherItemDraft,
   type StaffRole,
 } from '@/domain/rules/commands';
 import type { CommandDto, DishTodayDto, StaffDto } from '@/api/commands-api';
@@ -72,6 +74,8 @@ export default function NewCommandScreen() {
   const showPrices = useShowPrices();
   const [cat, setCat] = useState<Cat>('all');
   const [qty, setQty] = useState<Record<string, number>>({});
+  // "Other item" lines: a command can be recorded with no menu (round 3, R3).
+  const [others, setOthers] = useState<OtherItemDraft[]>([]);
   const [type, setType] = useState<CommandType>('dine_in');
   const [table, setTable] = useState('');
   const me: Recorder = { staffId: null, name: chef?.name ?? t('commands.chef'), role: 'chef' };
@@ -88,6 +92,7 @@ export default function NewCommandScreen() {
     const draft = getDraft(kitchen.id, today.data.service_date);
     if (draft) {
       setQty(draft.qty);
+      setOthers(draft.others ?? []);
       setType(draft.type);
       setTable(draft.table);
       setRecorder(draft.recorder);
@@ -98,19 +103,20 @@ export default function NewCommandScreen() {
   useEffect(() => {
     if (!kitchen || !today.data?.service_date) return;
     // Skip saving on initial mount or when nothing is selected
-    const hasSelections = Object.values(qty).some((q) => q > 0);
+    const hasSelections = Object.values(qty).some((q) => q > 0) || others.length > 0;
     if (!hasSelections) return;
 
     saveDraft({
       kitchenId: kitchen.id,
       serviceDate: today.data.service_date,
       qty,
+      others,
       type,
       table,
       recorder,
       createdAt: Date.now(),
     });
-  }, [qty, type, table, recorder, kitchen, today.data?.service_date, saveDraft]);
+  }, [qty, others, type, table, recorder, kitchen, today.data?.service_date, saveDraft]);
 
   const dishes = useMemo(() => (today.data?.dishes ?? []).filter((d) => d.is_active), [today.data]);
   const shown = dishes.filter((d) => cat === 'all' || d.category === cat);
@@ -123,7 +129,8 @@ export default function NewCommandScreen() {
       qty: qty[d.menu_item_id] ?? 0,
       price: d.selling_price === null ? null : Number(d.selling_price),
     }));
-  const summary = commandSummary(picked);
+  const otherLines = otherItemLines(others);
+  const summary = commandSummary([...picked, ...otherItemsAsPicked(otherLines)]);
   const currency = dishes[0]?.currency ?? kitchen?.currency ?? '';
   const number = today.data?.next_number ?? 1;
 
@@ -132,6 +139,12 @@ export default function NewCommandScreen() {
       ...prev,
       [d.menu_item_id]: clampQty((prev[d.menu_item_id] ?? 0) + delta, d.can_make),
     }));
+
+  const addOther = () =>
+    setOthers((prev) => [...prev, { key: newRequestId(), name: '', qty: 1, price: '' }]);
+  const changeOther = (key: string, patch: Partial<OtherItemDraft>) =>
+    setOthers((prev) => prev.map((o) => (o.key === key ? { ...o, ...patch } : o)));
+  const removeOther = (key: string) => setOthers((prev) => prev.filter((o) => o.key !== key));
 
   const save = async () => {
     if (!kitchen || summary.portions === 0 || saving) return;
@@ -143,7 +156,10 @@ export default function NewCommandScreen() {
       type,
       table_no: type === 'dine_in' && table.trim() ? table.trim() : null,
       staff_id: recorder.staffId,
-      lines: picked.map((p) => ({ menu_item_id: p.menuItemId, qty: p.qty })),
+      lines: [
+        ...picked.map((p) => ({ menu_item_id: p.menuItemId, qty: p.qty })),
+        ...otherLines,
+      ],
     };
     const preview: CommandDto = {
       id,
@@ -158,15 +174,26 @@ export default function NewCommandScreen() {
       status,
       decline_message: null,
       created_at: new Date().toISOString(),
-      lines: picked.map((p, i) => ({
-        id: `${id}-${i}`,
-        menu_item_id: p.menuItemId,
-        dish_name: p.name,
-        qty: p.qty,
-        accepted_qty: null,
-        unit_price: p.price === null ? null : String(p.price),
-        unit_price_currency: currency,
-      })),
+      lines: [
+        ...picked.map((p, i) => ({
+          id: `${id}-${i}`,
+          menu_item_id: p.menuItemId,
+          dish_name: p.name,
+          qty: p.qty,
+          accepted_qty: null,
+          unit_price: p.price === null ? null : String(p.price),
+          unit_price_currency: currency,
+        })),
+        ...otherLines.map((o, i) => ({
+          id: `${id}-o${i}`,
+          menu_item_id: null,
+          dish_name: o.name,
+          qty: o.qty,
+          accepted_qty: null,
+          unit_price: o.unit_price,
+          unit_price_currency: currency,
+        })),
+      ],
       stock_check: null,
     };
     const before = Object.fromEntries(
@@ -189,7 +216,7 @@ export default function NewCommandScreen() {
 
   const handleBack = () => {
     // Clear draft when explicitly backing out or cancelling
-    const hasSelections = Object.values(qty).some((q) => q > 0);
+    const hasSelections = Object.values(qty).some((q) => q > 0) || others.length > 0;
     if (!hasSelections) {
       clearDraft();
     }
@@ -262,10 +289,7 @@ export default function NewCommandScreen() {
           ))}
         </View>
         {dishes.length === 0 && today.data ? (
-          <EmptyState
-            title={t('commands.noDishesTitle')}
-            description={t('commands.noDishesBody')}
-          />
+          <Text style={[styles.sub, { color: tk.textMuted }]}>{t('commands.noMenuUseOther')}</Text>
         ) : null}
         <View style={styles.grid}>
           {shown.map((d) => {
@@ -348,6 +372,72 @@ export default function NewCommandScreen() {
             );
           })}
         </View>
+
+        <View style={styles.others}>
+          <Text style={[styles.othersTitle, { color: tk.textMuted }]} accessibilityRole="header">
+            {t('commands.otherItems')}
+          </Text>
+          {others.map((o) => (
+            <View
+              key={o.key}
+              style={[styles.otherRow, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
+            >
+              <TextInput
+                value={o.name}
+                onChangeText={(v) => changeOther(o.key, { name: v.slice(0, 200) })}
+                placeholder={t('commands.otherItemName')}
+                placeholderTextColor={tk.placeholder}
+                accessibilityLabel={t('commands.otherItemName')}
+                style={[styles.otherName, { color: tk.text, borderColor: tk.border }]}
+              />
+              <View style={styles.otherControls}>
+                <View style={styles.stepper}>
+                  <AppPressable
+                    onPress={() => changeOther(o.key, { qty: Math.max(1, o.qty - 1) })}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('commands.less', { name: o.name || t('commands.otherItem') })}
+                    style={[styles.stepBtn, { backgroundColor: tk.surfaceSunken }]}
+                  >
+                    <Minus size={20} color={tk.text} />
+                  </AppPressable>
+                  <Text style={[styles.stepQty, { color: tk.text }]}>{o.qty}</Text>
+                  <AppPressable
+                    onPress={() => changeOther(o.key, { qty: Math.min(500, o.qty + 1) })}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('commands.more', { name: o.name || t('commands.otherItem') })}
+                    style={[styles.stepBtn, { backgroundColor: tk.primary }]}
+                  >
+                    <Plus size={20} color={tk.onPrimary} />
+                  </AppPressable>
+                </View>
+                {showPrices ? (
+                  <TextInput
+                    value={o.price}
+                    onChangeText={(v) => changeOther(o.key, { price: v.replace(/[^0-9.,]/g, '').slice(0, 15) })}
+                    placeholder={t('commands.otherItemPrice', { currency })}
+                    placeholderTextColor={tk.placeholder}
+                    keyboardType="decimal-pad"
+                    accessibilityLabel={t('commands.otherItemPrice', { currency })}
+                    style={[styles.otherPrice, { color: tk.text, borderColor: tk.border }]}
+                  />
+                ) : null}
+                <AppPressable
+                  onPress={() => removeOther(o.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('commands.removeOtherItem', { name: o.name || t('commands.otherItem') })}
+                  style={styles.iconBtn}
+                >
+                  <X size={20} color={tk.textMuted} />
+                </AppPressable>
+              </View>
+            </View>
+          ))}
+          <AppButton
+            label={t('commands.addOtherItem')}
+            variant="secondary"
+            onPress={addOther}
+          />
+        </View>
       </ScrollView>
 
       <View
@@ -372,7 +462,7 @@ export default function NewCommandScreen() {
                 style={[styles.segBtn, type === k && { backgroundColor: tk.surfaceRaised }]}
               >
                 <Text
-                  style={[styles.segText, { color: type === k ? tk.onInfoTint : tk.textMuted }]}
+                  style={[styles.segText, { color: type === k ? tk.text : tk.textMuted }]}
                 >
                   {k === 'dine_in' ? t('commands.dineIn') : t('commands.toGo')}
                 </Text>
@@ -555,6 +645,25 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
     minWidth: 28,
     textAlign: 'center',
+  },
+  others: { gap: spacing.sm },
+  othersTitle: { fontSize: fontSize.sm, fontWeight: fontWeight.bold, letterSpacing: 0.5 },
+  otherRow: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm + 4, gap: spacing.sm },
+  otherName: {
+    minHeight: MIN_TOUCH_SIZE,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 4,
+    fontSize: fontSize.base,
+  },
+  otherControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  otherPrice: {
+    flex: 1,
+    minHeight: MIN_TOUCH_SIZE,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 4,
+    fontSize: fontSize.base,
   },
   footer: { padding: spacing.md, gap: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   typeRow: {

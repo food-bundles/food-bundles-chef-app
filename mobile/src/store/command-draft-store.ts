@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { CommandType, StaffRole } from '@/domain/rules/commands';
+import type { CommandType, OtherItemDraft, StaffRole } from '@/domain/rules/commands';
 import { persistStorage } from '@/lib/persist-storage';
 
 export interface CommandDraftRecorder {
@@ -13,6 +13,8 @@ export interface CommandDraft {
   kitchenId: string;
   serviceDate: string;
   qty: Record<string, number>;
+  /** "Other item" lines (round 3); older drafts have none. */
+  others?: OtherItemDraft[];
   type: CommandType;
   table: string;
   recorder: CommandDraftRecorder;
