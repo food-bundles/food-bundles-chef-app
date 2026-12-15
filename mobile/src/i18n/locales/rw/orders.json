@@ -110,7 +110,8 @@
     "sendError": "Ntibyashobotse kubika ibisabwa. Reba murandasi wongere ugerageze.",
     "orderNoteFb": "Urutonde rwatumijwe kuri Food Bundles",
     "fbError": {
-      "cart_busy": "Agaseke ka Food Bundles ka resitora gasanzwemo ibintu. Bayisabe itumize cyangwa ikagasibe, hanyuma wongere ugerageze.",
+      "cart_busy_one": "Agaseke ka Food Bundles ka resitora karimo ikintu {{count}} cyashyizwemo n'undi muntu. Nta cyahinduwe cyangwa ngo gitumizwe. Basabe bagitumize cyangwa bakivanemo, hanyuma wongere ugerageze.",
+      "cart_busy_other": "Agaseke ka Food Bundles ka resitora karimo ibintu {{count}} byashyizwemo n'undi muntu. Nta cyahinduwe cyangwa ngo gitumizwe. Basabe babitumize cyangwa babivanemo, hanyuma wongere ugerageze.",
       "nothing_matched": "Nta na kimwe muri ibi kiri ku rutonde rwa Food Bundles. Ahubwo sangiza urutonde kuri WhatsApp.",
       "no_payment_method": "Ubu buryo bwo kwishyura ntibuboneka kuri Food Bundles ubu. Hitamo ubundi buryo."
     },
@@ -156,7 +157,13 @@
     "marketPriceInvalid": "Andika igiciro, urugero 1500.",
     "fbCheaper": "Food Bundles irahendutse ho {{diff}}/{{unit}}",
     "marketCheaper": "Isoko rirahendutse ho {{diff}}/{{unit}}",
-    "samePrice": "Igiciro kimwe: Food Bundles ikomeza kuba iya mbere"
+    "samePrice": "Igiciro kimwe: Food Bundles ikomeza kuba iya mbere",
+    "priceAtConfirmation": "Igiciro kizemezwa nyuma",
+    "unpricedNote_one": "Ikintu {{count}} nta giciro gifite: igiciro cyacyo kizemezwa nyuma, ntikiri mu giteranyo.",
+    "unpricedNote_other": "Ibintu {{count}} nta giciro bifite: ibiciro byabyo bizemezwa nyuma, ntibiri mu giteranyo.",
+    "msgTotalUnknown": "Igiteranyo: igiciro kizemezwa nyuma (ibiciro bya Food Bundles)",
+    "orderButton": "Tumiza",
+    "theRestaurant": "Resitora"
   },
   "foodBundles": {
     "errors": {
@@ -195,6 +202,73 @@
       "disconnect": "Hagarika guhuza",
       "disconnectTitle": "Hagarika Food Bundles?",
       "disconnectMessage": "Ntuzongera gutumiza ku izina rya {{restaurant}} kugeza wongeye kwinjira."
+    }
+  },
+  "fbProducts": {
+    "search": "Shakisha ibicuruzwa bya Food Bundles",
+    "allCategories": "Byose",
+    "addNamed": "Ongeraho {{name}}, {{price}}",
+    "none": "Nta gicuruzwa cya Food Bundles gihuye. Cyongeremo nk’ikintu cyawe hepfo.",
+    "noneSaved": "Nta gicuruzwa kibitswe gihuye. Jya kuri interineti urebe ibicuruzwa byose bya Food Bundles.",
+    "offline": "Nta interineti: ibi ni ibicuruzwa bibitswe kuri iyi telefoni. Ibiciro bishobora kuba byarahindutse.",
+    "custom": "Ongeraho ikintu cyawe",
+    "customNamed": "Ongeraho “{{name}}” nk’ikintu cyawe",
+    "customName": "Izina ry’ikintu"
+  },
+  "fbSetup": {
+    "title": "Tegura gutumiza",
+    "intro": "Kugira ngo utumize kuri Food Bundles, huza konti ya Food Bundles. Hitamo:",
+    "createTitle": "Fungura resitora yanjye kuri Food Bundles",
+    "createBody": "Uri mushya kuri Food Bundles? Twuzuza amakuru y’igikoni cyawe, wowe ukemeza telefoni yawe ukoresheje kode.",
+    "signInTitle": "Injira na konti yanjye ya Food Bundles",
+    "signInBody": "Koresha telefoni, imeyili cyangwa TIN n’ijambo ry’ibanga bya konti ya resitora yawe.",
+    "affiliateTitle": "Koresha konti resitora yamfunguriye",
+    "affiliateBody": "Resitora yakongeyeho kuri Food Bundles ikaguha uburyo bwo kwinjira.",
+    "passwordNote": "Ijambo ry’ibanga ryawe rijya kuri Food Bundles gusa. Porogaramu ntiribika.",
+    "expiredTitle": "Ongera winjire",
+    "expiredBody": "Kwinjira kwawe kuri Food Bundles kwa {{restaurant}} kwarangiye. Ongera winjire ukomeze gutumiza.",
+    "expiredBodyUnnamed": "Kwinjira kwawe kuri Food Bundles kwarangiye. Ongera winjire ukomeze gutumiza.",
+    "signInAgain": "Ongera winjire",
+    "signInIntro": "Injira na konti ya Food Bundles ya resitora yawe: telefoni, imeyili cyangwa TIN, n’ijambo ry’ibanga.",
+    "unverified": "Telefoni y’iyi konti ntiremezwa. Andika kode Food Bundles yohereje kuri SMS.",
+    "enterCode": "Andika kode",
+    "manageConnection": "Guhuza na Food Bundles",
+    "useOtherAccount": "Koresha indi konti"
+  },
+  "fbRegister": {
+    "title": "Fungura resitora yanjye",
+    "intro": "Twujuje ibyo tuzi. Bigenzure: Food Bundles ikoresha aya makuru ku byo utumiza no kuri fagitire.",
+    "name": "Izina rya resitora cyangwa ubucuruzi",
+    "phone": "Telefoni",
+    "email": "Imeyili",
+    "tin": "TIN (imibare 9)",
+    "password": "Ijambo ry’ibanga rya Food Bundles",
+    "confirm": "Ongera wandike ijambo ry’ibanga",
+    "smsNote": "Food Bundles yohereza kode y’imibare 6 kuri iyi telefoni kuri SMS. Ijambo ry’ibanga ryawe rijya kuri Food Bundles gusa, ntiribikwa muri porogaramu.",
+    "create": "Fungura resitora yanjye",
+    "creating": "Birimo gukorwa…",
+    "otpIntro": "Andika kode y’imibare 6 Food Bundles yohereje kuri telefoni yawe kuri SMS. Imara amasaha 48.",
+    "code": "Kode",
+    "verify": "Emeza kandi uhuze",
+    "verifying": "Birimo kwemezwa…",
+    "resend": "Ohereza indi kode",
+    "resendIn": "Indi kode mu masegonda {{seconds}}",
+    "resent": "Indi kode yoherejwe.",
+    "signInInstead": "Ahubwo injira na iyo konti",
+    "errors": {
+      "required": "Birakenewe",
+      "name_short": "Nibura inyuguti 2",
+      "email_invalid": "Andika imeyili nyayo",
+      "phone_invalid": "Andika nimero ya telefoni nyayo",
+      "tin_invalid": "TIN igira imibare 9, itari zeru zose",
+      "password_short": "Nibura inyuguti {{min}}",
+      "confirm_mismatch": "Amagambo y’ibanga ntahuye"
+    },
+    "refused": {
+      "tin_taken": "Hari konti ya Food Bundles isanzwe ikoresha iyi TIN. Ahubwo injira na yo.",
+      "contact_taken": "Iyi telefoni cyangwa imeyili isanzwe ifite konti ya Food Bundles. Ahubwo injira na yo.",
+      "tin_invalid": "Food Bundles ntiyemeye iyi TIN. Genzura imibare 9.",
+      "otp_invalid": "Iyi kode si yo cyangwa yararangiye. Yigenzure cyangwa wohereze indi."
     }
   }
 }

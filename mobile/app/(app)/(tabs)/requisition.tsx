@@ -3,6 +3,11 @@
  * today's stock and sales; the chef only adjusts. Each line: name, line total, the reason
  * ("Left 1.9 · need 5.9 · 4,500/kg") and a − / + stepper in Food Bundles pack sizes. Add item;
  * a line stepped below one pack is removed. Footer: N items · total · Continue.
+ *
+ * Feedback round 3 (R4): "Add item" lists Food Bundles products (price for this account, or
+ * "price at confirmation"); a custom item is the secondary choice. Lines without a price are
+ * left out of the total with a note, never shown as 0. Order opens the send screen only once
+ * ordering is set up (otherwise Set up ordering); Share on WhatsApp is always available.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,7 +33,12 @@ import {
   useSuggestedRequisition,
   type DraftReqLine,
 } from '@/features/purchasing/requisition-draft';
-import { lineTotal, requisitionTotal, stepQty } from '@/domain/calculations/requisition';
+import { lineTotal, stepQty } from '@/domain/calculations/requisition';
+import { pricedTotals } from '@/domain/calculations/fb-cart';
+import { isFoodBundlesConfigured } from '@/api/config';
+import { fbSetupState } from '@/features/food-bundles/fb-connect';
+import { useFbSessionStore } from '@/features/food-bundles/fb-session';
+import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSheet';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
 
 export default function RequisitionScreen() {
@@ -42,6 +52,16 @@ export default function RequisitionScreen() {
   const catalog = useCatalog();
   const { lines, init, setQty, add, remove } = useRequisitionDraft();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [fbSheetOpen, setFbSheetOpen] = useState(false);
+  const fbConfigured = isFoodBundlesConfigured();
+  const fbExpired = useFbSessionStore((s) => s.expired);
+  const fbHydrated = useFbSessionStore((s) => s.hasHydrated);
+  const hydrateFb = useFbSessionStore((s) => s.hydrate);
+  const checkFbExpiry = useFbSessionStore((s) => s.checkExpiry);
+
+  useEffect(() => {
+    if (!fbHydrated) void hydrateFb();
+  }, [fbHydrated, hydrateFb]);
   const [refreshing, setRefreshing] = useState(false);
 
   const draftKey = suggestion.data && kitchen ? `${kitchen.id}:${suggestion.data.for_date}` : '';
@@ -50,14 +70,16 @@ export default function RequisitionScreen() {
   }, [suggestion.data, draftKey, init]);
 
   const kept = useMemo(() => lines.filter((l) => l.qty > 0), [lines]);
-  const totals = requisitionTotal(kept, currency);
+  const totals = pricedTotals(kept, currency);
+  // Never "RWF 0": with no priced line the total is "price at confirmation".
+  const totalText =
+    totals.total !== null
+      ? formatMoney(totals.total, currency, i18n.language)
+      : t('req.priceAtConfirmation');
   const q = (n: number) => formatQuantity(n, i18n.language);
 
   // Calculate requisition summary
-  const reqSummary = useMemo(() => {
-    if (kept.length === 0) return null;
-    return { items: kept.length, total: totals.total };
-  }, [kept, totals]);
+  const reqSummary = kept.length === 0 ? null : { items: kept.length, total: totalText };
 
   const step = (line: DraftReqLine, dir: 1 | -1) => {
     const next = stepQty(line.qty, line.packSize, dir);
@@ -115,7 +137,7 @@ export default function RequisitionScreen() {
               { label: t('reports.itemsToOrder'), value: reqSummary.items.toString() },
               {
                 label: t('reports.estimatedTotal'),
-                value: formatMoney(reqSummary.total, currency, i18n.language),
+                value: reqSummary.total,
               },
             ]}
           />
@@ -151,11 +173,15 @@ export default function RequisitionScreen() {
                 >
                   <View style={styles.lineTop}>
                     <Text style={[styles.name, { color: tk.text }]}>{l.name}</Text>
-                    <Text style={[styles.total, { color: tk.text }]}>
-                      {total !== null && l.currency
-                        ? formatAmount(total, l.currency, i18n.language)
-                        : '—'}
-                    </Text>
+                    {total !== null && total > 0 && l.currency ? (
+                      <Text style={[styles.total, { color: tk.text }]}>
+                        {formatAmount(total, l.currency, i18n.language)}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.sub, { color: tk.textMuted }]}>
+                        {t('req.priceAtConfirmation')}
+                      </Text>
+                    )}
                   </View>
                   <View style={styles.lineBottom}>
                     <Text style={[styles.reason, { color: tk.textMuted }]} numberOfLines={2}>
@@ -195,7 +221,7 @@ export default function RequisitionScreen() {
           </View>
         ) : null}
         <AppPressable
-          onPress={() => setSheetOpen(true)}
+          onPress={() => (fbConfigured ? setFbSheetOpen(true) : setSheetOpen(true))}
           accessibilityRole="button"
           accessibilityLabel={t('req.addItem')}
           style={({ pressed }) => [
@@ -216,21 +242,77 @@ export default function RequisitionScreen() {
           <Text style={[styles.sub, { color: tk.textMuted }]}>
             {t('req.items', { count: totals.items })}
           </Text>
-          <Text style={[styles.grand, { color: tk.text }]}>
-            {formatMoney(totals.total, currency, i18n.language)}
+          <Text
+            style={[
+              totals.total !== null ? styles.grand : styles.sub,
+              { color: totals.total !== null ? tk.text : tk.textMuted },
+            ]}
+          >
+            {totalText}
           </Text>
         </View>
+        {totals.unpriced > 0 ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>
+            {t('req.unpricedNote', { count: totals.unpriced })}
+          </Text>
+        ) : null}
         <AppButton
-          label={t('req.continue')}
+          label={t('req.orderButton')}
           size="lg"
           disabled={totals.items === 0}
-          onPress={() => router.push('/(app)/requisition/send')}
+          onPress={() => {
+            void checkFbExpiry().then((expiredNow) => {
+              const state = fbSetupState(
+                fbConfigured,
+                expiredNow ? null : useFbSessionStore.getState().link,
+                expiredNow || Boolean(fbExpired),
+              );
+              // The send screen only once ordering is set up (round 3, R4).
+              if (state === 'ready') router.push('/(app)/requisition/send');
+              else
+                router.push({ pathname: '/(app)/food-bundles/setup', params: { next: 'order' } });
+            });
+          }}
+        />
+        <AppButton
+          label={t('req.shareWhatsApp')}
+          variant="ghost"
+          disabled={totals.items === 0}
+          onPress={() =>
+            router.push({ pathname: '/(app)/requisition/send', params: { only: 'whatsapp' } })
+          }
         />
       </View>
 
+      <FbProductSheet
+        visible={fbSheetOpen}
+        takenProductIds={kept.map((l) => l.fbProductId).filter((v): v is string => Boolean(v))}
+        onAdd={(p) =>
+          add({
+            key: `fb:${p.productId}`,
+            ingredientId: null,
+            catalogProductId: null,
+            fbProductId: p.productId,
+            name: p.name,
+            unit: p.unit,
+            qty: 1,
+            pricePerUnit: p.pricePerUnit,
+            currency: p.pricePerUnit !== null ? FB_CURRENCY : null,
+            packSize: 1,
+            left: null,
+            need: null,
+            fbPrice: p.pricePerUnit !== null,
+            custom: false,
+          })
+        }
+        onCustom={() => setSheetOpen(true)}
+        onClose={() => setFbSheetOpen(false)}
+      />
+
       <AddIngredientSheet
         visible={sheetOpen}
-        title={t('req.addItem')}
+        title={fbConfigured ? t('fbProducts.custom') : t('req.addItem')}
+        customWord="item"
         catalog={catalog.data ?? []}
         ingredients={ingredients.data ?? []}
         takenIngredientIds={kept.map((l) => l.ingredientId).filter((v): v is string => Boolean(v))}

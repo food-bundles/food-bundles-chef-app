@@ -2,10 +2,13 @@
  * Typed client for the Food Bundles backend (base URL from EXPO_FB_BACKEND_API_BASE_URL).
  *
  * Paths and fields were checked in food-bundles-backend/src on 14 Dec 2026:
- * - POST /login                         controllers/userController.ts (any role, JWT {id, role})
+ * - POST /login                         controllers/userController.ts (any role, JWT {id, role}, 24 h)
+ * - POST /mobile/restaurant/register|verify-otp|resend-otp  controllers/mobile/restaurant/auth.controller.ts
+ *   (register and resend SEND A REAL SMS: never call them from tests; verify-otp returns a JWT {id})
  * - POST /switch-role                   controllers/userController.ts (returns a new token)
  * - GET  /affiliators/:id               controllers/affiliator.controller.ts (includes restaurant.name)
  * - /mobile/restaurant/products|carts|checkouts|orders  routes/mobile/restaurant/*.routes.ts
+ *   (checked again in round 3, session 4; shapes in .claude/docs/feedback-round-3/progress.md)
  *   (RESTAURANT, HOTEL and AFFILIATOR; affiliator permissions in config/affiliator-permissions.ts)
  * - GET  /payment-method/active         routes/payment-method.routes.ts (public)
  *
@@ -119,7 +122,13 @@ async function fbRequest<T>(path: string, options: RequestOptions<T>): Promise<T
 const loginSchema = z.object({
   token: z.string().min(1),
   data: z.object({
-    user: z.object({ id: z.string(), name: z.string().nullish() }).passthrough(),
+    user: z
+      .object({
+        id: z.string(),
+        name: z.string().nullish(),
+        customerTypeId: z.string().nullish(),
+      })
+      .passthrough(),
     activeRole: z.string(),
     roles: z
       .array(z.object({ role: z.string() }).passthrough())
@@ -137,24 +146,60 @@ export interface FbSession {
   role: string;
   /** Other roles of the same person (e.g. AFFILIATOR when another opened at login). */
   roles: string[];
+  /**
+   * The account's customer type (decides its prices). Known for a restaurant account
+   * (null = none, the role's type applies); undefined when Food Bundles did not say.
+   */
+  customerTypeId?: string | null;
+}
+
+/** Map a /login or /switch-role reply to a session. */
+function toSession(res: z.infer<typeof loginSchema>): FbSession {
+  const user = res.data.user;
+  return {
+    token: res.token,
+    accountId: user.id,
+    name: user.name ?? null,
+    role: res.data.activeRole,
+    roles: res.data.roles.map((r) => r.role),
+    // null: a restaurant with no customer type; undefined: not sent (affiliate profile).
+    customerTypeId: user.customerTypeId,
+  };
+}
+
+/**
+ * Which login field an identifier goes in: an email, a 9-digit TIN, otherwise a phone.
+ * (A Rwandan TIN is exactly 9 digits; phone numbers are 10 digits or start with +.)
+ */
+export function fbIdentifierField(identifier: string): 'email' | 'phone' | 'tin' {
+  const id = identifier.trim();
+  if (id.includes('@')) return 'email';
+  if (/^\d{9}$/.test(id)) return 'tin';
+  return /^\+?[\d\s-]{9,}$/.test(id) ? 'phone' : 'tin';
 }
 
 /** Sign in with phone, email or TIN and the password (the password is never stored). */
 export async function fbLogin(identifier: string, password: string): Promise<FbSession> {
   const id = identifier.trim();
-  const field = id.includes('@') ? 'email' : /^\+?[\d\s-]{9,}$/.test(id) ? 'phone' : 'tin';
   const res = await fbRequest('/login', {
     method: 'POST',
-    body: { [field]: id, password },
+    body: { [fbIdentifierField(id)]: id, password },
     schema: loginSchema,
   });
-  return {
-    token: res.token,
-    accountId: res.data.user.id,
-    name: res.data.user.name ?? null,
-    role: res.data.activeRole,
-    roles: res.data.roles.map((r) => r.role),
-  };
+  return toSession(res);
+}
+
+/**
+ * Whether a sign-in error means the account exists but its phone is not verified yet
+ * (Food Bundles answers 401 "Your account is not verified yet."). The text is the only
+ * signal Food Bundles gives; it is matched, never shown.
+ */
+export function fbIsUnverified(error: unknown): boolean {
+  return (
+    error instanceof FbError &&
+    error.kind === 'auth' &&
+    /not verified/i.test(error.serverMessage ?? '')
+  );
 }
 
 /** Open another role of the same person (here AFFILIATOR); returns the new session. */
@@ -165,13 +210,68 @@ export async function fbSwitchRole(token: string, role: string): Promise<FbSessi
     body: { role },
     schema: loginSchema,
   });
+  return toSession(res);
+}
+
+// ── New restaurant account (register, then verify the phone) ───────────────────
+
+const restaurantSchema = z
+  .object({
+    id: z.string(),
+    name: z.string().nullish(),
+    customerTypeId: z.string().nullish(),
+  })
+  .passthrough();
+
+export interface FbRegisterInput {
+  /** Restaurant (business) name. */
+  name: string;
+  email: string;
+  /** Phone that receives the OTP. Send verify-otp with exactly the same text. */
+  phone: string;
+  /** 9-digit TIN. */
+  tin: string;
+  /** Sent to Food Bundles only, never stored by the app. */
+  password: string;
+}
+
+/**
+ * Create a restaurant account. Food Bundles then SENDS AN OTP BY SMS (and email) to the
+ * phone; the account can sign in only after `fbVerifyOtp`. No token is returned here.
+ */
+export async function fbRegister(input: FbRegisterInput): Promise<{ accountId: string }> {
+  const res = await fbRequest(`${MOBILE}/register`, {
+    method: 'POST',
+    body: { ...input, role: 'RESTAURANT' },
+    schema: z.object({ data: restaurantSchema }),
+  });
+  return { accountId: res.data.id };
+}
+
+/** Verify the phone with the 6-digit code; returns the restaurant session. */
+export async function fbVerifyOtp(phone: string, otp: string): Promise<FbSession> {
+  const res = await fbRequest(`${MOBILE}/verify-otp`, {
+    method: 'POST',
+    body: { phone, otp },
+    schema: z.object({ token: z.string().min(1), data: restaurantSchema }),
+  });
   return {
     token: res.token,
-    accountId: res.data.user.id,
-    name: res.data.user.name ?? null,
-    role: res.data.activeRole,
-    roles: res.data.roles.map((r) => r.role),
+    accountId: res.data.id,
+    name: res.data.name ?? null,
+    role: 'RESTAURANT',
+    roles: [],
+    customerTypeId: res.data.customerTypeId ?? null,
   };
+}
+
+/** Send a new code to the phone (SENDS A REAL SMS). */
+export async function fbResendOtp(phone: string): Promise<void> {
+  await fbRequest(`${MOBILE}/resend-otp`, {
+    method: 'POST',
+    body: { phone },
+    schema: z.unknown(),
+  });
 }
 
 const affiliatorSchema = z.object({
@@ -218,19 +318,27 @@ const marketPriceSchema = z.object({
   market: z.object({ name: z.string() }).passthrough().nullish(),
 });
 
-const productSchema = z
-  .object({
-    id: z.string(),
-    productName: z.string(),
-    unitPrice: z.number(),
-    discountedPrice: z.number().nullish(),
-    unit: z.string(),
-    images: z.array(z.string()).optional().default([]),
-    quantity: z.number().optional(),
-    category: z.object({ id: z.string(), name: z.string() }).passthrough().nullish(),
-    latestMarketPrices: z.array(marketPriceSchema).optional().default([]),
-  })
-  .passthrough();
+const customerTypePriceSchema = z.object({
+  price: z.number(),
+  customerType: z.object({ id: z.string(), name: z.string() }),
+});
+
+// Only the fields the app uses are kept (Food Bundles also sends its purchase price,
+// which is never cached or shown).
+const productSchema = z.object({
+  id: z.string(),
+  productName: z.string(),
+  unitPrice: z.number(),
+  discountedPrice: z.number().nullish(),
+  /** Discount in percent. */
+  bonus: z.number().nullish(),
+  unit: z.string(),
+  images: z.array(z.string()).optional().default([]),
+  quantity: z.number().optional(),
+  category: z.object({ id: z.string(), name: z.string() }).nullish(),
+  customerTypePrices: z.array(customerTypePriceSchema).optional().default([]),
+  latestMarketPrices: z.array(marketPriceSchema).optional().default([]),
+});
 
 export type FbProduct = z.infer<typeof productSchema>;
 
@@ -245,7 +353,7 @@ const productsSchema = z.object({
 export async function fbListProducts(
   token: string | null,
   params: { search?: string; categoryId?: string; page?: number; limit?: number } = {},
-): Promise<{ products: FbProduct[]; totalPages: number }> {
+): Promise<{ products: FbProduct[]; totalPages: number; page: number }> {
   const res = await fbRequest(`${MOBILE}/products`, {
     token,
     query: {
@@ -256,7 +364,11 @@ export async function fbListProducts(
     },
     schema: productsSchema,
   });
-  return { products: res.data, totalPages: res.pagination?.totalPages ?? 1 };
+  return {
+    products: res.data,
+    totalPages: res.pagination?.totalPages ?? 1,
+    page: res.pagination?.page ?? params.page ?? 1,
+  };
 }
 
 const categoriesSchema = z.object({
@@ -290,7 +402,13 @@ const cartItemSchema = z
     quantity: z.number(),
     unitPrice: z.number(),
     subtotal: z.number(),
-    product: z.object({ productName: z.string(), unit: z.string() }).passthrough(),
+    product: z
+      .object({
+        productName: z.string(),
+        unit: z.string(),
+        images: z.array(z.string()).optional().default([]),
+      })
+      .passthrough(),
   })
   .passthrough();
 

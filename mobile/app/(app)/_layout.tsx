@@ -95,6 +95,8 @@ export default function AppLayout() {
       <Stack.Screen name="commands/saved" options={{ gestureEnabled: false }} />
       <Stack.Screen name="staff" />
       <Stack.Screen name="requisition/send" />
+      <Stack.Screen name="food-bundles/setup" />
+      <Stack.Screen name="food-bundles/register" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="agent" />
       <Stack.Screen name="kitchens/index" />

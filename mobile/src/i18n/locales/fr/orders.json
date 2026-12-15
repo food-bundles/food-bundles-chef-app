@@ -110,7 +110,8 @@
     "sendError": "Impossible d'enregistrer la réquisition. Vérifiez la connexion et réessayez.",
     "orderNoteFb": "Réquisition commandée sur Food Bundles",
     "fbError": {
-      "cart_busy": "Le panier Food Bundles du restaurant contient déjà des articles. Demandez-lui de commander ou de le vider, puis réessayez.",
+      "cart_busy_one": "Le panier Food Bundles du restaurant contient {{count}} article ajouté par quelqu'un d'autre. Rien n'a été modifié ni commandé. Demandez-lui de commander ou de le retirer, puis réessayez.",
+      "cart_busy_other": "Le panier Food Bundles du restaurant contient {{count}} articles ajoutés par quelqu'un d'autre. Rien n'a été modifié ni commandé. Demandez-lui de commander ou de les retirer, puis réessayez.",
       "nothing_matched": "Aucun de ces articles n'est dans le catalogue Food Bundles. Partagez plutôt la liste sur WhatsApp.",
       "no_payment_method": "Ce moyen de paiement n'est pas disponible sur Food Bundles pour le moment. Choisissez une autre option."
     },
@@ -156,7 +157,13 @@
     "marketPriceInvalid": "Saisissez un prix, par exemple 1500.",
     "fbCheaper": "Food Bundles est moins cher de {{diff}}/{{unit}}",
     "marketCheaper": "Le marché est moins cher de {{diff}}/{{unit}}",
-    "samePrice": "Même prix : Food Bundles reste le choix par défaut"
+    "samePrice": "Même prix : Food Bundles reste le choix par défaut",
+    "priceAtConfirmation": "Prix à la confirmation",
+    "unpricedNote_one": "{{count}} article n'a pas encore de prix : il est fixé à la confirmation et n'est pas dans le total.",
+    "unpricedNote_other": "{{count}} articles n'ont pas encore de prix : ils sont fixés à la confirmation et ne sont pas dans le total.",
+    "msgTotalUnknown": "Total : prix à la confirmation (prix Food Bundles)",
+    "orderButton": "Commander",
+    "theRestaurant": "Le restaurant"
   },
   "foodBundles": {
     "errors": {
@@ -195,6 +202,73 @@
       "disconnect": "Déconnecter",
       "disconnectTitle": "Déconnecter Food Bundles ?",
       "disconnectMessage": "Vous ne commanderez plus pour {{restaurant}} jusqu'à votre prochaine connexion."
+    }
+  },
+  "fbProducts": {
+    "search": "Rechercher des produits Food Bundles",
+    "allCategories": "Tout",
+    "addNamed": "Ajouter {{name}}, {{price}}",
+    "none": "Aucun produit Food Bundles ne correspond. Ajoutez-le comme article personnalisé ci-dessous.",
+    "noneSaved": "Aucun produit enregistré ne correspond. Connectez-vous à Internet pour voir tous les produits Food Bundles.",
+    "offline": "Hors ligne : voici les produits enregistrés sur ce téléphone. Les prix ont pu changer.",
+    "custom": "Ajouter un article personnalisé",
+    "customNamed": "Ajouter « {{name}} » comme article personnalisé",
+    "customName": "Nom de l'article"
+  },
+  "fbSetup": {
+    "title": "Configurer les commandes",
+    "intro": "Pour commander sur Food Bundles, connectez un compte Food Bundles. Choisissez :",
+    "createTitle": "Créer mon restaurant sur Food Bundles",
+    "createBody": "Nouveau sur Food Bundles ? Nous remplissons les informations de votre cuisine et vous confirmez votre téléphone avec un code.",
+    "signInTitle": "Me connecter avec mon compte Food Bundles",
+    "signInBody": "Utilisez le téléphone, l’e-mail ou le NIF et le mot de passe du compte de votre restaurant.",
+    "affiliateTitle": "Utiliser le compte qu'un restaurant a créé pour moi",
+    "affiliateBody": "Le restaurant vous a ajouté sur Food Bundles et vous a donné des identifiants.",
+    "passwordNote": "Votre mot de passe est envoyé uniquement à Food Bundles. L'application ne l'enregistre jamais.",
+    "expiredTitle": "Reconnectez-vous",
+    "expiredBody": "Votre connexion Food Bundles pour {{restaurant}} a expiré. Reconnectez-vous pour continuer à commander.",
+    "expiredBodyUnnamed": "Votre connexion Food Bundles a expiré. Reconnectez-vous pour continuer à commander.",
+    "signInAgain": "Se reconnecter",
+    "signInIntro": "Connectez-vous avec le compte Food Bundles de votre restaurant : téléphone, e-mail ou NIF, et le mot de passe.",
+    "unverified": "Le téléphone de ce compte n'est pas encore vérifié. Saisissez le code envoyé par SMS par Food Bundles.",
+    "enterCode": "Saisir le code",
+    "manageConnection": "Connexion Food Bundles",
+    "useOtherAccount": "Utiliser un autre compte"
+  },
+  "fbRegister": {
+    "title": "Créer mon restaurant",
+    "intro": "Nous avons rempli ce que nous savons. Vérifiez : Food Bundles utilise ces informations pour vos commandes et factures.",
+    "name": "Nom du restaurant ou de l'entreprise",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "tin": "NIF (9 chiffres)",
+    "password": "Mot de passe Food Bundles",
+    "confirm": "Répétez le mot de passe",
+    "smsNote": "Food Bundles envoie un code à 6 chiffres par SMS à ce téléphone. Votre mot de passe est envoyé uniquement à Food Bundles et n'est jamais enregistré dans l'application.",
+    "create": "Créer mon restaurant",
+    "creating": "Création…",
+    "otpIntro": "Saisissez le code à 6 chiffres envoyé par SMS par Food Bundles. Il est valable 48 heures.",
+    "code": "Code",
+    "verify": "Vérifier et connecter",
+    "verifying": "Vérification…",
+    "resend": "Envoyer un nouveau code",
+    "resendIn": "Nouveau code dans {{seconds}} s",
+    "resent": "Un nouveau code a été envoyé.",
+    "signInInstead": "Me connecter plutôt avec ce compte",
+    "errors": {
+      "required": "Obligatoire",
+      "name_short": "Au moins 2 caractères",
+      "email_invalid": "Saisissez un e-mail valide",
+      "phone_invalid": "Saisissez un numéro de téléphone valide",
+      "tin_invalid": "Un NIF compte 9 chiffres, pas tous des zéros",
+      "password_short": "Au moins {{min}} caractères",
+      "confirm_mismatch": "Les mots de passe ne correspondent pas"
+    },
+    "refused": {
+      "tin_taken": "Un compte Food Bundles utilise déjà ce NIF. Connectez-vous plutôt avec ce compte.",
+      "contact_taken": "Ce téléphone ou cet e-mail a déjà un compte Food Bundles. Connectez-vous plutôt avec celui-ci.",
+      "tin_invalid": "Food Bundles n'a pas accepté ce NIF. Vérifiez les 9 chiffres.",
+      "otp_invalid": "Ce code est incorrect ou a expiré. Vérifiez-le ou envoyez un nouveau code."
     }
   }
 }

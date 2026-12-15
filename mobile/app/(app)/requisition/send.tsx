@@ -8,10 +8,16 @@
  * and "Send to restaurant" places it on the restaurant's Food Bundles wallet. Without a
  * connection both explain how to connect, and WhatsApp always works, so ordering is never
  * blocked. After an order: Share payment and Inform the restaurant (share sheet).
+ *
+ * Feedback round 3 (R4): the requisition's Order button opens this screen only when ordering
+ * is set up (Set up ordering, `fbSetupState`); "Share on WhatsApp" opens it with
+ * `only=whatsapp`, which offers WhatsApp alone. Lines without a price are left out of the
+ * total and shown as "price at confirmation" (never 0); the order's total comes from Food
+ * Bundles.
  */
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -34,11 +40,8 @@ import {
   useSuggestedRequisition,
   type DraftReqLine,
 } from '@/features/purchasing/requisition-draft';
-import {
-  requisitionTotal,
-  whatsappLinks,
-  whatsappMessage,
-} from '@/domain/calculations/requisition';
+import { whatsappLinks, whatsappMessage } from '@/domain/calculations/requisition';
+import { pricedTotals } from '@/domain/calculations/fb-cart';
 import { fbCanPlaceOrders } from '@/features/food-bundles/fb-connect';
 import { useFbSessionStore, type FbLink } from '@/features/food-bundles/fb-session';
 import {
@@ -81,6 +84,8 @@ export default function SendRequisitionScreen() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ only?: string }>();
+  const whatsappOnly = params.only === 'whatsapp';
   const qc = useQueryClient();
   const kitchen = useKitchenStore((s) => s.activeKitchen);
   const chef = useSessionStore((s) => s.chef);
@@ -98,7 +103,14 @@ export default function SendRequisitionScreen() {
   // One key per visit: a retry after a network error never saves the requisition twice.
   const [idempotencyKey] = useState(() => newRequestId());
   const currency = kitchen?.currency ?? '';
-  const totals = requisitionTotal(lines, currency);
+  const totals = pricedTotals(lines, currency);
+  // Never "RWF 0": without any price the total is "price at confirmation".
+  const totalText =
+    totals.total !== null
+      ? formatMoney(totals.total, currency, i18n.language)
+      : t('req.priceAtConfirmation');
+  const unpricedNote =
+    totals.unpriced > 0 ? t('req.unpricedNote', { count: totals.unpriced }) : null;
   const forDate = suggestion.data?.for_date ?? '';
   const qty = (n: number) => formatQuantity(n, i18n.language);
 
@@ -107,7 +119,9 @@ export default function SendRequisitionScreen() {
   }, [fbHydrated, hydrateFb]);
 
   // Connected → the main button orders on Food Bundles; otherwise WhatsApp.
-  const route: Route = picked ?? (routeBlocker('pay', link) === null ? 'pay' : 'whatsapp');
+  const route: Route = whatsappOnly
+    ? 'whatsapp'
+    : (picked ?? (routeBlocker('pay', link) === null ? 'pay' : 'whatsapp'));
 
   const message = whatsappMessage(
     {
@@ -116,10 +130,17 @@ export default function SendRequisitionScreen() {
         date: forDate ? formatDayShort(forDate, i18n.language) : '',
         chef: chef?.name ?? t('commands.chef'),
       }),
-      total: t('req.msgTotal', {
-        total: formatAmount(totals.total, currency, i18n.language),
-        currency,
-      }),
+      total: [
+        totals.total !== null
+          ? t('req.msgTotal', {
+              total: formatAmount(totals.total, currency, i18n.language),
+              currency,
+            })
+          : t('req.msgTotalUnknown'),
+        unpricedNote,
+      ]
+        .filter(Boolean)
+        .join('\n'),
       footer: t('req.msgFooter'),
     },
     lines,
@@ -150,7 +171,9 @@ export default function SendRequisitionScreen() {
   };
 
   const fbErrorText = (e: unknown): string => {
-    if (e instanceof FbOrderError) return t(`req.fbError.${e.reason}`);
+    if (e instanceof FbOrderError) {
+      return t(`req.fbError.${e.reason}`, { count: e.foreignLines });
+    }
     if (e instanceof FbError) return t(fbErrorMessageKey(e));
     return t('req.sendError');
   };
@@ -173,6 +196,7 @@ export default function SendRequisitionScreen() {
     try {
       outcome = await placeFbOrder({
         token: fb.token,
+        accountId: fb.accountId,
         lines: lines.map((l: DraftReqLine) => ({
           key: l.key,
           name: l.name,
@@ -180,6 +204,7 @@ export default function SendRequisitionScreen() {
           qty: l.qty,
           custom: l.custom,
           note: l.note,
+          fbProductId: l.fbProductId ?? null,
         })),
         payment,
         billingPhone: r === 'pay' ? chef?.phoneNumber : undefined,
@@ -198,9 +223,12 @@ export default function SendRequisitionScreen() {
       route: r,
       outcome,
       reference: outcome.order?.orderNumber ?? saved.id.slice(-8).toUpperCase(),
+      // The amount Food Bundles charged: the order total, else the cart it priced.
       amount: outcome.order
         ? formatMoney(outcome.order.totalAmount, currency || 'RWF', i18n.language)
-        : formatMoney(totals.total, currency, i18n.language),
+        : outcome.cart && outcome.cart.totalAmount > 0
+          ? formatMoney(outcome.cart.totalAmount, currency || 'RWF', i18n.language)
+          : totalText,
     });
   };
 
@@ -254,17 +282,20 @@ export default function SendRequisitionScreen() {
 
   const blockerText = (b: Blocker) => t(`req.fbBlocked.${b}`);
 
-  const options: { route: Route; title: string; body: string }[] = [
+  const allOptions: { route: Route; title: string; body: string }[] = [
     { route: 'pay', title: t('req.payMyself'), body: t('req.payMyselfFbBody') },
     { route: 'restaurant', title: t('req.sendRestaurant'), body: t('req.sendRestaurantFbBody') },
     { route: 'whatsapp', title: t('req.shareWhatsApp'), body: t('req.shareWhatsAppBody') },
   ];
+  const options = whatsappOnly ? allOptions.filter((o) => o.route === 'whatsapp') : allOptions;
+  // The restaurant's name, never an id or a blank.
+  const restaurantLabel = link?.restaurantName || t('req.theRestaurant');
 
   const buttonLabel =
     route === 'whatsapp'
       ? t('req.shareWhatsApp')
       : route === 'pay'
-        ? t('req.orderPay', { total: formatMoney(totals.total, currency, i18n.language) })
+        ? t('req.orderPay', { total: totalText })
         : t('req.orderRestaurant');
 
   return (
@@ -292,8 +323,7 @@ export default function SendRequisitionScreen() {
             {t('req.sendTitle')}
           </Text>
           <Text style={[styles.sub, { color: tk.textMuted }]}>
-            {t('req.items', { count: totals.items })} ·{' '}
-            {formatMoney(totals.total, currency, i18n.language)}
+            {t('req.items', { count: totals.items })} · {totalText}
           </Text>
         </View>
         <AppPressable
@@ -340,7 +370,7 @@ export default function SendRequisitionScreen() {
                 </Text>
                 {selected && blocker === 'not_connected' ? (
                   <AppPressable
-                    onPress={() => router.push('/(app)/settings/food-bundles')}
+                    onPress={() => router.push('/(app)/food-bundles/setup')}
                     accessibilityRole="link"
                     accessibilityLabel={t('req.fbConnect')}
                     style={styles.connect}
@@ -366,13 +396,17 @@ export default function SendRequisitionScreen() {
               </Text>
             </View>
           </>
-        ) : (
+        ) : routeBlocker(route, link) === null ? (
+          // Only for a usable route: a blocked one already says why on its card.
           <Text style={[styles.sub, { color: tk.textMuted }]}>
             {route === 'pay'
               ? t('req.fbPayHint', { phone: chef?.phoneNumber ?? '' })
-              : t('req.fbRestaurantHint', { restaurant: link?.restaurantName ?? '' })}
+              : t('req.fbRestaurantHint', { restaurant: restaurantLabel })}
           </Text>
-        )}
+        ) : null}
+        {unpricedNote ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>{unpricedNote}</Text>
+        ) : null}
         {error ? (
           <Text style={[styles.error, { color: tk.danger }]} accessibilityRole="alert">
             {error}

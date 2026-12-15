@@ -1,5 +1,6 @@
 import * as client from '@/api/fb-client';
 import type * as FbClient from '@/api/fb-client';
+import * as record from '@/features/food-bundles/fb-cart-record';
 import { FbOrderError, placeFbOrder, type FbOrderInput } from '@/features/food-bundles/fb-order';
 
 jest.mock('@/api/fb-client', () => ({
@@ -8,11 +9,18 @@ jest.mock('@/api/fb-client', () => ({
   fbPaymentMethods: jest.fn(),
   fbListProducts: jest.fn(),
   fbAddToCart: jest.fn(),
+  fbUpdateCartItem: jest.fn(),
   fbCheckout: jest.fn(),
   fbRemoveCartItem: jest.fn(),
 }));
 
+jest.mock('@/features/food-bundles/fb-cart-record', () => ({
+  readFbCartRecord: jest.fn(),
+  writeFbCartRecord: jest.fn(),
+}));
+
 const api = jest.mocked(client);
+const rec = jest.mocked(record);
 
 const product = (id: string, productName: string, unit: string) => ({
   id,
@@ -20,23 +28,32 @@ const product = (id: string, productName: string, unit: string) => ({
   unit,
   unitPrice: 1000,
   images: [],
+  customerTypePrices: [],
   latestMarketPrices: [],
 });
 
-const cartItem = (id: string, productId: string) => ({
+const cartItem = (id: string, productId: string, quantity = 1) => ({
   id,
   productId,
-  quantity: 1,
+  quantity,
   unitPrice: 1000,
-  subtotal: 1000,
-  product: { productName: 'x', unit: 'kg' },
+  subtotal: 1000 * quantity,
+  product: { productName: 'x', unit: 'kg', images: [] },
+});
+
+const cart = (items: ReturnType<typeof cartItem>[]) => ({
+  id: 'cart-1',
+  totalAmount: items.reduce((s, i) => s + i.subtotal, 0),
+  cartItems: items,
 });
 
 const input: FbOrderInput = {
   token: 'tok',
+  accountId: 'acc-1',
   lines: [
     { key: 'a', name: 'Rice (Iresi)', unit: 'kg', qty: 10 },
     { key: 'b', name: 'Lemongrass', unit: 'bunch', qty: 2, custom: true },
+    { key: 'c', name: 'Tomatoes', unit: 'kg', qty: 4, fbProductId: 'p-tom' },
   ],
   payment: 'MOBILE_MONEY',
   billingPhone: '+250788000000',
@@ -55,62 +72,88 @@ beforeEach(() => {
   api.fbListProducts.mockResolvedValue({
     products: [product('p-rice', 'Rice', 'kg')],
     totalPages: 1,
+    page: 1,
   });
   api.fbAddToCart.mockResolvedValue(undefined);
+  api.fbUpdateCartItem.mockResolvedValue(undefined);
   api.fbRemoveCartItem.mockResolvedValue(undefined);
+  rec.readFbCartRecord.mockResolvedValue([]);
+  rec.writeFbCartRecord.mockResolvedValue(undefined);
 });
 
-it('refuses when the restaurant cart already has items', async () => {
-  api.fbGetCart.mockResolvedValue({
-    id: 'c1',
-    totalAmount: 1000,
-    cartItems: [cartItem('i0', 'p0')],
-  });
-  await expect(placeFbOrder(input)).rejects.toEqual(new FbOrderError('cart_busy'));
+it('never changes or orders a cart that has someone else’s items', async () => {
+  api.fbGetCart.mockResolvedValue(cart([cartItem('ci-9', 'p-oil', 2)]));
+  const error = await placeFbOrder(input).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(FbOrderError);
+  expect(error).toMatchObject({ reason: 'cart_busy', foreignLines: 1 });
   expect(api.fbAddToCart).not.toHaveBeenCalled();
+  expect(api.fbUpdateCartItem).not.toHaveBeenCalled();
+  expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
+  expect(api.fbCheckout).not.toHaveBeenCalled();
 });
 
-it('orders matched lines and puts the rest in the note', async () => {
+it('adds picked products by id, matches the rest by name and notes the custom items', async () => {
+  const filled = cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]);
+  api.fbGetCart.mockResolvedValueOnce(null).mockResolvedValueOnce(filled);
+  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
+
+  const outcome = await placeFbOrder(input);
+
+  expect(api.fbListProducts).toHaveBeenCalledTimes(1); // only the line without a product id
+  expect(api.fbAddToCart.mock.calls).toEqual([
+    ['tok', 'p-tom', 4],
+    ['tok', 'p-rice', 10],
+  ]);
+  const body = api.fbCheckout.mock.calls[0]![1];
+  expect(body).toMatchObject({ cartId: 'cart-1', paymentMethodId: 'pm-momo' });
+  expect(body.notes).toContain('Lemongrass – 2 bunch');
+  expect(outcome.freeText.map((l) => l.key)).toEqual(['b']);
+  expect(outcome.cart?.totalAmount).toBe(14000);
+  expect(rec.writeFbCartRecord).toHaveBeenNthCalledWith(1, 'acc-1', [
+    { productId: 'p-rice', cartItemId: 'ci-1', quantity: 10 },
+    { productId: 'p-tom', cartItemId: 'ci-2', quantity: 4 },
+  ]);
+  expect(rec.writeFbCartRecord).toHaveBeenLastCalledWith('acc-1', []);
+});
+
+it('updates its own lines on a retry instead of adding them again', async () => {
+  rec.readFbCartRecord.mockResolvedValue([
+    { productId: 'p-rice', cartItemId: 'ci-1', quantity: 5 },
+    { productId: 'p-tom', cartItemId: 'ci-2', quantity: 4 },
+  ]);
   api.fbGetCart
-    .mockResolvedValueOnce(null)
-    .mockResolvedValueOnce({ id: 'c1', totalAmount: 10000, cartItems: [cartItem('i1', 'p-rice')] });
-  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: 'https://pay.test' });
+    .mockResolvedValueOnce(cart([cartItem('ci-1', 'p-rice', 5), cartItem('ci-2', 'p-tom', 4)]))
+    .mockResolvedValueOnce(cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]));
+  api.fbCheckout.mockResolvedValue({ order: null, redirectUrl: null });
 
-  const out = await placeFbOrder(input);
+  await placeFbOrder(input);
 
-  expect(api.fbListProducts).toHaveBeenCalledTimes(1);
-  expect(api.fbListProducts).toHaveBeenCalledWith('tok', { search: 'rice', limit: 20 });
-  expect(api.fbAddToCart).toHaveBeenCalledWith('tok', 'p-rice', 10);
-  expect(api.fbCheckout).toHaveBeenCalledWith('tok', {
-    cartId: 'c1',
-    paymentMethodId: 'pm-momo',
-    paymentMethod: 'MOBILE_MONEY',
-    billingPhone: '+250788000000',
-    notes: 'From the Chef App\n\nAlso needed:\nLemongrass – 2 bunch',
-    deliveryDate: '2026-12-15',
-  });
-  expect(out.redirectUrl).toBe('https://pay.test');
-  expect(out.freeText.map((l) => l.key)).toEqual(['b']);
+  expect(api.fbAddToCart).not.toHaveBeenCalled();
+  expect(api.fbUpdateCartItem).toHaveBeenCalledWith('tok', 'ci-1', 10);
 });
 
 it('stops when nothing is in the Food Bundles catalogue', async () => {
-  api.fbGetCart.mockResolvedValue(null);
-  api.fbListProducts.mockResolvedValue({ products: [], totalPages: 1 });
-  await expect(placeFbOrder(input)).rejects.toEqual(new FbOrderError('nothing_matched'));
+  api.fbListProducts.mockResolvedValue({ products: [], totalPages: 1, page: 1 });
+  const error = await placeFbOrder({ ...input, lines: [input.lines[0]!, input.lines[1]!] }).catch(
+    (e: unknown) => e,
+  );
+  expect(error).toMatchObject({ reason: 'nothing_matched' });
+  expect(api.fbGetCart).not.toHaveBeenCalled();
 });
 
 it('stops when the payment method is not offered', async () => {
-  api.fbGetCart.mockResolvedValue(null);
-  api.fbPaymentMethods.mockResolvedValue([{ id: 'pm-card', name: 'CARD' }]);
-  await expect(placeFbOrder(input)).rejects.toEqual(new FbOrderError('no_payment_method'));
+  api.fbPaymentMethods.mockResolvedValue([{ id: 'pm-cash', name: 'CASH' }]);
+  const error = await placeFbOrder(input).catch((e: unknown) => e);
+  expect(error).toMatchObject({ reason: 'no_payment_method' });
 });
 
-it('empties the cart again when checkout fails', async () => {
-  api.fbGetCart
-    .mockResolvedValueOnce(null)
-    .mockResolvedValueOnce({ id: 'c1', totalAmount: 10000, cartItems: [cartItem('i1', 'p-rice')] });
-  const failure = new client.FbError('bad_request');
-  api.fbCheckout.mockRejectedValue(failure);
-  await expect(placeFbOrder(input)).rejects.toBe(failure);
-  expect(api.fbRemoveCartItem).toHaveBeenCalledWith('tok', 'i1');
+it('keeps its own lines in the cart and on the record when checkout fails', async () => {
+  const filled = cart([cartItem('ci-1', 'p-rice', 10), cartItem('ci-2', 'p-tom', 4)]);
+  api.fbGetCart.mockResolvedValueOnce(null).mockResolvedValueOnce(filled);
+  api.fbCheckout.mockRejectedValue(new client.FbError('server', { status: 500 }));
+
+  await expect(placeFbOrder(input)).rejects.toMatchObject({ kind: 'server' });
+  expect(api.fbRemoveCartItem).not.toHaveBeenCalled();
+  expect(rec.writeFbCartRecord).toHaveBeenCalledTimes(1);
+  expect(rec.writeFbCartRecord.mock.calls[0]![1]).toHaveLength(2);
 });
