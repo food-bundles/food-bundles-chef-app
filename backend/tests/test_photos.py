@@ -201,6 +201,21 @@ async def test_a_gif_is_refused_with_a_clear_message(
     assert storage.uploads == []
 
 
+async def test_a_gif_renamed_to_jpg_is_refused_by_its_bytes(
+    client: AsyncClient, db: AsyncSession, storage: FakeStorage
+) -> None:
+    """The declared name and content type say JPEG; the first bytes say GIF."""
+    h = await _chef(db)
+    kid = await _kitchen(client, h)
+    renamed = {"file": ("photo.jpg", GIF, "image/jpeg")}
+    kitchen = await client.put(f"/api/v1/kitchens/{kid}/image", files=renamed, headers=h)
+    assert kitchen.status_code == 415
+    assert kitchen.json()["error"]["code"] == "IMAGE_TYPE_NOT_ALLOWED"
+    me = await client.put("/api/v1/auth/me/photo", files=renamed, headers=h)
+    assert me.status_code == 415
+    assert storage.uploads == []
+
+
 async def test_uploads_need_a_signed_in_chef(
     client: AsyncClient, db: AsyncSession, storage: FakeStorage
 ) -> None:
