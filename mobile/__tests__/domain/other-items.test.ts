@@ -53,4 +53,10 @@ describe('"Other item" lines: a command with no menu (round 3, R3)', () => {
     );
     expect(commandSummary(mixed)).toEqual({ label: '', portions: 3, total: null });
   });
+
+  it('sends no price when Selling prices is off, even one typed earlier', () => {
+    const typed = [item({ name: 'Juice', qty: 2, price: '1500' })];
+    expect(otherItemLines(typed, false)).toEqual([{ name: 'Juice', qty: 2, unit_price: null }]);
+    expect(otherItemLines(typed, true)).toEqual([{ name: 'Juice', qty: 2, unit_price: '1500' }]);
+  });
 });

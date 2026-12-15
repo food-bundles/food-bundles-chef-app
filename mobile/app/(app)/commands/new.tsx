@@ -129,7 +129,8 @@ export default function NewCommandScreen() {
       qty: qty[d.menu_item_id] ?? 0,
       price: d.selling_price === null ? null : Number(d.selling_price),
     }));
-  const otherLines = otherItemLines(others);
+  // The price field shows only with Settings > Features > Selling prices on (round 3).
+  const otherLines = otherItemLines(others, showPrices);
   const summary = commandSummary([...picked, ...otherItemsAsPicked(otherLines)]);
   const currency = dishes[0]?.currency ?? kitchen?.currency ?? '';
   const number = today.data?.next_number ?? 1;

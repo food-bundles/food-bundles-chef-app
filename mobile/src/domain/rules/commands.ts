@@ -141,11 +141,19 @@ export function parseOtherItemPrice(raw: string): string | null {
  * "Other item" lines ready to send: blank names are dropped, names are trimmed, quantities are
  * whole numbers of at least 1, and a price is kept only when it is a valid amount.
  */
-export function otherItemLines(items: readonly OtherItemDraft[]): OtherItemLine[] {
+export function otherItemLines(
+  items: readonly OtherItemDraft[],
+  includePrices = true,
+): OtherItemLine[] {
   return items
     .map((i) => ({ name: i.name.trim(), qty: Math.trunc(i.qty), price: i.price }))
     .filter((i) => i.name.length > 0 && i.qty >= 1)
-    .map((i) => ({ name: i.name, qty: i.qty, unit_price: parseOtherItemPrice(i.price) }));
+    .map((i) => ({
+      name: i.name,
+      qty: i.qty,
+      // Selling prices off: the price field is hidden, so a price typed earlier is never sent.
+      unit_price: includePrices ? parseOtherItemPrice(i.price) : null,
+    }));
 }
 
 /** "Other item" lines as summary entries (price as a number, or null). */
