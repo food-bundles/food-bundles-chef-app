@@ -5,6 +5,7 @@ import { useSessionStore } from '@/store/session-store';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
 import { useFeatureRouteGuard } from '@/features/kitchens/useFeatureRouteGuard';
+import { useResumeFbPayment } from '@/features/food-bundles/useResumeFbPayment';
 import { useTheme } from '@/providers/ThemeProvider';
 import { LoadingTimeout } from '@/components/feedback/LoadingTimeout';
 
@@ -23,6 +24,9 @@ export default function AppLayout() {
 
   // Wait for both hydration and kitchen query to complete before deciding navigation
   const isLoading = !hydrated || kitchensQuery.isLoading;
+
+  // A Food Bundles payment the app was waiting for when it was killed opens again (R5).
+  useResumeFbPayment(isAuthenticated && !isLoading && Boolean(activeKitchen));
 
   useEffect(() => {
     // After hydration and successful kitchen fetch, if no kitchen exists, redirect to create
@@ -97,6 +101,8 @@ export default function AppLayout() {
       <Stack.Screen name="requisition/send" />
       <Stack.Screen name="food-bundles/setup" />
       <Stack.Screen name="food-bundles/register" />
+      <Stack.Screen name="food-bundles/orders" />
+      <Stack.Screen name="food-bundles/order/[id]" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="agent" />
       <Stack.Screen name="kitchens/index" />
