@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -144,24 +145,9 @@ class KitchenService:
         """Update one or more feature flags for a kitchen."""
         kitchen = await self._require_owned(chef, kitchen_id)
 
-        # Get current features or start with defaults
-        features = kitchen.features or {}
-
-        # Update only provided fields
-        if data.stock is not None:
-            features["stock"] = data.stock
-        if data.requisition is not None:
-            features["requisition"] = data.requisition
-        if data.commands is not None:
-            features["commands"] = data.commands
-        if data.menu is not None:
-            features["menu"] = data.menu
-        if data.receiving is not None:
-            features["receiving"] = data.receiving
-        if data.assistant is not None:
-            features["assistant"] = data.assistant
-        if data.selling_prices is not None:
-            features["selling_prices"] = data.selling_prices
-
+        # Build a NEW dict: changing the stored dict in place and assigning the same object back is
+        # invisible to SQLAlchemy (plain JSON column), so only the first toggle was ever saved.
+        changes = data.model_dump(exclude_none=True)
+        features: dict[str, Any] = {**(kitchen.features or {}), **changes}
         kitchen.features = features
         return await self._repo.update(kitchen)
