@@ -380,3 +380,93 @@ async def test_cancel_cancelled_order_is_a_plain_conflict(client: AsyncClient, m
     again = await client.post(url, headers=_auth(tokens))
     assert again.status_code == 409
     assert again.json()["error"]["code"] == "CONFLICT"
+
+
+# ---------------------------------------------------------------------------
+# Link a requisition to its Food Bundles order (feedback round 3, device test)
+# ---------------------------------------------------------------------------
+
+
+async def test_link_external_order_is_idempotent(client: AsyncClient, monkeypatch) -> None:
+    tokens = await _get_tokens(client, monkeypatch, _next_phone())
+    kitchen_id = await _setup_kitchen(client, tokens)
+    payload = {**_order_payload(), "route": "whatsapp"}
+    created = await client.post(
+        f"/api/v1/kitchens/{kitchen_id}/orders", json=payload, headers=_auth(tokens)
+    )
+    assert created.status_code == 201
+    assert created.json()["route"] == "whatsapp"
+    order_id = created.json()["id"]
+    url = f"/api/v1/kitchens/{kitchen_id}/orders/{order_id}/external"
+
+    first = await client.put(url, json={"external_order_id": "FB-123"}, headers=_auth(tokens))
+    assert first.status_code == 200
+    assert first.json()["external_order_id"] == "FB-123"
+    again = await client.put(url, json={"external_order_id": "FB-123"}, headers=_auth(tokens))
+    assert again.status_code == 200
+
+    other = await client.put(url, json={"external_order_id": "FB-999"}, headers=_auth(tokens))
+    assert other.status_code == 409
+
+    listed = await client.get(f"/api/v1/kitchens/{kitchen_id}/orders", headers=_auth(tokens))
+    assert listed.json()[0]["external_order_id"] == "FB-123"
+    assert listed.json()[0]["route"] == "whatsapp"
+
+
+async def test_link_external_order_rejects_empty_id(client: AsyncClient, monkeypatch) -> None:
+    tokens = await _get_tokens(client, monkeypatch, _next_phone())
+    kitchen_id = await _setup_kitchen(client, tokens)
+    created = await client.post(
+        f"/api/v1/kitchens/{kitchen_id}/orders", json=_order_payload(), headers=_auth(tokens)
+    )
+    url = f"/api/v1/kitchens/{kitchen_id}/orders/{created.json()['id']}/external"
+    resp = await client.put(url, json={"external_order_id": ""}, headers=_auth(tokens))
+    assert resp.status_code == 422
+
+
+async def test_link_external_order_cancelled_is_conflict(client: AsyncClient, monkeypatch) -> None:
+    tokens = await _get_tokens(client, monkeypatch, _next_phone())
+    kitchen_id = await _setup_kitchen(client, tokens)
+    created = await client.post(
+        f"/api/v1/kitchens/{kitchen_id}/orders", json=_order_payload(), headers=_auth(tokens)
+    )
+    order_id = created.json()["id"]
+    await client.post(
+        f"/api/v1/kitchens/{kitchen_id}/orders/{order_id}/cancel", headers=_auth(tokens)
+    )
+    resp = await client.put(
+        f"/api/v1/kitchens/{kitchen_id}/orders/{order_id}/external",
+        json={"external_order_id": "FB-1"},
+        headers=_auth(tokens),
+    )
+    assert resp.status_code == 409
+
+
+async def test_link_external_order_other_kitchen_denied(client: AsyncClient, monkeypatch) -> None:
+    tokens_a = await _get_tokens(client, monkeypatch, _next_phone())
+    kitchen_a = await _setup_kitchen(client, tokens_a)
+    created = await client.post(
+        f"/api/v1/kitchens/{kitchen_a}/orders", json=_order_payload(), headers=_auth(tokens_a)
+    )
+    order_id = created.json()["id"]
+    tokens_b = await _get_tokens(client, monkeypatch, _next_phone())
+    kitchen_b = await _setup_kitchen(client, tokens_b)
+
+    # Chef B through their own kitchen: the order is not theirs.
+    resp = await client.put(
+        f"/api/v1/kitchens/{kitchen_b}/orders/{order_id}/external",
+        json={"external_order_id": "FB-1"},
+        headers=_auth(tokens_b),
+    )
+    assert resp.status_code in (403, 404)
+    # Chef B through chef A's kitchen: refused.
+    resp = await client.put(
+        f"/api/v1/kitchens/{kitchen_a}/orders/{order_id}/external",
+        json={"external_order_id": "FB-1"},
+        headers=_auth(tokens_b),
+    )
+    assert resp.status_code in (403, 404)
+    got = await client.get(
+        f"/api/v1/kitchens/{kitchen_a}/orders/{order_id}", headers=_auth(tokens_a)
+    )
+    assert got.json()["external_order_id"] is None
