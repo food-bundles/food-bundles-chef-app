@@ -164,7 +164,11 @@
     "msgTotalUnknown": "Igiteranyo: igiciro kizemezwa nyuma (ibiciro bya Food Bundles)",
     "orderButton": "Tumiza",
     "theRestaurant": "Resitora",
-    "myOrders": "Ibyo natumije kuri Food Bundles"
+    "myOrders": "Ibyo natumije kuri Food Bundles",
+    "startAgain": "Ongera uhere ku cyifuzo",
+    "startAgainHint": "Isimbuza ibyo wahinduye icyifuzo cy'uyu munsi",
+    "startAgainTitle": "Ongera uhere?",
+    "startAgainBody": "Ibyo wahinduye kuri iyi rekizisiyo bizasimburwa n'icyifuzo gishingiye ku bubiko n'ibyagurishijwe uyu munsi."
   },
   "foodBundles": {
     "errors": {

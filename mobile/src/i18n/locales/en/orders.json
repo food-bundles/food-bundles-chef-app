@@ -164,7 +164,11 @@
     "msgTotalUnknown": "Total: price at confirmation (Food Bundles prices)",
     "orderButton": "Order",
     "theRestaurant": "The restaurant",
-    "myOrders": "My Food Bundles orders"
+    "myOrders": "My Food Bundles orders",
+    "startAgain": "Start again from the suggestion",
+    "startAgainHint": "Replaces your changes with today's suggestion",
+    "startAgainTitle": "Start again?",
+    "startAgainBody": "Your changes to this requisition will be replaced with the suggestion from today's stock and sales."
   },
   "foodBundles": {
     "errors": {

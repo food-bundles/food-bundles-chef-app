@@ -15,9 +15,10 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, ShoppingCart } from 'lucide-react-native';
+import { Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
@@ -66,6 +67,7 @@ export default function RequisitionScreen() {
     if (!fbHydrated) void hydrateFb();
   }, [fbHydrated, hydrateFb]);
   const [refreshing, setRefreshing] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
 
   const draftKey = suggestion.data && kitchen ? `${kitchen.id}:${suggestion.data.for_date}` : '';
   useEffect(() => {
@@ -120,8 +122,9 @@ export default function RequisitionScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => {
+              // Pull to refresh only reloads the suggestion: the chef's edits are kept (the
+              // draft is replaced only on a new day or kitchen, or with "Start again").
               setRefreshing(true);
-              useRequisitionDraft.getState().clear();
               void suggestion.refetch().finally(() => setRefreshing(false));
             }}
             tintColor={tk.primary}
@@ -236,6 +239,18 @@ export default function RequisitionScreen() {
           <Plus size={20} color={tk.link} />
           <Text style={[styles.addText, { color: tk.link }]}>{t('req.addItem')}</Text>
         </AppPressable>
+        {suggestion.data ? (
+          <AppPressable
+            onPress={() => setResetOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('req.startAgain')}
+            accessibilityHint={t('req.startAgainHint')}
+            style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
+          >
+            <RotateCcw size={18} color={tk.textMuted} />
+            <Text style={[styles.sub, { color: tk.textMuted }]}>{t('req.startAgain')}</Text>
+          </AppPressable>
+        ) : null}
       </ScrollView>
 
       <View
@@ -287,6 +302,24 @@ export default function RequisitionScreen() {
           />
         ) : null}
       </View>
+
+      <ConfirmationDialog
+        visible={resetOpen}
+        title={t('req.startAgainTitle')}
+        message={t('req.startAgainBody')}
+        confirmLabel={t('req.startAgain')}
+        destructive
+        onCancel={() => setResetOpen(false)}
+        onConfirm={() => {
+          setResetOpen(false);
+          void suggestion.refetch().then((r) => {
+            if (r.data && kitchen) {
+              useRequisitionDraft.getState().clear();
+              init(`${kitchen.id}:${r.data.for_date}`, draftFromSuggestion(r.data));
+            }
+          });
+        }}
+      />
 
       <FbProductSheet
         visible={fbSheetOpen}
@@ -391,6 +424,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderRadius: radius.xl,
+  },
+  resetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_SIZE,
   },
   addText: { fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   footer: { padding: spacing.md, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
