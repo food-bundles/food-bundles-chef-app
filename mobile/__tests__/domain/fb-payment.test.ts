@@ -3,6 +3,7 @@ import {
   fbCheckoutMethod,
   fbDeliveryDates,
   fbHiddenMethods,
+  fbOrderStatusKey,
   fbMailtoUrl,
   fbOrderStepIndex,
   fbPaymentGivesLink,
@@ -190,5 +191,13 @@ describe('payment method names from the Food Bundles seed', () => {
       { name: 'VOUCHER' },
     ];
     expect(fbHiddenMethods(list)).toEqual({ refused: [], notInApp: ['voucher', 'bank'] });
+  });
+});
+
+describe('fbOrderStatusKey', () => {
+  it('maps a known Food Bundles status to its label and anything else to the generic one', () => {
+    expect(fbOrderStatusKey('IN_TRANSIT')).toBe('fbOrder.statuses.IN_TRANSIT');
+    expect(fbOrderStatusKey('in_transit')).toBe('fbOrder.statuses.unknown');
+    expect(fbOrderStatusKey('SOMETHING_NEW')).toBe('fbOrder.statuses.unknown');
   });
 });

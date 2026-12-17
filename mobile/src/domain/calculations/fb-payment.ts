@@ -218,3 +218,22 @@ export function fbHiddenMethods<T extends { name: string }>(
   }
   return { refused, notInApp };
 }
+
+/** Order statuses Food Bundles uses (`OrderStatus` in its schema). */
+export const FB_ORDER_STATUSES: readonly string[] = [
+  'PENDING',
+  'CONFIRMED',
+  'PREPARING',
+  'READY',
+  'IN_TRANSIT',
+  'DELIVERED',
+  'CANCELLED',
+  'REFUNDED',
+];
+
+/** i18n key of a Food Bundles order status; an unknown status gets the generic label. */
+export function fbOrderStatusKey(status: string): string {
+  return FB_ORDER_STATUSES.includes(status)
+    ? `fbOrder.statuses.${status}`
+    : 'fbOrder.statuses.unknown';
+}
