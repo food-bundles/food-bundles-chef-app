@@ -310,7 +310,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Ikarita",
-      "wallet": "Ikofi ya resitora"
+      "wallet": "Ikofi ya resitora",
+      "voucher": "Voucher",
+      "bank": "Kohereza muri banki"
     },
     "body": {
       "momo": "Ubusabe bwo kwishyura bwoherezwa kuri {{phone}}. Nta murongo wo kwishyura.",
@@ -361,7 +363,11 @@
     "failed": "Kwishyura ntibyatangiye, bityo itumiza ntiryakozwe. Nta mafaranga yakuweho.",
     "failedDetail": "Food Bundles yavuze: {{message}}",
     "noOrder": "Food Bundles yakiriye itumiza ariko ntiyarigaruye. Reba Ibyo natumije mbere yo kongera kugerageza.",
-    "checkOrders": "Mbere yo kongera kugerageza, reba Ibyo natumije: itumiza rishobora kuba ryagenze."
+    "checkOrders": "Mbere yo kongera kugerageza, reba Ibyo natumije: itumiza rishobora kuba ryagenze.",
+    "methodsLoading": "Turimo gushaka uburyo bwo kwishyura…",
+    "noMethodsNext": "Ushobora gukuramo urutonde nka PDF (hejuru iburyo) ugatumiza kuri food.rw.",
+    "hiddenRefused": "Food Bundles igaragaza {{names}}, ariko kwishyura kwayo ntikurabyemera. Food Bundles igomba kubikosora.",
+    "hiddenNotInApp": "Ntibiraba muri porogaramu: {{names}}."
   },
   "fbOrder": {
     "title": "Itumiza {{number}}",

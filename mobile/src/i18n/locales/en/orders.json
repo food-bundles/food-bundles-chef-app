@@ -310,7 +310,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Card",
-      "wallet": "Restaurant wallet"
+      "wallet": "Restaurant wallet",
+      "voucher": "Voucher",
+      "bank": "Bank transfer"
     },
     "body": {
       "momo": "A payment prompt is sent to {{phone}}. No payment link.",
@@ -361,7 +363,11 @@
     "failed": "The payment could not start, so the order was not placed. Nothing was charged.",
     "failedDetail": "Food Bundles said: {{message}}",
     "noOrder": "Food Bundles took the order but did not return it. Check My orders before trying again.",
-    "checkOrders": "Before trying again, check My orders: the order may have gone through."
+    "checkOrders": "Before trying again, check My orders: the order may have gone through.",
+    "methodsLoading": "Loading the payment methods…",
+    "noMethodsNext": "You can still download the requisition as a PDF (top right) and order on food.rw.",
+    "hiddenRefused": "Food Bundles lists {{names}}, but its checkout cannot take these yet. Food Bundles needs to fix this on their side.",
+    "hiddenNotInApp": "Not in the app yet: {{names}}."
   },
   "fbOrder": {
     "title": "Order {{number}}",

@@ -17,13 +17,30 @@
 /** How a Food Bundles payment method works, from its name. */
 export type FbPaymentKind = 'momo' | 'card' | 'wallet' | 'voucher' | 'bank' | 'other';
 
-/** The kind of a payment method from the name Food Bundles gives it (case and spaces ignored). */
+/** The values Food Bundles' checkout handles (`processPaymentService` switch). */
+export const FB_CHECKOUT_METHODS = [
+  'MOBILE_MONEY',
+  'CARD',
+  'CASH',
+  'VOUCHER',
+  'BANK_TRANSFER',
+] as const;
+export type FbCheckoutMethod = (typeof FB_CHECKOUT_METHODS)[number];
+
+/**
+ * The value Food Bundles' checkout derives from a payment method, or null when checkout would
+ * refuse it ("Unsupported payment method"). Same rule as the server: the method's stored NAME
+ * upper-cased, nothing else (no trimming, spaces kept). So "MTN Mobile Money" (the FB seed's
+ * name) is refused whatever the app sends: checkout reads the name from the id, not the body.
+ */
+export function fbCheckoutMethod(name: string): FbCheckoutMethod | null {
+  const key = name.toUpperCase();
+  return FB_CHECKOUT_METHODS.find((m) => m === key) ?? null;
+}
+
+/** The kind of a payment method, from the value checkout derives from its name. */
 export function fbPaymentKind(name: string): FbPaymentKind {
-  const key = name
-    .trim()
-    .toUpperCase()
-    .replace(/[\s-]+/g, '_');
-  switch (key) {
+  switch (fbCheckoutMethod(name)) {
     case 'MOBILE_MONEY':
       return 'momo';
     case 'CARD':
@@ -182,4 +199,22 @@ export function fbUsableMethods<T extends { name: string }>(methods: readonly T[
   return methods
     .filter((m) => fbPaymentSupported(fbPaymentKind(m.name)))
     .sort((a, b) => order.indexOf(fbPaymentKind(a.name)) - order.indexOf(fbPaymentKind(b.name)));
+}
+
+/**
+ * Methods Food Bundles lists that the app hides, for a plain message: `refused` = checkout would
+ * refuse them (their names, as Food Bundles shows them); `notInApp` = checkout takes them but the
+ * app cannot complete them yet (voucher, bank transfer).
+ */
+export function fbHiddenMethods<T extends { name: string }>(
+  methods: readonly T[],
+): { refused: string[]; notInApp: FbPaymentKind[] } {
+  const refused: string[] = [];
+  const notInApp: FbPaymentKind[] = [];
+  for (const m of methods) {
+    const kind = fbPaymentKind(m.name);
+    if (kind === 'other') refused.push(m.name);
+    else if (!fbPaymentSupported(kind) && !notInApp.includes(kind)) notInApp.push(kind);
+  }
+  return { refused, notInApp };
 }

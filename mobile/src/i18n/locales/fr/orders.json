@@ -310,7 +310,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Carte",
-      "wallet": "Portefeuille du restaurant"
+      "wallet": "Portefeuille du restaurant",
+      "voucher": "Bon d'achat",
+      "bank": "Virement bancaire"
     },
     "body": {
       "momo": "Une demande de paiement est envoyée au {{phone}}. Pas de lien de paiement.",
@@ -361,7 +363,11 @@
     "failed": "Le paiement n'a pas pu démarrer, la commande n'est donc pas passée. Rien n'a été débité.",
     "failedDetail": "Food Bundles indique : {{message}}",
     "noOrder": "Food Bundles a pris la commande sans la renvoyer. Vérifiez Mes commandes avant de réessayer.",
-    "checkOrders": "Avant de réessayer, vérifiez Mes commandes : la commande est peut-être passée."
+    "checkOrders": "Avant de réessayer, vérifiez Mes commandes : la commande est peut-être passée.",
+    "methodsLoading": "Chargement des moyens de paiement…",
+    "noMethodsNext": "Vous pouvez quand même télécharger la réquisition en PDF (en haut à droite) et commander sur food.rw.",
+    "hiddenRefused": "Food Bundles propose {{names}}, mais son paiement ne les accepte pas encore. Food Bundles doit corriger cela de son côté.",
+    "hiddenNotInApp": "Pas encore dans l'application : {{names}}."
   },
   "fbOrder": {
     "title": "Commande {{number}}",

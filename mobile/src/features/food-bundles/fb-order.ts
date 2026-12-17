@@ -43,6 +43,7 @@ import {
   type FbCartWant,
   type FbForeignPolicy,
 } from '@/domain/calculations/fb-cart';
+import { fbCheckoutMethod } from '@/domain/calculations/fb-payment';
 import { readFbCartRecord, writeFbCartRecord } from './fb-cart-record';
 
 /** A cart line as shown to the chef. */
@@ -247,7 +248,8 @@ export async function checkoutFbOrder(
   const result = await fbCheckout(token, {
     cartId: prepared.cart.id,
     paymentMethodId: method.id,
-    paymentMethod: method.name,
+    // The enum checkout derives from the method (FB's affiliate wallet.pay check reads it).
+    paymentMethod: fbCheckoutMethod(method.name) ?? method.name,
     billingName: billing.billingName.trim(),
     billingEmail: billing.billingEmail?.trim() || undefined,
     billingPhone: billing.billingPhone.replace(/[\s-]/g, ''),
@@ -272,7 +274,7 @@ export async function placeFbOrder(input: FbOrderInput): Promise<FbOrderOutcome>
   const result = await fbCheckout(token, {
     cartId: prepared.cart.id,
     paymentMethodId: method.id,
-    paymentMethod: method.name,
+    paymentMethod: fbCheckoutMethod(method.name) ?? method.name,
     billingPhone: input.billingPhone,
     notes: prepared.notes || undefined,
     deliveryDate: input.deliveryDate,

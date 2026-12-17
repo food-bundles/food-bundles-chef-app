@@ -54,6 +54,7 @@ import {
   fbDeliveryDates,
   fbPaymentGivesLink,
   fbPaymentKind,
+  fbHiddenMethods,
   fbPaymentPayer,
   fbUsableMethods,
   validateFbCheckout,
@@ -135,6 +136,8 @@ export default function CheckoutScreen() {
       : null;
 
   const methods = fbUsableMethods(methodsQuery.data ?? []);
+  // Listed by Food Bundles but hidden here: always said, never a silent gap.
+  const hidden = fbHiddenMethods(methodsQuery.data ?? []);
   const restaurant = link?.restaurantName || t('req.theRestaurant');
   const walletBlocked = link?.kind === 'affiliate' && !link.permissions.includes('wallet.pay');
   const blockedReason = (kind: FbPaymentKind) =>
@@ -536,8 +539,12 @@ export default function CheckoutScreen() {
               onPress={() => void methodsQuery.refetch()}
             />
           </View>
-        ) : methodsQuery.isSuccess && methods.length === 0 ? (
-          <Text style={[styles.sub, { color: tk.textMuted }]}>{t('fbPay.noMethods')}</Text>
+        ) : !methodsQuery.isSuccess ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>{t('fbPay.methodsLoading')}</Text>
+        ) : methods.length === 0 ? (
+          <Text style={[styles.sub, { color: tk.text }]} accessibilityRole="alert">
+            {t('fbPay.noMethods')} {t('fbPay.noMethodsNext')}
+          </Text>
         ) : (
           <FbPaymentMethodList
             methods={methods}
@@ -550,6 +557,18 @@ export default function CheckoutScreen() {
             bodyFor={methodBody}
           />
         )}
+        {hidden.refused.length > 0 ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>
+            {t('fbPay.hiddenRefused', { names: hidden.refused.join(', ') })}
+          </Text>
+        ) : null}
+        {hidden.notInApp.length > 0 ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>
+            {t('fbPay.hiddenNotInApp', {
+              names: hidden.notInApp.map((k) => t(`fbPay.kind.${k}`)).join(', '),
+            })}
+          </Text>
+        ) : null}
         {problemText('payment') ? (
           <Text style={[styles.sub, { color: tk.danger }]}>{t('fbPay.errors.payment')}</Text>
         ) : null}
