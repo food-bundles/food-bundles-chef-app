@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.modules.commands.router import router as commands_router
 from app.modules.ai.ops_router import router as ai_ops_router
 from app.modules.ai.router import router as ai_router
 from app.modules.authentication.router import router as auth_router
 from app.modules.catalog.router import router as catalog_router
+from app.modules.commands.router import router as commands_router
+from app.modules.dashboard.router import router as home_router
 from app.modules.exchange_rates.router import router as exchange_rates_router
 from app.modules.ingredients.router import router as ingredients_router
 from app.modules.inventory.router import router as inventory_router
@@ -34,5 +35,6 @@ router.include_router(orders_router)
 router.include_router(receiving_router)
 router.include_router(sync_router)
 router.include_router(commands_router)
+router.include_router(home_router)
 router.include_router(ai_router)
 router.include_router(ai_ops_router)
