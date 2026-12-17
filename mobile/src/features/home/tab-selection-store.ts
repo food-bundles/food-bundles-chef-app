@@ -1,117 +1,82 @@
 /**
- * Zustand store for time-sensitive tab selection state.
- * Separates "recommended by time" from "selected by user".
+ * Home pill selection (round 3, R6). "Recommended by the time of day" stays apart from
+ * "selected by the chef"; the rules are the pure functions in `domain/rules/tab-selection`.
+ * Not persisted: a fresh start shows the recommended tab.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { create } from 'zustand';
-import { useKitchenStore } from '@/store/kitchen-store';
 import {
-  initializeTabSelection,
-  selectTab as selectTabLogic,
-  updateForTimePassing,
+  INITIAL_TAB_SELECTION,
+  selectTab,
   updateForAppResume,
-  updateForEnabledTabsChange,
+  updateTabSelection,
+  type TabSelectionInput,
   type TabSelectionState,
 } from '@/domain/rules/tab-selection';
-import type { TabName } from '@/domain/rules/time-sensitive-tabs';
+import type { HomeTab } from '@/domain/rules/home-tabs';
+
+type ClockInput = Omit<TabSelectionInput, 'nowMs'>;
 
 interface TabSelectionStore extends TabSelectionState {
-  /** User tapped a tab */
-  selectTab: (tab: TabName) => void;
-  /** Time passed - check for boundary crossing */
-  updateTime: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => void;
-  /** App resumed from background */
-  handleAppResume: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => void;
-  /** Enabled tabs changed (feature flags) */
-  updateEnabledTabs: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => void;
+  select: (tab: HomeTab, enabledTabs: readonly HomeTab[]) => void;
+  update: (input: ClockInput) => void;
+  resume: (input: ClockInput, backgroundAtMs: number | null) => void;
 }
 
-export const useTabSelectionStore = create<TabSelectionStore>((set, get) => {
-  const initial = initializeTabSelection({
-    openingTime: '10:00',
-    closingTime: '23:00',
-    now: new Date(),
-    enabledTabs: ['receive', 'commands', 'requisition'],
-  });
+export const useTabSelectionStore = create<TabSelectionStore>((set, get) => ({
+  ...INITIAL_TAB_SELECTION,
+  select: (tab, enabledTabs) => set(selectTab(get(), tab, enabledTabs, Date.now())),
+  update: (input) => set(updateTabSelection(get(), { ...input, nowMs: Date.now() })),
+  resume: (input, backgroundAtMs) =>
+    set(updateForAppResume(get(), { ...input, nowMs: Date.now() }, backgroundAtMs)),
+}));
 
-  return {
-    ...initial,
-    selectTab: (tab: TabName) => {
-      const now = new Date();
-      const current = get();
-      const updated = selectTabLogic(current, tab, now);
-      set(updated);
-    },
-    updateTime: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => {
-      const now = new Date();
-      const current = get();
-      const updated = updateForTimePassing(current, {
-        openingTime,
-        closingTime,
-        now,
-        enabledTabs,
-      });
-      set(updated);
-    },
-    handleAppResume: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => {
-      const now = new Date();
-      const current = get();
-      const updated = updateForAppResume(current, {
-        openingTime,
-        closingTime,
-        now,
-        enabledTabs,
-      });
-      set(updated);
-    },
-    updateEnabledTabs: (openingTime: string, closingTime: string, enabledTabs: TabName[]) => {
-      const now = new Date();
-      const current = get();
-      const updated = updateForEnabledTabsChange(current, {
-        openingTime,
-        closingTime,
-        now,
-        enabledTabs,
-      });
-      set(updated);
-    },
-  };
-});
+export interface HomeTabsState {
+  selected: HomeTab | null;
+  recommended: HomeTab | null;
+  select: (tab: HomeTab) => void;
+}
 
 /**
- * Hook to sync tab selection with time passing and app lifecycle.
+ * The Home pills' state. Re-checks the recommendation whenever the kitchen clock, the service
+ * hours or the enabled tabs change, and when the app comes back to the foreground.
  */
-export function useTabSelectionSync(
-  openingTime: string,
-  closingTime: string,
-  enabledTabs: TabName[]
-) {
-  const updateTime = useTabSelectionStore((s) => s.updateTime);
-  const handleAppResume = useTabSelectionStore((s) => s.handleAppResume);
+export function useHomeTabs(input: ClockInput): HomeTabsState {
+  const { minutesNow, openingMinutes, closingMinutes, enabledTabs } = input;
+  const selected = useTabSelectionStore((s) => s.selected);
+  const recommended = useTabSelectionStore((s) => s.recommended);
+  const selectInStore = useTabSelectionStore((s) => s.select);
+  const update = useTabSelectionStore((s) => s.update);
+  const resume = useTabSelectionStore((s) => s.resume);
+  const enabledKey = enabledTabs.join(',');
 
-  // Check time boundaries every 30 seconds
+  // The latest input, for the AppState listener (registered once).
+  const latest = useRef(input);
   useEffect(() => {
-    updateTime(openingTime, closingTime, enabledTabs);
-    const interval = setInterval(() => {
-      updateTime(openingTime, closingTime, enabledTabs);
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, [openingTime, closingTime, enabledTabs, updateTime]);
+    latest.current = input;
+  });
 
-  // Handle app state changes (background/foreground)
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (nextState === 'active') {
-        handleAppResume(openingTime, closingTime, enabledTabs);
+    update({ minutesNow, openingMinutes, closingMinutes, enabledTabs: latest.current.enabledTabs });
+  }, [minutesNow, openingMinutes, closingMinutes, enabledKey, update]);
+
+  useEffect(() => {
+    let backgroundAt: number | null = null;
+    const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
+      if (next === 'active') {
+        resume(latest.current, backgroundAt);
+        backgroundAt = null;
+      } else if (backgroundAt === null) {
+        backgroundAt = Date.now();
       }
     });
-    return () => subscription.remove();
-  }, [openingTime, closingTime, enabledTabs, handleAppResume]);
+    return () => sub.remove();
+  }, [resume]);
 
-  // Update when enabled tabs change
-  const updateEnabledTabs = useTabSelectionStore((s) => s.updateEnabledTabs);
-  useEffect(() => {
-    updateEnabledTabs(openingTime, closingTime, enabledTabs);
-  }, [enabledTabs, openingTime, closingTime, updateEnabledTabs]);
+  return {
+    selected,
+    recommended,
+    select: (tab) => selectInStore(tab, latest.current.enabledTabs),
+  };
 }

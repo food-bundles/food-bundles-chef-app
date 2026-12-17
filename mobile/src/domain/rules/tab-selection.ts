@@ -1,186 +1,84 @@
 /**
- * Tab selection logic - separates "recommended by time" from "selected by user".
+ * Home tab selection: "recommended by the time of day" (the "Now" marker) is kept apart from
+ * "selected by the chef" (the content shown below the pills).
  *
- * Behavior:
- * - Selected starts as the time-recommended tab
- * - Tapping a tab selects it and shows that tab's content
- * - Time-recommended tab shows a "Now" marker even when not selected
- * - Selection resets to time-recommended when:
- *   - A time boundary is crossed while app is open
- *   - App returns from background after >30 minutes
- * - Only enabled tabs appear; disabled tabs are skipped
+ * - Selection starts at the recommended tab.
+ * - Tapping a pill selects it.
+ * - Selection goes back to the recommended tab when the recommendation changes (a time
+ *   boundary passed), when the app comes back after more than 30 minutes, or when the selected
+ *   feature is switched off.
  */
-
-import { getActiveTab, type TabName } from './time-sensitive-tabs';
+import { dayWindow, recommendedHomeTab, type DayWindowInput, type HomeTab } from './home-tabs';
 
 export interface TabSelectionState {
-  /** Currently selected tab (what user sees) */
-  selected: TabName;
-  /** Time-recommended tab (gets "Now" marker) */
-  recommended: TabName;
-  /** Timestamp when selection was last updated */
+  /** The pill whose content is shown, or null when no feature is enabled. */
+  selected: HomeTab | null;
+  /** The pill for the time of day ("Now" marker). */
+  recommended: HomeTab | null;
+  /** When the selection last changed (ms). */
   lastUpdateTime: number;
 }
 
-export interface GetRecommendedTabInput {
-  openingTime: string;
-  closingTime: string;
-  now: Date;
-  enabledTabs: TabName[];
+export interface TabSelectionInput extends DayWindowInput {
+  enabledTabs: readonly HomeTab[];
+  /** Now, in ms (Date.now()). */
+  nowMs: number;
 }
 
-/**
- * Get the time-recommended tab, falling back to nearest enabled tab if recommended is disabled.
- */
-export function getRecommendedTab(input: GetRecommendedTabInput): TabName {
-  const { openingTime, closingTime, now, enabledTabs } = input;
+export const RESUME_RESET_MS = 30 * 60 * 1000;
 
-  if (enabledTabs.length === 0) {
-    // Fallback: if no tabs enabled, return 'commands' (should never happen in practice)
-    return 'commands';
-  }
+/** Nothing chosen yet: the first update selects the recommended tab. */
+export const INITIAL_TAB_SELECTION: TabSelectionState = {
+  selected: null,
+  recommended: null,
+  lastUpdateTime: 0,
+};
 
-  // Get time-based recommendation
-  const recommended = getActiveTab(openingTime, closingTime, now);
-
-  // If recommended tab is enabled, use it
-  if (enabledTabs.includes(recommended)) {
-    return recommended;
-  }
-
-  // Otherwise, find nearest enabled tab in priority order
-  const priorityOrder: TabName[] = ['receive', 'commands', 'requisition'];
-  const recommendedIndex = priorityOrder.indexOf(recommended);
-
-  // Search forward then backward from recommended position
-  for (let offset = 1; offset < priorityOrder.length; offset++) {
-    // Try forward
-    const forwardIndex = (recommendedIndex + offset) % priorityOrder.length;
-    const forwardTab = priorityOrder[forwardIndex];
-    if (forwardTab && enabledTabs.includes(forwardTab)) {
-      return forwardTab;
-    }
-
-    // Try backward
-    const backwardIndex = (recommendedIndex - offset + priorityOrder.length) % priorityOrder.length;
-    const backwardTab = priorityOrder[backwardIndex];
-    if (backwardTab && enabledTabs.includes(backwardTab)) {
-      return backwardTab;
-    }
-  }
-
-  // Last resort: return first enabled tab (or 'commands' if none enabled - should not happen)
-  return enabledTabs[0] ?? 'commands';
+/** The recommended tab for this time and these enabled tabs. */
+export function getRecommendedTab(input: Omit<TabSelectionInput, 'nowMs'>): HomeTab | null {
+  return recommendedHomeTab(dayWindow(input), input.enabledTabs);
 }
 
-/**
- * Initialize tab selection state.
- */
-export function initializeTabSelection(input: GetRecommendedTabInput): TabSelectionState {
+function reset(input: TabSelectionInput): TabSelectionState {
   const recommended = getRecommendedTab(input);
-
-  return {
-    selected: recommended,
-    recommended,
-    lastUpdateTime: input.now.getTime(),
-  };
+  return { selected: recommended, recommended, lastUpdateTime: input.nowMs };
 }
 
-/**
- * Handle user tapping a tab.
- */
+/** The chef tapped a pill (ignored when that tab is not enabled). */
 export function selectTab(
-  currentState: TabSelectionState,
-  tabName: TabName,
-  now: Date,
+  state: TabSelectionState,
+  tab: HomeTab,
+  enabledTabs: readonly HomeTab[],
+  nowMs: number,
 ): TabSelectionState {
-  return {
-    ...currentState,
-    selected: tabName,
-    lastUpdateTime: now.getTime(),
-  };
+  if (!enabledTabs.includes(tab)) return state;
+  return { ...state, selected: tab, lastUpdateTime: nowMs };
 }
 
 /**
- * Update state based on time passing (called periodically or on time boundary).
- * Resets selection to recommended tab if a time boundary was crossed.
+ * Time passed or the enabled tabs changed. The selection follows the recommendation when it
+ * changes, and falls back to it when the selected tab is no longer enabled.
  */
-export function updateForTimePassing(
-  currentState: TabSelectionState,
-  input: GetRecommendedTabInput,
+export function updateTabSelection(
+  state: TabSelectionState,
+  input: TabSelectionInput,
 ): TabSelectionState {
-  const newRecommended = getRecommendedTab(input);
-
-  // If recommended tab changed, reset selection to new recommended
-  if (newRecommended !== currentState.recommended) {
-    return {
-      selected: newRecommended,
-      recommended: newRecommended,
-      lastUpdateTime: input.now.getTime(),
-    };
-  }
-
-  // No change in recommendation, keep current selection
-  return {
-    ...currentState,
-    recommended: newRecommended,
-  };
+  const recommended = getRecommendedTab(input);
+  if (recommended !== state.recommended) return reset(input);
+  if (state.selected === null || !input.enabledTabs.includes(state.selected)) return reset(input);
+  return state;
 }
 
 /**
- * Handle app returning from background.
- * Resets selection to recommended if more than 30 minutes passed.
+ * The app came back to the foreground. Away more than 30 minutes (since `backgroundAtMs`, or
+ * since the last selection when unknown): start again from "Now".
  */
 export function updateForAppResume(
-  currentState: TabSelectionState,
-  input: GetRecommendedTabInput,
+  state: TabSelectionState,
+  input: TabSelectionInput,
+  backgroundAtMs: number | null,
 ): TabSelectionState {
-  const thirtyMinutesMs = 30 * 60 * 1000;
-  const timeSinceLastUpdate = input.now.getTime() - currentState.lastUpdateTime;
-
-  // If more than 30 minutes passed, reset to recommended
-  if (timeSinceLastUpdate > thirtyMinutesMs) {
-    const newRecommended = getRecommendedTab(input);
-    return {
-      selected: newRecommended,
-      recommended: newRecommended,
-      lastUpdateTime: input.now.getTime(),
-    };
-  }
-
-  // Less than 30 minutes: just update recommended but keep selection
-  const newRecommended = getRecommendedTab(input);
-  return {
-    ...currentState,
-    recommended: newRecommended,
-    lastUpdateTime: input.now.getTime(),
-  };
-}
-
-/**
- * Update when enabled tabs change (feature flags toggled).
- * If selected tab is now disabled, reset to recommended.
- */
-export function updateForEnabledTabsChange(
-  currentState: TabSelectionState,
-  input: GetRecommendedTabInput,
-): TabSelectionState {
-  const { enabledTabs } = input;
-
-  // If currently selected tab is still enabled, keep it
-  if (enabledTabs.includes(currentState.selected)) {
-    const newRecommended = getRecommendedTab(input);
-    return {
-      ...currentState,
-      recommended: newRecommended,
-    };
-  }
-
-  // Selected tab is now disabled, reset to recommended
-  const newRecommended = getRecommendedTab(input);
-  return {
-    selected: newRecommended,
-    recommended: newRecommended,
-    lastUpdateTime: input.now.getTime(),
-  };
+  const since = backgroundAtMs ?? state.lastUpdateTime;
+  if (input.nowMs - since > RESUME_RESET_MS) return reset(input);
+  return updateTabSelection(state, input);
 }

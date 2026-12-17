@@ -58,12 +58,18 @@ export interface HomeData {
   clock: string;
   openingTime: string;
   closingTime: string;
+  /** Now and the service hours, minutes since midnight in the kitchen's time zone. */
+  minutesNow: number;
+  openingMinutes: number;
+  closingMinutes: number;
   beforeOpening: boolean;
   delivery: DeliveryCardData | null;
   deliveryConfirmed: boolean;
   commandCounts: CommandCounts;
   /** The newest New command (else Cooking), shown on Home 02 with its stock check. */
   newestCommand: CommandDto | null;
+  commandsLoading: boolean;
+  commandsError: boolean;
   requisition: RequisitionSummary;
   loading: boolean;
   error: boolean;
@@ -130,7 +136,8 @@ export function useHome(): HomeData {
           amount: Number(l.quantity_ordered) * Number(l.unit_price_money?.amount ?? l.unit_price),
           currency: l.unit_price_money?.currency ?? l.unit_price_currency ?? kitchen?.currency ?? '',
         })),
-      ),
+        // Never "RWF 0": an unpriced order shows "—" instead (R6).
+      ).filter((total) => Number.isFinite(total.amount) && total.amount > 0),
       itemCount: lines.length,
       items: lines.slice(0, 3).map((l) => ({ name: l.product_name, quantity: l.quantity_ordered, unit: l.unit })),
     };
@@ -167,6 +174,9 @@ export function useHome(): HomeData {
     clock,
     openingTime,
     closingTime,
+    minutesNow,
+    openingMinutes,
+    closingMinutes,
     beforeOpening: minutesNow < openingMinutes,
     delivery,
     deliveryConfirmed,
@@ -177,6 +187,8 @@ export function useHome(): HomeData {
       cancelled: commands.data?.counts.cancelled ?? 0,
     },
     newestCommand: newestOpen(commands.data?.commands ?? []),
+    commandsLoading: commands.isLoading,
+    commandsError: commands.isError,
     requisition,
     loading: orders.isLoading || (Boolean(due) && detail.isLoading),
     error: orders.isError,

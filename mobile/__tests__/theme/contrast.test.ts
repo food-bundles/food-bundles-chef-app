@@ -29,6 +29,8 @@ const PAIRS: Pair[] = [
   { fg: 'text', bg: 'surfaceSunken', min: TEXT, use: 'Text on sunken panel (card details, notices)' },
   { fg: 'textMuted', bg: 'surfaceSunken', min: TEXT, use: 'Muted text on sunken panel' },
   { fg: 'link', bg: 'primaryTint', min: TEXT, use: 'Badge / icon text on green tint' },
+  { fg: 'danger', bg: 'surfaceSunken', min: TEXT, use: 'Low-stock / cancelled counter on Home (R6)' },
+  { fg: 'primary', bg: 'onPrimary', min: TEXT, use: '"Now" marker on the selected Home pill (R6)' },
   { fg: 'border', bg: 'surfaceRaised', min: 1, use: 'Card border (decorative)' },
   { fg: 'primary', bg: 'surface', min: UI, use: 'Primary button boundary' },
 ];

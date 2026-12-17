@@ -1,5 +1,5 @@
 import { FEATURES } from '@/constants/features';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -11,70 +11,88 @@ import {
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { imageSource } from '@/features/media/usePhotos';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
-import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
-import { useHome } from '@/features/home/useHome';
+import { DEFAULT_KITCHEN_FEATURES } from '@/domain/rules/visible-features';
+import { enabledHomeTabs, type HomeTab } from '@/domain/rules/home-tabs';
+import { useHome, type HomeData } from '@/features/home/useHome';
+import { useHomeHistory } from '@/features/home/useHomeHistory';
+import { useHomeTabs } from '@/features/home/tab-selection-store';
+import { HomeTabPills } from '@/features/home/HomeTabPills';
+import { BeforeServiceCard, Card, HomeHeader, ServiceCard } from '@/features/home/HomeViews';
 import {
-  BeforeServiceCard,
-  EndOfDayCard,
-  HomeHeader,
-  NoDeliveryCard,
-  ServiceCard,
-} from '@/features/home/HomeViews';
-import { TimeSensitiveTabs } from '@/features/home/TimeSensitiveTabs';
-import { useTabSelectionSync } from '@/features/home/tab-selection-store';
+  HistoryCard,
+  MenuSummaryCard,
+  openCountStock,
+  QuickActions,
+  ReceiveSummaryCard,
+  RequisitionSummaryCard,
+  RetryCard,
+  StockSummaryCard,
+} from '@/features/home/HomeSummaries';
 import { CommandSummaryCard } from '@/features/commands/CommandCard';
-import { FloatingAIButton } from '@/components/ui/FloatingAIButton';
+import { CardSkeleton } from '@/components/feedback/LoadingSkeleton';
+import { AppButton } from '@/components/ui/AppButton';
+import { FAB_CLEARANCE, FloatingAIButton } from '@/components/ui/FloatingAIButton';
 import { formatDayShort } from '@/lib/format';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, spacing } from '@/lib/theme';
-import type { TabName } from '@/domain/rules/time-sensitive-tabs';
 
 /**
- * Home: one job at a time (spec screens 01–03). The state is calculated from the time, the
- * kitchen's service hours and today's delivery; nothing else is shown here.
+ * Home (round 3, R6): the header, one pill per enabled feature (the one for the time of day
+ * marked "Now"), the selected feature's summary with "View details", quick actions and the
+ * history. Every block has a skeleton, a retry on error and never a blank.
  */
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
   const kitchen = useKitchenStore((s) => s.activeKitchen);
   const chef = useSessionStore((s) => s.chef);
   const home = useHome();
+  const history = useHomeHistory();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Get feature flags to determine which tabs are enabled
   const { data: features } = useFeatureFlags(kitchen?.id);
-  const effectiveFeatures = features ?? DEFAULT_KITCHEN_FEATURES;
-
-  // Build enabled tabs list based on feature flags
-  const enabledTabs: TabName[] = [];
-  if (isFeatureVisible(effectiveFeatures, 'receiving')) enabledTabs.push('receive');
-  if (isFeatureVisible(effectiveFeatures, 'commands')) enabledTabs.push('commands');
-  if (isFeatureVisible(effectiveFeatures, 'requisition')) enabledTabs.push('requisition');
-
-  // Sync tab selection with time and app lifecycle
-  useTabSelectionSync(home.openingTime, home.closingTime, enabledTabs);
+  const effective = features ?? DEFAULT_KITCHEN_FEATURES;
+  const enabledTabs = useMemo(() => enabledHomeTabs(effective), [effective]);
+  const tabs = useHomeTabs({
+    minutesNow: home.minutesNow,
+    openingMinutes: home.openingMinutes,
+    closingMinutes: home.closingMinutes,
+    enabledTabs,
+  });
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await home.refresh();
+      await Promise.all([
+        home.refresh(),
+        history.refetch(),
+        qc.invalidateQueries({ queryKey: ['inventory'] }),
+        qc.invalidateQueries({ queryKey: ['menu'] }),
+        qc.invalidateQueries({ queryKey: ['fb', 'orders'] }),
+      ]);
     } finally {
       setRefreshing(false);
     }
   };
 
-  // No longer show "add kitchen" empty state - AppLayout handles navigation to create
+  // AppLayout sends a chef without a kitchen to create one.
   if (!kitchen) {
     return (
-      <View style={[styles.root, { backgroundColor: tk.surface, paddingTop: insets.top }]}>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color={tk.primary} />
-        </View>
+      <View
+        style={[
+          styles.root,
+          styles.center,
+          { backgroundColor: tk.surface, paddingTop: insets.top },
+        ]}
+      >
+        <ActivityIndicator size="large" color={tk.primary} />
       </View>
     );
   }
@@ -87,26 +105,75 @@ export default function HomeScreen() {
         : t('home.openUntil', { time: home.closingTime });
   const dateLine = [formatDayShort(home.today, i18n.language), home.clock, timeNote].join(' · ');
 
-  let card: ReactNode;
-  if (home.state === 'before_service') {
-    // Only show delivery/receiving cards if receiving feature is enabled
-    if (isFeatureVisible(effectiveFeatures, 'receiving')) {
-      card = home.delivery ? (
-        <BeforeServiceCard
-          delivery={home.delivery}
-          onReceive={() => router.push('/(app)/(tabs)/receive')}
-          onSkip={home.skipDelivery}
+  return (
+    <View style={[styles.root, { backgroundColor: tk.surface, paddingTop: insets.top }]}>
+      <HomeHeader
+        kitchenName={kitchen.name}
+        chefName={chef?.name ?? null}
+        chefPhotoUri={imageSource(chef?.photoUrl)}
+        onSettings={() => router.push('/(app)/settings')}
+      />
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: (FEATURES.assistant ? FAB_CLEARANCE : 0) + spacing.lg },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={tk.primary}
+            colors={[tk.primary]}
+          />
+        }
+      >
+        <HomeTabPills
+          tabs={enabledTabs}
+          selected={tabs.selected}
+          recommended={tabs.recommended}
+          onSelect={tabs.select}
         />
-      ) : (
-        <NoDeliveryCard onAddElsewhere={() => router.push('/(app)/(tabs)/receive')} />
-      );
-    } else {
-      card = null;
-    }
-  } else if (home.state === 'service') {
-    // Only show commands card if commands feature is enabled
-    if (isFeatureVisible(effectiveFeatures, 'commands')) {
-      card = (
+        <Text style={[styles.dateLine, { color: tk.textMuted }]}>{dateLine}</Text>
+        <TabContent tab={tabs.selected} home={home} lastCountAt={history.data?.last_count_at} />
+        <QuickActions
+          stock={effective.stock}
+          requisition={effective.requisition}
+          commands={effective.commands}
+        />
+        <HistoryCard
+          history={history.data}
+          loading={history.isLoading}
+          error={history.isError}
+          onRetry={() => void history.refetch()}
+          onStart={effective.stock ? openCountStock : null}
+        />
+      </ScrollView>
+      {FEATURES.assistant ? <FloatingAIButton /> : null}
+    </View>
+  );
+}
+
+/** The selected pill's summary. */
+function TabContent({
+  tab,
+  home,
+  lastCountAt,
+}: {
+  tab: HomeTab | null;
+  home: HomeData;
+  lastCountAt: string | null | undefined;
+}): ReactNode {
+  const { t } = useTranslation();
+  switch (tab) {
+    case 'stock':
+      return <StockSummaryCard lastCountAt={lastCountAt} />;
+    case 'requisition':
+      return <RequisitionSummaryCard />;
+    case 'commands':
+      if (home.commandsLoading) return <CardSkeleton />;
+      if (home.commandsError)
+        return <RetryCard message={t('home.loadFailed')} onRetry={() => void home.refresh()} />;
+      return (
         <ServiceCard
           counts={home.commandCounts}
           newest={
@@ -118,65 +185,46 @@ export default function HomeScreen() {
           }
         />
       );
-    } else {
-      card = null;
-    }
-  } else {
-    card = (
-      <EndOfDayCard
-        served={home.commandCounts.served}
-        cancelled={home.commandCounts.cancelled}
-        requisition={home.requisition}
-        onReview={() => router.push('/(app)/(tabs)/requisition')}
-      />
-    );
-  }
-
-  return (
-    <View style={[styles.root, { backgroundColor: tk.surface, paddingTop: insets.top }]}>
-      <HomeHeader
-        kitchenName={kitchen.name}
-        chefName={chef?.name ?? null}
-        chefPhotoUri={imageSource(chef?.photoUrl)}
-        onSettings={() => router.push('/(app)/settings')}
-        onProfile={() => router.push('/(app)/profile')}
-        onAssistant={
-          isFeatureVisible(effectiveFeatures, 'assistant')
-            ? () => router.push('/(app)/agent')
-            : undefined
-        }
-      />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void onRefresh()}
-            tintColor={tk.primary}
-            colors={[tk.primary]}
-          />
-        }
-      >
-        <TimeSensitiveTabs
-          openingTime={home.openingTime}
-          closingTime={home.closingTime}
-          currentState={home.state}
-          enabledTabs={enabledTabs}
+    case 'receive':
+      if (home.loading) return <CardSkeleton />;
+      if (home.error)
+        return <RetryCard message={t('home.loadError')} onRetry={() => void home.refresh()} />;
+      return home.delivery ? (
+        <BeforeServiceCard
+          delivery={home.delivery}
+          onReceive={() => router.push('/(app)/(tabs)/receive')}
+          onSkip={home.skipDelivery}
         />
-        <Text style={[styles.dateLine, { color: tk.textMuted }]}>{dateLine}</Text>
-        {home.error ? (
-          <Text style={[styles.error, { color: tk.danger }]}>{t('home.loadError')}</Text>
-        ) : null}
-        {card}
-      </ScrollView>
-      {FEATURES.assistant ? <FloatingAIButton /> : null}
-    </View>
+      ) : (
+        <ReceiveSummaryCard />
+      );
+    case 'menu':
+      return <MenuSummaryCard />;
+    default:
+      return <NoFeaturesCard />;
+  }
+}
+
+/** No feature switched on: say how to turn one on (never a blank Home). */
+function NoFeaturesCard() {
+  const { t } = useTranslation();
+  const tk = useTheme();
+  return (
+    <Card>
+      <Text style={[styles.body, { color: tk.text }]}>{t('home.noFeatures')}</Text>
+      <AppButton
+        label={t('home.openFeatures')}
+        onPress={() => router.push('/(app)/settings/features')}
+        variant="secondary"
+      />
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing['2xl'] },
+  center: { justifyContent: 'center', alignItems: 'center' },
+  content: { padding: spacing.md, gap: spacing.md },
   dateLine: { fontSize: fontSize.base },
-  error: { fontSize: fontSize.sm },
+  body: { fontSize: fontSize.base },
 });

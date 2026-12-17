@@ -113,7 +113,74 @@
     "addKitchen": "Ongeraho igikoni",
     "offline_one": "Nta murandasi · impinduka {{count}} itegereje",
     "offline_other": "Nta murandasi · impinduka {{count}} zitegereje",
-    "offlineNone": "Nta murandasi · amakuru ya nyuma yabitswe"
+    "offlineNone": "Nta murandasi · amakuru ya nyuma yabitswe",
+    "viewDetails": "Reba ibisobanuro",
+    "viewDetailsOf": "Reba ibisobanuro: {{label}}",
+    "opensSettings": "Ifungura Igenamiterere",
+    "tabA11yNow": "{{label}}, birasabwa ubu",
+    "loadFailed": "Ntibyashobotse kubifungura. Reba interineti wongere ugerageze.",
+    "todayAt": "uyu munsi saa {{time}}",
+    "noFeatures": "Nta gikorwa cyafunguwe kuri iki gikoni.",
+    "openFeatures": "Hitamo ibikorwa",
+    "stock": {
+      "emptyTitle": "Nta bintu biri mu bubiko",
+      "emptyBody": "Ongeramo ibyo ufite urebe ibigiye gushira.",
+      "add": "Ongeramo ibintu",
+      "tracked": "Ibintu bikurikiranwa",
+      "low": "Bigiye gushira",
+      "lastCount": "Ibarura riheruka: {{when}}",
+      "neverCounted": "Ntibirabarurwa",
+      "veryLow": "Bike cyane",
+      "lowTag": "Bike",
+      "allGood": "Nta kigiye gushira."
+    },
+    "req": {
+      "fbLoading": "Turimo gushaka komande yawe iheruka ya Food Bundles…",
+      "fbError": "Ntibyashobotse kubona komande zawe za Food Bundles.",
+      "fbLast": "Komande iheruka ya Food Bundles {{number}} · {{status}}",
+      "fbNone": "Nta komande ya Food Bundles iraba.",
+      "myOrders": "Komande zanjye",
+      "priceAtConfirmation": "Igiciro kizemezwa nyuma",
+      "items_one": "Ikintu {{count}} mu bisabwa",
+      "items_other": "Ibintu {{count}} mu bisabwa",
+      "estimated": "Igereranya, ibifite igiciro gusa",
+      "unpriced_one": "Ikintu {{count}} kizagira igiciro nyuma",
+      "unpriced_other": "Ibintu {{count}} bizagira igiciro nyuma"
+    },
+    "receive": {
+      "none": "Nta byakiriwe biraza.",
+      "last": "Ibyakiriwe biheruka: {{day}}",
+      "lastWithNo": "Ibyakiriwe biheruka: {{day}} · Food Bundles {{no}}"
+    },
+    "menu": {
+      "emptyTitle": "Nta biryo biraba",
+      "add": "Ongeramo ibiryo",
+      "dishes": "Ibiryo",
+      "active": "Biri kuri menu"
+    },
+    "quick": {
+      "title": "Ibikorwa byihuse",
+      "count": "Barura ububiko",
+      "requisition": "Ibisabwa bishya",
+      "command": "Komande nshya"
+    },
+    "history": {
+      "title": "Iminsi iheruka",
+      "today": "Uyu munsi",
+      "yesterday": "Ejo hashize",
+      "last7": "Iminsi 7 iheruka",
+      "commands_one": "Komande {{count}}",
+      "commands_other": "Komande {{count}}",
+      "served": "{{count}} zatanzwe",
+      "cancelled": "{{count}} zahagaritswe",
+      "declined": "{{count}} zanzwe",
+      "received_one": "Ikintu {{count}} cyakiriwe",
+      "received_other": "Ibintu {{count}} byakiriwe",
+      "counts_one": "Ibarura {{count}}",
+      "counts_other": "Ibarura {{count}}",
+      "none": "Nta cyanditswe mu minsi 7 iheruka.",
+      "error": "Ntibyashobotse kubona iminsi iheruka."
+    }
   },
   "commands": {
     "title": "Komande",

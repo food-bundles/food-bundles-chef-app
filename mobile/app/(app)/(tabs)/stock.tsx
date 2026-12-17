@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,8 +20,8 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { formatQuantity, kitchenISODate } from '@/lib/format';
 import { useKitchenStore } from '@/store/kitchen-store';
-import { useSessionStore } from '@/store/session-store';
-import { getStockToday, getUsedBy, type CountReason, type StockDayRowDto } from '@/api/stock-api';
+import { getUsedBy, type CountReason, type StockDayRowDto } from '@/api/stock-api';
+import { useStockToday } from '@/features/inventory/useStockToday';
 import { mutationQueueRepo } from '@/data/service-container';
 import { flushPendingMutations } from '@/services/sync/sync-service';
 import { countDifference } from '@/domain/calculations/stock-day';
@@ -38,17 +38,20 @@ export default function StockScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const kitchen = useKitchenStore((s) => s.activeKitchen);
-  const chefId = useSessionStore((s) => s.chef?.id ?? '');
   const kitchenId = kitchen?.id ?? '';
   const setFlags = useDayFlagsStore((s) => s.set);
-  const stock = useQuery({
-    queryKey: ['inventory', 'stock-day', chefId, kitchenId],
-    queryFn: () => getStockToday(kitchenId),
-    enabled: Boolean(chefId && kitchenId),
-    staleTime: 15_000,
-  });
+  const stock = useStockToday();
   const [counting, setCounting] = useState<StockDayRowDto | null>(null);
-  const [pickCount, setPickCount] = useState(false);
+  // "Count stock" from Home opens the item picker (`?count=<nonce>`, R6). Derived, no effect:
+  // each new nonce opens it once.
+  const { count: countRequest } = useLocalSearchParams<{ count?: string }>();
+  const [handledCount, setHandledCount] = useState<string | null>(null);
+  const [pickCountState, setPickCountState] = useState(false);
+  const pickCount = pickCountState || (Boolean(countRequest) && countRequest !== handledCount);
+  const setPickCount = (open: boolean) => {
+    setPickCountState(open);
+    if (!open && countRequest) setHandledCount(countRequest);
+  };
   const [usedBy, setUsedBy] = useState<StockDayRowDto | null>(null);
   // Stock works with no dishes or recipes: items can be added by hand (round 3, R3).
   const [adding, setAdding] = useState(false);

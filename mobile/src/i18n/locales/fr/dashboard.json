@@ -113,7 +113,74 @@
     "addKitchen": "Ajouter une cuisine",
     "offline_one": "Hors ligne · {{count}} modification en attente",
     "offline_other": "Hors ligne · {{count}} modifications en attente",
-    "offlineNone": "Hors ligne · dernières données enregistrées"
+    "offlineNone": "Hors ligne · dernières données enregistrées",
+    "viewDetails": "Voir le détail",
+    "viewDetailsOf": "Voir le détail : {{label}}",
+    "opensSettings": "Ouvre les paramètres",
+    "tabA11yNow": "{{label}}, suggéré maintenant",
+    "loadFailed": "Impossible de charger. Vérifiez votre connexion et réessayez.",
+    "todayAt": "aujourd'hui à {{time}}",
+    "noFeatures": "Aucune fonctionnalité n'est activée pour cette cuisine.",
+    "openFeatures": "Choisir les fonctionnalités",
+    "stock": {
+      "emptyTitle": "Aucun article en stock",
+      "emptyBody": "Ajoutez ce que vous avez pour voir ce qui manque.",
+      "add": "Ajouter des articles",
+      "tracked": "Articles suivis",
+      "low": "Bientôt épuisés",
+      "lastCount": "Dernier comptage : {{when}}",
+      "neverCounted": "Pas encore compté",
+      "veryLow": "Très bas",
+      "lowTag": "Bas",
+      "allGood": "Rien n'est bientôt épuisé."
+    },
+    "req": {
+      "fbLoading": "Chargement de votre dernière commande Food Bundles…",
+      "fbError": "Impossible de charger vos commandes Food Bundles.",
+      "fbLast": "Dernière commande Food Bundles {{number}} · {{status}}",
+      "fbNone": "Pas encore de commande Food Bundles.",
+      "myOrders": "Mes commandes",
+      "priceAtConfirmation": "Prix à la confirmation",
+      "items_one": "{{count}} article dans la réquisition",
+      "items_other": "{{count}} articles dans la réquisition",
+      "estimated": "Estimation, articles avec prix seulement",
+      "unpriced_one": "{{count}} article au prix confirmé plus tard",
+      "unpriced_other": "{{count}} articles au prix confirmé plus tard"
+    },
+    "receive": {
+      "none": "Aucune livraison reçue pour l'instant.",
+      "last": "Dernière livraison : {{day}}",
+      "lastWithNo": "Dernière livraison : {{day}} · Food Bundles {{no}}"
+    },
+    "menu": {
+      "emptyTitle": "Pas encore de plats",
+      "add": "Ajouter des plats",
+      "dishes": "Plats",
+      "active": "Au menu"
+    },
+    "quick": {
+      "title": "Actions rapides",
+      "count": "Compter le stock",
+      "requisition": "Nouvelle réquisition",
+      "command": "Nouvelle commande"
+    },
+    "history": {
+      "title": "Derniers jours",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "last7": "7 derniers jours",
+      "commands_one": "{{count}} commande",
+      "commands_other": "{{count}} commandes",
+      "served": "{{count}} servies",
+      "cancelled": "{{count}} annulées",
+      "declined": "{{count}} refusées",
+      "received_one": "{{count}} article reçu",
+      "received_other": "{{count}} articles reçus",
+      "counts_one": "{{count}} comptage de stock",
+      "counts_other": "{{count}} comptages de stock",
+      "none": "Rien d'enregistré ces 7 derniers jours.",
+      "error": "Impossible de charger les derniers jours."
+    }
   },
   "commands": {
     "title": "Commandes",

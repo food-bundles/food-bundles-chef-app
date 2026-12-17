@@ -3,19 +3,28 @@ import { StyleSheet, Keyboard } from 'react-native';
 import { AppPressable } from './AppPressable';
 import { Bot } from 'lucide-react-native';
 import { useRouter, usePathname } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/providers/ThemeProvider';
 
 export interface FloatingAIButtonProps {
+  /** Distance from the bottom of the screen it sits in (a tab screen ends at the tab bar). */
   bottomOffset?: number;
 }
 
-export function FloatingAIButton({ bottomOffset = 72 }: FloatingAIButtonProps) {
+const FAB_SIZE = 56;
+const FAB_GAP = 16;
+
+/**
+ * Space a scrolling screen leaves at its end so the button never covers its last items
+ * (round 3, R6: the quick actions and the history on Home).
+ */
+export const FAB_CLEARANCE = FAB_SIZE + FAB_GAP * 2;
+
+/** The one AI entry point: bottom-right, 16 pt above the tab bar. Long press = voice. */
+export function FloatingAIButton({ bottomOffset = FAB_GAP }: FloatingAIButtonProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const tokens = useTheme();
-  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
@@ -48,7 +57,7 @@ export function FloatingAIButton({ bottomOffset = 72 }: FloatingAIButtonProps) {
       style={({ pressed }) => [
         styles.fab,
         {
-          bottom: bottomOffset + insets.bottom,
+          bottom: bottomOffset,
           backgroundColor: tokens.primary,
           shadowColor: tokens.actionShadow,
           shadowOpacity: tokens.actionShadowOpacity,
@@ -65,9 +74,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 4 },
