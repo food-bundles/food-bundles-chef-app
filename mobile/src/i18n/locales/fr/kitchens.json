@@ -69,7 +69,8 @@
     "moreDetails": "Plus de détails (adresse, places)",
     "possibleDuplicate": "Doublon possible",
     "activeKitchenA11y": "Cuisine active : {{name}}",
-    "selectKitchenA11y": "Choisir la cuisine : {{name}}"
+    "selectKitchenA11y": "Choisir la cuisine : {{name}}",
+    "photoLabel": "Photo de la cuisine"
   },
   "currencyChange": {
     "title": "Changer de devise",

@@ -215,7 +215,8 @@
     "batchRecorded_one": "Komande {{count}} yanditswe",
     "batchRecorded_other": "Komande {{count}} zanditswe",
     "nextCommand": "+ Komande ikurikira",
-    "backToCommands": "Subira kuri komande"
+    "backToCommands": "Subira kuri komande",
+    "clearFilter": "Kuraho akayunguruzo"
   },
   "reports": {
     "totalCommands": "Komande zose",

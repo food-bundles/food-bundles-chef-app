@@ -215,7 +215,8 @@
     "batchRecorded_one": "{{count}} commande enregistrée",
     "batchRecorded_other": "{{count}} commandes enregistrées",
     "nextCommand": "+ Commande suivante",
-    "backToCommands": "Retour aux commandes"
+    "backToCommands": "Retour aux commandes",
+    "clearFilter": "Effacer le filtre"
   },
   "reports": {
     "totalCommands": "Total des commandes",

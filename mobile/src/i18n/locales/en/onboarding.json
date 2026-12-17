@@ -31,7 +31,10 @@
     "noConnection": "No internet connection",
     "saveError": "Failed to save. Please try again",
     "progressLabel": "Step {{step}} of {{total}}",
-    "connectRestaurantLater": "Work for a restaurant on Food Bundles? You can connect its account later in Settings."
+    "connectRestaurantLater": "Work for a restaurant on Food Bundles? You can connect its account later in Settings.",
+    "stepFeatures": "Features",
+    "featuresTitle": "What do you want to use?",
+    "featuresSubtitle": "Stock and Requisition are on. You can change this later in Settings > Features."
   },
   "startGate": {
     "loading": "Loading your kitchen…",

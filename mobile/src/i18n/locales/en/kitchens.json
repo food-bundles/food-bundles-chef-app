@@ -69,7 +69,8 @@
     "moreDetails": "More details (address, seats)",
     "possibleDuplicate": "Possible duplicate",
     "activeKitchenA11y": "Active kitchen: {{name}}",
-    "selectKitchenA11y": "Select kitchen: {{name}}"
+    "selectKitchenA11y": "Select kitchen: {{name}}",
+    "photoLabel": "Kitchen photo"
   },
   "currencyChange": {
     "title": "Change currency",
