@@ -36,6 +36,7 @@ import {
   stockSummary,
   type HistoryTotals,
 } from '@/domain/calculations/home-summary';
+import { requisitionStatusKey, sortNewestFirst } from '@/domain/rules/requisition-list';
 import type { HomeHistoryDto } from '@/api/home-api';
 import { Card, Counter, Eyebrow } from './HomeViews';
 
@@ -199,6 +200,36 @@ function FbLastOrder() {
   );
 }
 
+/** The last saved requisition and its status, with a link to My requisitions. */
+function LastRequisition() {
+  const { t, i18n } = useTranslation();
+  const tk = useTheme();
+  const orders = useOrders();
+  const last = useMemo(() => sortNewestFirst(orders.data ?? [])[0] ?? null, [orders.data]);
+  return (
+    <View style={[styles.fbBox, { borderColor: tk.border }]}>
+      {last ? (
+        <Line>
+          {t('home.req.lastSaved', {
+            day: last.delivery_date
+              ? t('reqList.forDay', { date: formatDayShort(last.delivery_date, i18n.language) })
+              : t('reqList.noDay'),
+            status: t(requisitionStatusKey(last.status)),
+          })}
+        </Line>
+      ) : null}
+      <AppPressable
+        onPress={() => router.push('/(app)/orders')}
+        accessibilityRole="link"
+        accessibilityLabel={t('reqList.open')}
+        style={styles.link}
+      >
+        <Text style={[styles.linkText, { color: tk.link }]}>{t('reqList.open')}</Text>
+      </AppPressable>
+    </View>
+  );
+}
+
 export function RequisitionSummaryCard() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
@@ -247,6 +278,7 @@ export function RequisitionSummaryCard() {
           ) : null}
         </View>
       )}
+      <LastRequisition />
       {fbConnected ? <FbLastOrder /> : null}
       <ViewDetails label={t('tabs.requisition')} onPress={open} />
     </Card>

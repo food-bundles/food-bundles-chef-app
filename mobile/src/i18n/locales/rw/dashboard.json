@@ -145,7 +145,8 @@
       "items_other": "Ibintu {{count}} mu bisabwa",
       "estimated": "Igereranya, ibifite igiciro gusa",
       "unpriced_one": "Ikintu {{count}} kizagira igiciro nyuma",
-      "unpriced_other": "Ibintu {{count}} bizagira igiciro nyuma"
+      "unpriced_other": "Ibintu {{count}} bizagira igiciro nyuma",
+      "lastSaved": "Iheruka kubikwa: {{day}} · {{status}}"
     },
     "receive": {
       "none": "Nta byakiriwe biraza.",

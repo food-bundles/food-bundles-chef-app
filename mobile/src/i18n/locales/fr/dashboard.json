@@ -145,7 +145,8 @@
       "items_other": "{{count}} articles dans la réquisition",
       "estimated": "Estimation, articles avec prix seulement",
       "unpriced_one": "{{count}} article au prix confirmé plus tard",
-      "unpriced_other": "{{count}} articles au prix confirmé plus tard"
+      "unpriced_other": "{{count}} articles au prix confirmé plus tard",
+      "lastSaved": "Dernière enregistrée : {{day}} · {{status}}"
     },
     "receive": {
       "none": "Aucune livraison reçue pour l'instant.",

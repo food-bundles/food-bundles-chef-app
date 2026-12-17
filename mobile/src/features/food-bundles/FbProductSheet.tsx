@@ -38,6 +38,8 @@ export interface FbPickedProduct {
   unit: string;
   /** Price per unit for this account, or null ("price at confirmation"). */
   pricePerUnit: number | null;
+  /** First product photo, or null. */
+  imageUrl: string | null;
 }
 
 export interface FbProductSheetProps {
@@ -107,6 +109,7 @@ export function FbProductSheet({
             name: item.productName,
             unit: item.unit,
             pricePerUnit: price,
+            imageUrl: item.images[0] ?? null,
           });
           close();
         }}

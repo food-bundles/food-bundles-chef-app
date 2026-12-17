@@ -12,6 +12,7 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
 import { getSuggestedRequisition, type RequisitionDto } from '@/api/purchasing-api';
 import type { ReqLine } from '@/domain/calculations/requisition';
+import type { SavedRequisition } from '@/domain/calculations/requisition-save';
 import type { IngredientDto } from '@/api/ingredients-api';
 import type { CatalogProductDto } from '@/api/catalog-api';
 import { useCatalog } from './useCatalog';
@@ -31,12 +32,17 @@ export interface DraftReqLine extends ReqLine {
   note?: string | null;
   /** Optional market price per unit the chef typed, for comparison only. */
   marketPrice?: number | null;
+  /** Product photo (Food Bundles product); catalogue lines use the catalogue photo. */
+  imageUrl?: string | null;
 }
 
 interface DraftState {
   /** Kitchen + date the draft belongs to (a new day or kitchen starts a new draft). */
   key: string;
   lines: DraftReqLine[];
+  /** The requisition saved on the chef backend for this draft (shared or ordered), if any. */
+  saved: SavedRequisition | null;
+  setSaved: (saved: SavedRequisition | null) => void;
   init: (key: string, lines: DraftReqLine[]) => void;
   setQty: (lineKey: string, qty: number) => void;
   add: (line: DraftReqLine) => void;
@@ -51,7 +57,9 @@ export const useRequisitionDraft = create<DraftState>()(
     (set) => ({
       key: '',
       lines: [],
-      init: (key, lines) => set((s) => (s.key === key ? s : { key, lines })),
+      saved: null,
+      setSaved: (saved) => set({ saved }),
+      init: (key, lines) => set((s) => (s.key === key ? s : { key, lines, saved: null })),
       setQty: (lineKey, qty) =>
         set((s) => ({ lines: s.lines.map((l) => (l.key === lineKey ? { ...l, qty } : l)) })),
       add: (line) => set((s) => ({ lines: [...s.lines, line] })),
@@ -64,7 +72,7 @@ export const useRequisitionDraft = create<DraftState>()(
         set((s) => ({
           lines: s.lines.map((l) => (l.key === lineKey ? { ...l, note: note || null } : l)),
         })),
-      clear: () => set({ key: '', lines: [] }),
+      clear: () => set({ key: '', lines: [], saved: null }),
     }),
     {
       name: 'requisition-draft-storage',

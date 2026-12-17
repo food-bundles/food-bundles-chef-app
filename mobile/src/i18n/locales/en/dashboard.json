@@ -145,7 +145,8 @@
       "items_other": "{{count}} items in the requisition",
       "estimated": "Estimated, priced items only",
       "unpriced_one": "{{count}} item priced at confirmation",
-      "unpriced_other": "{{count}} items priced at confirmation"
+      "unpriced_other": "{{count}} items priced at confirmation",
+      "lastSaved": "Last saved: {{day}} · {{status}}"
     },
     "receive": {
       "none": "No delivery received yet.",

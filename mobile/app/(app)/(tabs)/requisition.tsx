@@ -9,16 +9,19 @@
  * left out of the total with a note, never shown as 0. Order opens the send screen only once
  * ordering is set up (otherwise Set up ordering). R5: the R4 "Share on WhatsApp" button is replaced
  * by "My Food Bundles orders" (the item-list WhatsApp share was removed; the PDF stays on checkout).
+ * Device test (session 7): "Share as PDF" (photos, quantities, prices) saves the requisition and
+ * opens the share sheet (WhatsApp…); "My requisitions" lists what was shared or ordered.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react-native';
+import { FileText, Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { Snackbar } from '@/components/ui/Snackbar';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
@@ -43,6 +46,7 @@ import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSheet';
 import { openFbSignIn } from '@/features/food-bundles/FbSetupChoices';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
+import { useShareRequisitionPdf } from '@/features/purchasing/requisition-share';
 
 export default function RequisitionScreen() {
   const { t, i18n } = useTranslation();
@@ -68,6 +72,8 @@ export default function RequisitionScreen() {
   }, [fbHydrated, hydrateFb]);
   const [refreshing, setRefreshing] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const pdf = useShareRequisitionPdf();
 
   const draftKey = suggestion.data && kitchen ? `${kitchen.id}:${suggestion.data.for_date}` : '';
   useEffect(() => {
@@ -294,14 +300,40 @@ export default function RequisitionScreen() {
             });
           }}
         />
-        {fbConnected ? (
+        <AppButton
+          label={pdf.busy ? t('reqPdf.preparing') : t('reqPdf.share')}
+          variant="secondary"
+          icon={FileText}
+          disabled={totals.items === 0 || pdf.busy}
+          accessibilityHint={t('reqPdf.shareHint')}
+          onPress={() => {
+            void pdf.share().then((outcome) => {
+              if (outcome === 'saved') setNotice(t('reqPdf.saved'));
+              else if (outcome === 'not_saved') setNotice(t('reqPdf.notSaved'));
+            });
+          }}
+        />
+        <View style={styles.links}>
           <AppButton
-            label={t('req.myOrders')}
+            label={t('reqList.open')}
             variant="ghost"
-            onPress={() => router.push('/(app)/food-bundles/orders')}
+            onPress={() => router.push('/(app)/orders')}
           />
-        ) : null}
+          {fbConnected ? (
+            <AppButton
+              label={t('req.myOrders')}
+              variant="ghost"
+              onPress={() => router.push('/(app)/food-bundles/orders')}
+            />
+          ) : null}
+        </View>
       </View>
+
+      <Snackbar
+        visible={notice !== null}
+        message={notice ?? ''}
+        onDismiss={() => setNotice(null)}
+      />
 
       <ConfirmationDialog
         visible={resetOpen}
@@ -335,6 +367,7 @@ export default function RequisitionScreen() {
             qty: 1,
             pricePerUnit: p.pricePerUnit,
             currency: p.pricePerUnit !== null ? FB_CURRENCY : null,
+            imageUrl: p.imageUrl,
             packSize: 1,
             left: null,
             need: null,
@@ -434,6 +467,7 @@ const styles = StyleSheet.create({
   },
   addText: { fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   footer: { padding: spacing.md, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   footerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   grand: { fontSize: fontSize['2xl'], fontWeight: fontWeight.bold },
   error: { fontSize: fontSize.sm, textAlign: 'center' },

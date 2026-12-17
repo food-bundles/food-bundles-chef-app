@@ -118,6 +118,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings/index" />
       <Stack.Screen name="menu/create-item" />
       <Stack.Screen name="menu/edit-item" />
+      <Stack.Screen name="orders/index" />
       <Stack.Screen name="orders/[orderId]" />
     </Stack>
   );
