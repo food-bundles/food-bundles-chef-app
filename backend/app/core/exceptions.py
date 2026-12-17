@@ -164,6 +164,12 @@ class OtpResendCooldownError(OtpError):
     message = "Please wait before requesting a new OTP."
 
 
+class OtpDeliveryError(OtpError):
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    error_code = "OTP_DELIVERY_FAILED"
+    message = "We could not send the code. Please try again."
+
+
 class RateLimitError(AppError):
     status_code = HTTPStatus.TOO_MANY_REQUESTS
     error_code = "RATE_LIMIT_EXCEEDED"

@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import (
+    AppError,
+    OtpDeliveryError,
     OtpExpiredError,
     OtpMaxAttemptsError,
     OtpResendCooldownError,
@@ -20,6 +25,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.integrations.email.base import EmailProvider
 from app.integrations.sms.base import SmsProvider
 from app.modules.audit.service import AuditService
 from app.modules.authentication.models import OtpChallenge, RefreshToken
@@ -29,29 +35,59 @@ from app.modules.chefs.models import Chef
 from app.modules.chefs.repository import ChefRepository
 from app.shared.enums import AuditEventType
 
+logger = structlog.get_logger(__name__)
+
+OtpChannel = Literal["sms", "email"]
+
+
+@dataclass(frozen=True)
+class OtpDispatch:
+    """Where a sign-in code went and how long it is valid."""
+
+    expires_in_seconds: int
+    channels: list[OtpChannel]
+
+
+def _otp_email_text(code: str, expiry_seconds: int) -> str:
+    minutes = max(1, expiry_seconds // 60)
+    return (
+        f"Your Food Bundles Chef sign-in code is {code}.\n"
+        f"It is valid for {minutes} minutes.\n\n"
+        "If you did not ask for it, you can ignore this email. Never share this code."
+    )
+
 
 class AuthenticationService:
     def __init__(
         self,
         db: AsyncSession,
         sms: SmsProvider,
+        email: EmailProvider | None = None,
     ) -> None:
         self._db = db
         self._sms = sms
+        self._email = email
         self._otp_repo = OtpRepository(db)
         self._token_repo = RefreshTokenRepository(db)
         self._chef_repo = ChefRepository(db)
 
-    async def request_otp(self, phone_number: str) -> int:
-        """Send an OTP to the given phone. Returns seconds until expiry."""
+    async def request_otp(self, phone_number: str) -> OtpDispatch:
+        """Send a sign-in code by SMS and to the email saved on the chef's account.
+
+        The code goes only to an email already saved on the account (set after a verified
+        sign-in), never to an address given with this unauthenticated request: otherwise anyone
+        could sign in to someone else's phone number with their own email.
+
+        Succeeds when at least one channel accepted the code. When none did, the challenge is
+        removed (so the resend cooldown does not block the next try) and OTP_DELIVERY_FAILED is
+        raised.
+        """
         last = await self._otp_repo.get_latest_any_status(phone_number)
         if last is not None:
             created = last.created_at
             if created.tzinfo is None:
                 created = created.replace(tzinfo=UTC)
-            cooldown_boundary = created + timedelta(
-                seconds=settings.OTP_RESEND_COOLDOWN_SECONDS
-            )
+            cooldown_boundary = created + timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS)
             if datetime.now(UTC) < cooldown_boundary:
                 raise OtpResendCooldownError()
 
@@ -64,16 +100,38 @@ class AuthenticationService:
             expires_at=datetime.now(UTC) + timedelta(seconds=settings.OTP_EXPIRY_SECONDS),
         )
         await self._otp_repo.create(challenge)
-        await self._sms.send_otp(phone_number, code)
+
+        channels: list[OtpChannel] = []
+        try:
+            await self._sms.send_otp(phone_number, code)
+            channels.append("sms")
+        except AppError:
+            # The provider logged the cause (without the phone number or the code).
+            pass
+
+        chef = await self._chef_repo.get_by_phone(phone_number)
+        if chef is not None and chef.email and self._email is not None:
+            try:
+                await self._email.send(
+                    chef.email,
+                    "Your Food Bundles Chef sign-in code",
+                    _otp_email_text(code, settings.OTP_EXPIRY_SECONDS),
+                )
+                channels.append("email")
+            except Exception as exc:
+                logger.warning("otp_email_failed", error=type(exc).__name__)
+
+        if not channels:
+            await self._otp_repo.delete(challenge.id)
+            raise OtpDeliveryError()
+
         await AuditService(self._db).record(
             AuditEventType.AUTH_OTP_REQUESTED,
-            details={"phone_suffix": phone_number[-4:]},
+            details={"phone_suffix": phone_number[-4:], "channels": channels},
         )
-        return settings.OTP_EXPIRY_SECONDS
+        return OtpDispatch(expires_in_seconds=settings.OTP_EXPIRY_SECONDS, channels=channels)
 
-    async def verify_otp_and_authenticate(
-        self, phone_number: str, code: str
-    ) -> TokenResponse:
+    async def verify_otp_and_authenticate(self, phone_number: str, code: str) -> TokenResponse:
         """Verify OTP, upsert Chef, return JWT pair."""
         challenge = await self._otp_repo.get_latest_for_phone(phone_number)
         if challenge is None:

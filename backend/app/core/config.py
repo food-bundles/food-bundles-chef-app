@@ -56,6 +56,15 @@ class Settings(BaseSettings):
     SMS_API_KEY: SecretStr = SecretStr("")
     SMS_SENDER_ID: str = "FoodBundles"
 
+    # Email (sign-in codes also go to the email saved on the chef's account)
+    EMAIL_PROVIDER: Literal["none", "mock", "smtp"] = "none"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: SecretStr = SecretStr("")
+    SMTP_FROM: str = ""
+    SMTP_SECURITY: Literal["starttls", "ssl", "none"] = "starttls"
+
     # Meta Model API
     META_MODEL_API_BASE_URL: str = "https://api.meta.ai/v1"
     MODEL_API_KEY: SecretStr = SecretStr("")

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -25,3 +27,5 @@ class RefreshRequest(BaseModel):
 class OtpRequestResponse(BaseModel):
     message: str
     expires_in_seconds: int
+    # Where the code went: "sms" and/or "email" (the email saved on the account).
+    channels: list[Literal["sms", "email"]] = ["sms"]
