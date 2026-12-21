@@ -49,6 +49,10 @@
     "serviceHoursValue": "{{open}}–{{close}}",
     "assistant": "Assistant de cuisine",
     "staff": "Personnel",
-    "staffHint": "Serveurs et caissiers pour « Saisie par »"
+    "staffHint": "Serveurs et caissiers pour « Saisie par »",
+    "emailLabel": "E-mail (facultatif)",
+    "emailHelp": "Les codes de connexion sont aussi envoyés ici, pour vous connecter si un SMS n’arrive pas.",
+    "emailInvalid": "Saisissez un e-mail valide, par ex. chef@example.com",
+    "emailTaken": "Cet e-mail est déjà utilisé par un autre compte."
   }
 }

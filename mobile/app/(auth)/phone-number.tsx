@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronDown } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { requestOtp } from '@/api/auth-api';
+import { parseOtpChannels } from '@/domain/rules/otp-resend';
 import { ApiError } from '@/api/errors';
 import { authPalette, colors } from '@/lib/theme';
 import { CountryPicker } from '@/components/ui/CountryPicker';
@@ -48,13 +49,25 @@ export default function PhoneNumberScreen() {
 
     setLoading(true);
     try {
-      await requestOtp({ phone_number: validation.e164 });
+      const sent = await requestOtp({ phone_number: validation.e164 });
       router.push({
         pathname: '/(auth)/verify-otp',
-        params: { phone: validation.e164, countryIso: country.iso },
+        params: {
+          phone: validation.e164,
+          countryIso: country.iso,
+          channels: parseOtpChannels(sent.channels).join(','),
+        },
       });
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.errorCode === 'OTP_RESEND_COOLDOWN') {
+        // A code was sent less than a minute ago (e.g. the chef went back): it is still valid.
+        router.push({
+          pathname: '/(auth)/verify-otp',
+          params: { phone: validation.e164, countryIso: country.iso, recent: '1' },
+        });
+      } else if (err instanceof ApiError && err.errorCode === 'OTP_DELIVERY_FAILED') {
+        setError(t('auth.deliveryFailed'));
+      } else if (err instanceof ApiError) {
         switch (err.kind) {
           case 'rate_limit':
             setError(t('auth.tooManyAttempts'));

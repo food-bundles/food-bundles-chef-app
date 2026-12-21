@@ -49,6 +49,10 @@
     "serviceHoursValue": "{{open}}–{{close}}",
     "assistant": "Kitchen Assistant",
     "staff": "Staff",
-    "staffHint": "Waiters and cashiers for \"Recorded by\""
+    "staffHint": "Waiters and cashiers for \"Recorded by\"",
+    "emailLabel": "Email (optional)",
+    "emailHelp": "Sign-in codes are also sent here, so you can sign in when an SMS doesn't arrive.",
+    "emailInvalid": "Enter a valid email, like chef@example.com",
+    "emailTaken": "This email is already used by another account."
   }
 }

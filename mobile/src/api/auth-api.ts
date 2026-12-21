@@ -9,6 +9,8 @@ export interface OtpRequestBody {
 export interface OtpRequestResponse {
   message: string;
   expires_in_seconds: number;
+  /** Where the code went (older servers omit it: SMS). */
+  channels?: ('sms' | 'email')[];
 }
 
 export interface OtpVerifyBody {
