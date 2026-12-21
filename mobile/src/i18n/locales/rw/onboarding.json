@@ -31,7 +31,10 @@
     "noConnection": "Nta nteruro y'internet",
     "saveError": "Kubika byanze. Gerageza ukundi",
     "progressLabel": "Intambwe ya {{step}} kuri {{total}}",
-    "connectRestaurantLater": "Ukorera resitora iri kuri Food Bundles? Uzashobora guhuza konti yayo nyuma muri Igenamiterere."
+    "connectRestaurantLater": "Ukorera resitora iri kuri Food Bundles? Uzashobora guhuza konti yayo nyuma muri Igenamiterere.",
+    "stepFeatures": "Ibikorwa",
+    "featuresTitle": "Ni iki ushaka gukoresha?",
+    "featuresSubtitle": "Ububiko n'Ibisabwa birakora. Ushobora kubihindura nyuma muri Igenamiterere > Ibikorwa."
   },
   "startGate": {
     "loading": "Turimo gufungura igikoni cyawe…",

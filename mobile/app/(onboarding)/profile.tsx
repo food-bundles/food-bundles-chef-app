@@ -101,7 +101,8 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
       await continueOnboarding('kitchen');
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.kind === 'validation') setError(t('onboarding.invalidProfile'));
+        if (err.errorCode === 'EMAIL_TAKEN') setError(t('profile.emailTaken'));
+        else if (err.kind === 'validation') setError(t('onboarding.invalidProfile'));
         else if (err.kind === 'transport') setError(t('onboarding.noConnection'));
         else setError(t('onboarding.saveError'));
       } else {
@@ -180,6 +181,7 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
         returnKeyType="next"
         inputProps={{ autoComplete: 'email', textContentType: 'emailAddress' }}
       />
+      <Text style={[styles.emailHelp, { color: tokens.textMuted }]}>{t('profile.emailHelp')}</Text>
       <AppTextField
         label={t('onboarding.tinLabel')}
         value={tin}
@@ -204,6 +206,7 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
 }
 
 const styles = StyleSheet.create({
+  emailHelp: { fontSize: fontSize.sm, marginTop: -spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: spacing.lg },
   heading: { gap: spacing.xs, marginTop: spacing.md },

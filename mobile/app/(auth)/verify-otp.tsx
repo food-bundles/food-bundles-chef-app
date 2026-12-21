@@ -1,11 +1,17 @@
 import { View, Text, TextInput, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { verifyOtp, getMe, updateProfile } from '@/api/auth-api';
+import { verifyOtp, getMe, requestOtp, updateProfile } from '@/api/auth-api';
+import {
+  otpSentKey,
+  parseOtpChannels,
+  resendSecondsLeft,
+  type OtpChannel,
+} from '@/domain/rules/otp-resend';
 import { ApiError } from '@/api/errors';
 import { useSessionStore } from '@/store/session-store';
 import { authPalette, colors } from '@/lib/theme';
@@ -17,14 +23,74 @@ async function tryRegisterPushToken(): Promise<void> {
 
 const SECURE_COUNTRY_KEY = 'fb.chef.pending_country';
 
+/** The current time (outside the component, so renders stay pure). */
+function nowMs(): number {
+  return Date.now();
+}
+
 export default function VerifyOtpScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { phone, countryIso } = useLocalSearchParams<{ phone: string; countryIso?: string }>();
+  const {
+    phone,
+    countryIso,
+    channels: channelsParam,
+    recent,
+  } = useLocalSearchParams<{
+    phone: string;
+    countryIso?: string;
+    channels?: string;
+    recent?: string;
+  }>();
   const signIn = useSessionStore((s) => s.signIn);
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [channels, setChannels] = useState<OtpChannel[]>(() => parseOtpChannels(channelsParam));
+  // The code was just sent (or less than a minute ago): Resend waits for the cooldown.
+  const [sentAt, setSentAt] = useState<number>(() => nowMs());
+  const [secondsLeft, setSecondsLeft] = useState(() => resendSecondsLeft(sentAt, sentAt));
+  const [resending, setResending] = useState(false);
+  const resendingRef = useRef(false);
+  const [notice, setNotice] = useState<string | null>(() =>
+    recent === '1' ? t('auth.recentCode') : null,
+  );
+
+  useEffect(() => {
+    const tick = () => setSecondsLeft(resendSecondsLeft(sentAt, nowMs()));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [sentAt]);
+
+  const handleResend = async () => {
+    if (resendingRef.current || secondsLeft > 0 || !phone) return;
+    resendingRef.current = true;
+    setResending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const sent = await requestOtp({ phone_number: phone });
+      setChannels(parseOtpChannels(sent.channels));
+      setSentAt(nowMs());
+      setOtp('');
+      setNotice(t('auth.newCodeSent'));
+    } catch (err) {
+      if (err instanceof ApiError && err.errorCode === 'OTP_RESEND_COOLDOWN') {
+        setSentAt(nowMs());
+        setError(t('auth.resendWait'));
+      } else if (err instanceof ApiError && err.errorCode === 'OTP_DELIVERY_FAILED') {
+        setError(t('auth.deliveryFailed'));
+      } else if (err instanceof ApiError && err.kind === 'transport') {
+        setError(t('auth.noConnectionCheck'));
+      } else {
+        setError(t('auth.sendCodeError'));
+      }
+    } finally {
+      resendingRef.current = false;
+      setResending(false);
+    }
+  };
 
   const isValid = otp.length === 6;
 
@@ -118,7 +184,7 @@ export default function VerifyOtpScreen() {
         <Text style={styles.eyebrow}>{t('auth.verify')}</Text>
         <Text style={styles.heading}>{t('auth.enterCode')}</Text>
         <Text style={styles.sub}>
-          {t('auth.codeSentTo')} <Text style={styles.subPhone}>{phone}</Text>
+          {t(otpSentKey(channels))} <Text style={styles.subPhone}>{phone}</Text>
         </Text>
 
         {/* OTP input */}
@@ -138,7 +204,34 @@ export default function VerifyOtpScreen() {
           accessibilityLabel={t('auth.otpLabel')}
           style={[styles.input, error ? styles.inputError : isValid ? styles.inputValid : null]}
         />
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? (
+          <Text style={styles.errorText} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
+
+        <Text style={styles.help}>{t('auth.noCodeHelp')}</Text>
+        <AppPressable
+          onPress={() => void handleResend()}
+          disabled={secondsLeft > 0 || resending}
+          accessibilityRole="button"
+          accessibilityLabel={
+            secondsLeft > 0 ? t('auth.resendIn', { seconds: secondsLeft }) : t('auth.resendCode')
+          }
+          accessibilityState={{ disabled: secondsLeft > 0 || resending }}
+          style={styles.resendBtn}
+        >
+          <Text
+            style={[styles.resendText, (secondsLeft > 0 || resending) && styles.resendTextDisabled]}
+          >
+            {resending
+              ? t('auth.sendingCode')
+              : secondsLeft > 0
+                ? t('auth.resendIn', { seconds: secondsLeft })
+                : t('auth.resendCode')}
+          </Text>
+        </AppPressable>
       </ScrollView>
 
       {/* CTA — sits above keyboard when it rises */}
@@ -232,6 +325,30 @@ const styles = StyleSheet.create({
     color: authPalette.error,
     fontSize: 13,
     marginTop: 10,
+  },
+  noticeText: {
+    color: colors.action,
+    fontSize: 13,
+    marginTop: 10,
+  },
+  help: {
+    color: authPalette.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 24,
+  },
+  resendBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  resendText: {
+    color: colors.action,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  resendTextDisabled: {
+    color: authPalette.muted,
   },
 
   // CTA

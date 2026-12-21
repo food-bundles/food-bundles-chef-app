@@ -31,7 +31,10 @@
     "noConnection": "Pas de connexion Internet",
     "saveError": "Échec de l'enregistrement. Veuillez réessayer",
     "progressLabel": "Étape {{step}} sur {{total}}",
-    "connectRestaurantLater": "Vous travaillez pour un restaurant sur Food Bundles ? Vous pourrez connecter son compte plus tard dans les Paramètres."
+    "connectRestaurantLater": "Vous travaillez pour un restaurant sur Food Bundles ? Vous pourrez connecter son compte plus tard dans les Paramètres.",
+    "stepFeatures": "Fonctionnalités",
+    "featuresTitle": "Que voulez-vous utiliser ?",
+    "featuresSubtitle": "Stock et Réquisition sont activés. Vous pourrez changer cela plus tard dans Paramètres > Fonctionnalités."
   },
   "startGate": {
     "loading": "Chargement de votre cuisine…",

@@ -69,7 +69,8 @@
     "moreDetails": "Ibindi bisobanuro (aderesi, imyanya)",
     "possibleDuplicate": "Ishobora kuba yisubiyemo",
     "activeKitchenA11y": "Igikoni gikoreshwa: {{name}}",
-    "selectKitchenA11y": "Hitamo igikoni: {{name}}"
+    "selectKitchenA11y": "Hitamo igikoni: {{name}}",
+    "photoLabel": "Ifoto y'igikoni"
   },
   "currencyChange": {
     "title": "Guhindura ifaranga",

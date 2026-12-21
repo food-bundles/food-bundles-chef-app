@@ -1,6 +1,9 @@
 import {
   FB_POLL_MAX_MS,
+  fbCheckoutMethod,
   fbDeliveryDates,
+  fbHiddenMethods,
+  fbOrderStatusKey,
   fbMailtoUrl,
   fbOrderStepIndex,
   fbPaymentGivesLink,
@@ -20,7 +23,9 @@ import {
 describe('fbPaymentKind', () => {
   it('maps the names Food Bundles checks at checkout', () => {
     expect(fbPaymentKind('MOBILE_MONEY')).toBe('momo');
-    expect(fbPaymentKind('mobile money')).toBe('momo');
+    // Checkout only upper-cases the name: spaces are not underscores.
+    expect(fbPaymentKind('mobile money')).toBe('other');
+    expect(fbPaymentKind('mobile_money')).toBe('momo');
     expect(fbPaymentKind('CARD')).toBe('card');
     expect(fbPaymentKind('CASH')).toBe('wallet');
     expect(fbPaymentKind('VOUCHER')).toBe('voucher');
@@ -151,5 +156,48 @@ describe('fbUsableMethods', () => {
       { id: '6', name: 'Cash on Delivery' },
     ];
     expect(fbUsableMethods(list).map((m) => m.id)).toEqual(['5', '4', '2']);
+  });
+});
+
+describe('payment method names from the Food Bundles seed', () => {
+  // food-bundles-backend prisma/seed.ts PAYMENT_METHODS (checked at b9c991d, unchanged since 0b98d1c).
+  const SEEDED = ['MTN Mobile Money', 'Airtel Money', 'Cash on Delivery', 'Wallet'];
+
+  it('checkout refuses every seeded name, so the app hides them all and says why', () => {
+    for (const name of SEEDED) {
+      expect(fbCheckoutMethod(name)).toBeNull();
+      expect(fbPaymentKind(name)).toBe('other');
+    }
+    const seeded = SEEDED.map((name, i) => ({ id: `pm-${i}`, name }));
+    expect(fbUsableMethods(seeded)).toEqual([]);
+    expect(fbHiddenMethods(seeded)).toEqual({ refused: SEEDED, notInApp: [] });
+  });
+
+  it('maps the names checkout handles to the enum the app sends', () => {
+    expect(fbCheckoutMethod('MOBILE_MONEY')).toBe('MOBILE_MONEY');
+    expect(fbCheckoutMethod('Mobile_Money')).toBe('MOBILE_MONEY');
+    expect(fbCheckoutMethod('card')).toBe('CARD');
+    expect(fbCheckoutMethod('Cash')).toBe('CASH');
+    expect(fbCheckoutMethod('VOUCHER')).toBe('VOUCHER');
+    expect(fbCheckoutMethod('BANK_TRANSFER')).toBe('BANK_TRANSFER');
+    expect(fbCheckoutMethod(' CARD')).toBeNull();
+  });
+
+  it('lists methods checkout takes but the app cannot complete yet', () => {
+    const list = [
+      { name: 'VOUCHER' },
+      { name: 'BANK_TRANSFER' },
+      { name: 'CARD' },
+      { name: 'VOUCHER' },
+    ];
+    expect(fbHiddenMethods(list)).toEqual({ refused: [], notInApp: ['voucher', 'bank'] });
+  });
+});
+
+describe('fbOrderStatusKey', () => {
+  it('maps a known Food Bundles status to its label and anything else to the generic one', () => {
+    expect(fbOrderStatusKey('IN_TRANSIT')).toBe('fbOrder.statuses.IN_TRANSIT');
+    expect(fbOrderStatusKey('in_transit')).toBe('fbOrder.statuses.unknown');
+    expect(fbOrderStatusKey('SOMETHING_NEW')).toBe('fbOrder.statuses.unknown');
   });
 });

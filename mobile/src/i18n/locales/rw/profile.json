@@ -49,6 +49,10 @@
     "serviceHoursValue": "{{open}}–{{close}}",
     "assistant": "Umufasha w'igikoni",
     "staff": "Abakozi",
-    "staffHint": "Abaseriveri n'abacungamari ba \"Yanditswe na\""
+    "staffHint": "Abaseriveri n'abacungamari ba \"Yanditswe na\"",
+    "emailLabel": "Imeri (si ngombwa)",
+    "emailHelp": "Kode zo kwinjira zoherezwa no hano, kugira ngo winjire igihe SMS itageze.",
+    "emailInvalid": "Andika imeri nyayo, nka chef@example.com",
+    "emailTaken": "Iyi meri isanzwe ikoreshwa n'indi konti."
   }
 }

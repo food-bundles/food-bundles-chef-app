@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from typing import Literal
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -29,6 +28,12 @@ class OrderCreateRequest(BaseModel):
     # Phase 9: how the requisition is bought (pay myself / send to restaurant / WhatsApp).
     route: Literal["pay", "restaurant", "whatsapp"] | None = None
     lines: list[OrderLineCreate] = Field(..., min_length=1)
+
+
+class OrderExternalLinkRequest(BaseModel):
+    """The Food Bundles order placed for this requisition (its id on Food Bundles)."""
+
+    external_order_id: str = Field(..., min_length=1, max_length=100)
 
 
 class OrderLineResponse(BaseModel):

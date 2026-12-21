@@ -35,7 +35,11 @@ import { buildRequisitionHtml } from '@/lib/pdf-requisition';
 import { sharePdf } from '@/lib/share-pdf';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
-import { createOrder } from '@/api/orders-api';
+import {
+  linkRequisitionToFbOrder,
+  requisitionPdfLabels,
+  useSaveRequisition,
+} from '@/features/purchasing/requisition-share';
 import {
   FbError,
   fbDeliveryFeeEstimate,
@@ -54,6 +58,7 @@ import {
   fbDeliveryDates,
   fbPaymentGivesLink,
   fbPaymentKind,
+  fbHiddenMethods,
   fbPaymentPayer,
   fbUsableMethods,
   validateFbCheckout,
@@ -77,7 +82,6 @@ import {
   saveFbPendingPayment,
 } from '@/features/food-bundles/fb-pending-payment';
 import { FB_CURRENCY } from '@/features/food-bundles/FbProductSheet';
-import { newRequestId } from '@/features/ai/ai-client';
 
 type Edits = Partial<FbCheckoutForm> & { notes?: string };
 
@@ -90,6 +94,7 @@ export default function CheckoutScreen() {
   const chef = useSessionStore((s) => s.chef);
   const suggestion = useSuggestedRequisition();
   const lines = useRequisitionDraft((s) => s.lines).filter((l) => l.qty > 0);
+  const saveRequisition = useSaveRequisition();
   const clearDraft = useRequisitionDraft((s) => s.clear);
   const link = useFbSessionStore((s) => s.link);
   const fbHydrated = useFbSessionStore((s) => s.hasHydrated);
@@ -106,7 +111,6 @@ export default function CheckoutScreen() {
   const [error, setError] = useState<string | null>(null);
   const [otherLines, setOtherLines] = useState<FbCartLineInfo[] | null>(null);
   // One key per visit: a retry never saves the requisition twice on the chef backend.
-  const [idempotencyKey] = useState(() => newRequestId());
 
   useEffect(() => {
     if (!fbHydrated) void hydrateFb();
@@ -135,6 +139,8 @@ export default function CheckoutScreen() {
       : null;
 
   const methods = fbUsableMethods(methodsQuery.data ?? []);
+  // Listed by Food Bundles but hidden here: always said, never a silent gap.
+  const hidden = fbHiddenMethods(methodsQuery.data ?? []);
   const restaurant = link?.restaurantName || t('req.theRestaurant');
   const walletBlocked = link?.kind === 'affiliate' && !link.permissions.includes('wallet.pay');
   const blockedReason = (kind: FbPaymentKind) =>
@@ -250,23 +256,11 @@ export default function CheckoutScreen() {
     setError(null);
     try {
       // Tomorrow's Receive is pre-filled from the saved requisition (before anything is charged).
-      await createOrder(
-        kitchen.id,
-        {
-          delivery_date: form.deliveryDate,
-          route: fbPaymentPayer(kind) === 'restaurant' ? 'restaurant' : 'pay',
-          notes: t('req.orderNoteFb'),
-          lines: lines.map((l) => ({
-            catalog_product_id: l.catalogProductId ?? `custom:${l.ingredientId ?? l.key}`,
-            product_name: l.note ? `${l.name} (${l.note})` : l.name,
-            unit: l.unit,
-            quantity_ordered: String(l.qty),
-            unit_price: String(l.pricePerUnit ?? 0),
-            unit_price_currency: l.currency ?? currency,
-            ingredient_id: l.ingredientId,
-          })),
-        },
-        { idempotencyKey },
+      // Saved once per content and route (a requisition already shared is replaced, not
+      // duplicated); listed in My requisitions.
+      const savedId = await saveRequisition(
+        fbPaymentPayer(kind) === 'restaurant' ? 'restaurant' : 'pay',
+        { deliveryDate: form.deliveryDate, notes: t('req.orderNoteFb') },
       );
       const result = await checkoutFbOrder(link.token, link.accountId, prepared, method, {
         ...form,
@@ -280,6 +274,9 @@ export default function CheckoutScreen() {
         setError(t('fbPay.noOrder'));
         return;
       }
+      // My requisitions shows the Food Bundles order number and status of this requisition.
+      // A failed link only hides that status there; the order itself is placed.
+      await linkRequisitionToFbOrder(kitchen.id, savedId, order.id);
       if (result.paymentState === 'successful') {
         // Paid at once (wallet): the requisition is done.
         clearDraft();
@@ -317,8 +314,7 @@ export default function CheckoutScreen() {
   const downloadPdf = () =>
     sharePdf(
       buildRequisitionHtml({
-        orderId: forDate.replace(/-/g, '') || 'draft',
-        status: 'requisition',
+        reference: null,
         createdAt: new Date().toISOString(),
         deliveryDate: forDate || null,
         notes: null,
@@ -327,10 +323,18 @@ export default function CheckoutScreen() {
           product_name: l.note ? `${l.name} (${l.note})` : l.name,
           unit: l.unit,
           quantity_ordered: String(l.qty),
-          unit_price: String(l.pricePerUnit ?? 0),
+          unit_price: l.pricePerUnit !== null ? String(l.pricePerUnit) : '',
           currency: l.currency ?? currency,
+          image: null,
         })),
         lang: i18n.language,
+        labels: requisitionPdfLabels(
+          t,
+          i18n.language,
+          lines.length,
+          lines.filter((l) => l.pricePerUnit === null).length,
+          '',
+        ),
       }),
       t('req.pdfTitle', { kitchen: kitchen?.name ?? '' }),
       t,
@@ -536,8 +540,12 @@ export default function CheckoutScreen() {
               onPress={() => void methodsQuery.refetch()}
             />
           </View>
-        ) : methodsQuery.isSuccess && methods.length === 0 ? (
-          <Text style={[styles.sub, { color: tk.textMuted }]}>{t('fbPay.noMethods')}</Text>
+        ) : !methodsQuery.isSuccess ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>{t('fbPay.methodsLoading')}</Text>
+        ) : methods.length === 0 ? (
+          <Text style={[styles.sub, { color: tk.text }]} accessibilityRole="alert">
+            {t('fbPay.noMethods')} {t('fbPay.noMethodsNext')}
+          </Text>
         ) : (
           <FbPaymentMethodList
             methods={methods}
@@ -550,6 +558,18 @@ export default function CheckoutScreen() {
             bodyFor={methodBody}
           />
         )}
+        {hidden.refused.length > 0 ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>
+            {t('fbPay.hiddenRefused', { names: hidden.refused.join(', ') })}
+          </Text>
+        ) : null}
+        {hidden.notInApp.length > 0 ? (
+          <Text style={[styles.sub, { color: tk.textMuted }]}>
+            {t('fbPay.hiddenNotInApp', {
+              names: hidden.notInApp.map((k) => t(`fbPay.kind.${k}`)).join(', '),
+            })}
+          </Text>
+        ) : null}
         {problemText('payment') ? (
           <Text style={[styles.sub, { color: tk.danger }]}>{t('fbPay.errors.payment')}</Text>
         ) : null}

@@ -86,6 +86,7 @@ class OrderService:
             status=OrderStatus(order.status),
             delivery_date=order.delivery_date,
             notes=order.notes,
+            route=order.route,
             created_at=order.created_at,
             updated_at=order.updated_at,
             lines=[_line_to_schema(line) for line in lines],
@@ -164,10 +165,29 @@ class OrderService:
             status=OrderStatus(order.status),
             delivery_date=order.delivery_date,
             notes=order.notes,
+            route=order.route,
             created_at=order.created_at,
             updated_at=order.updated_at,
             lines=[_line_to_schema(line) for line in order.lines],
         )
+
+    async def link_external_order(
+        self, kitchen: Kitchen, order_id: uuid.UUID, external_order_id: str
+    ) -> Order:
+        """Record the Food Bundles order placed for this requisition.
+
+        Setting the same id again is a no-op (safe to retry). A different id, or a
+        cancelled requisition, is a conflict: one requisition maps to one Food Bundles order.
+        """
+        order = await self._require_owned(kitchen, order_id)
+        if order.external_order_id == external_order_id:
+            return order
+        if order.external_order_id is not None:
+            raise ConflictError("This requisition is already linked to another order.")
+        if order.status == OrderStatus.CANCELLED:
+            raise ConflictError("A cancelled requisition cannot be linked to an order.")
+        order.external_order_id = external_order_id
+        return await self._repo.update(order)
 
     async def _require_owned(self, kitchen: Kitchen, order_id: uuid.UUID) -> Order:
         order = await self._repo.get_by_id_and_kitchen(order_id, kitchen.id)

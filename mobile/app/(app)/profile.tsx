@@ -21,6 +21,7 @@ import { useSessionStore } from '@/store/session-store';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useKitchens } from '@/features/kitchens/useKitchens';
 import { getMe, updateProfile } from '@/api/auth-api';
+import { ApiError } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
 import { ListRow } from '@/components/ui/ListRow';
 import { AppPressable } from '@/components/ui/AppPressable';
@@ -56,6 +57,8 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const chefPhoto = useChefPhoto();
@@ -99,19 +102,30 @@ export default function ProfileScreen() {
   const startEditing = () => {
     setNameInput(chef?.name ?? '');
     setNameTouched(false);
+    setEmailInput(me.data?.email ?? '');
+    setEmailTouched(false);
     setSaveError(null);
     setEditing(true);
   };
 
   const nameError = nameInput.trim().length < 2 ? t('profile.nameRequiredDesc') : null;
+  // Optional; sign-in codes also go to this address (device test, session 7).
+  const emailError =
+    emailInput.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.trim())
+      ? t('profile.emailInvalid')
+      : null;
 
   const saveProfile = async () => {
     setNameTouched(true);
-    if (nameError) return;
+    setEmailTouched(true);
+    if (nameError || emailError) return;
     setSaving(true);
     setSaveError(null);
     try {
-      const updated = await updateProfile({ name: nameInput.trim() });
+      const updated = await updateProfile({
+        name: nameInput.trim(),
+        email: emailInput.trim() || null,
+      });
       updateChef({
         id: updated.id,
         phoneNumber: updated.phone_number,
@@ -120,8 +134,12 @@ export default function ProfileScreen() {
       });
       void qc.invalidateQueries({ queryKey: ['me'] });
       setEditing(false);
-    } catch {
-      setSaveError(t('profile.saveErrorDesc'));
+    } catch (err) {
+      setSaveError(
+        err instanceof ApiError && err.errorCode === 'EMAIL_TAKEN'
+          ? t('profile.emailTaken')
+          : t('profile.saveErrorDesc'),
+      );
     } finally {
       setSaving(false);
     }
@@ -256,7 +274,7 @@ export default function ProfileScreen() {
               label: t('profile.saveProfile'),
               onPress: () => void saveProfile(),
               loading: saving,
-              disabled: Boolean(nameError),
+              disabled: Boolean(nameError || emailError),
             },
           ]}
         >
@@ -280,9 +298,29 @@ export default function ProfileScreen() {
             error={nameTouched && nameError ? nameError : undefined}
             autoFocus
             autoCapitalize="words"
-            returnKeyType="done"
-            inputProps={{ onSubmitEditing: () => void saveProfile() }}
+            returnKeyType="next"
           />
+          <AppTextField
+            label={t('profile.emailLabel')}
+            placeholder={t('onboarding.emailPlaceholder')}
+            value={emailInput}
+            onChangeText={(v) => {
+              setEmailInput(v);
+              setEmailTouched(true);
+            }}
+            error={emailTouched && emailError ? emailError : undefined}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            returnKeyType="done"
+            inputProps={{
+              autoComplete: 'email',
+              textContentType: 'emailAddress',
+              onSubmitEditing: () => void saveProfile(),
+            }}
+          />
+          <Text style={{ color: tk.textMuted, fontSize: fontSize.sm }}>
+            {t('profile.emailHelp')}
+          </Text>
           {saveError ? (
             <Text style={{ color: tk.danger, fontSize: fontSize.sm }} accessibilityRole="alert">
               {saveError}

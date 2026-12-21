@@ -164,7 +164,11 @@
     "msgTotalUnknown": "Total : prix à la confirmation (prix Food Bundles)",
     "orderButton": "Commander",
     "theRestaurant": "Le restaurant",
-    "myOrders": "Mes commandes Food Bundles"
+    "myOrders": "Mes commandes Food Bundles",
+    "startAgain": "Recommencer depuis la suggestion",
+    "startAgainHint": "Remplace vos modifications par la suggestion du jour",
+    "startAgainTitle": "Recommencer ?",
+    "startAgainBody": "Vos modifications de cette réquisition seront remplacées par la suggestion basée sur le stock et les ventes du jour."
   },
   "foodBundles": {
     "errors": {
@@ -310,7 +314,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Carte",
-      "wallet": "Portefeuille du restaurant"
+      "wallet": "Portefeuille du restaurant",
+      "voucher": "Bon d'achat",
+      "bank": "Virement bancaire"
     },
     "body": {
       "momo": "Une demande de paiement est envoyée au {{phone}}. Pas de lien de paiement.",
@@ -361,7 +367,11 @@
     "failed": "Le paiement n'a pas pu démarrer, la commande n'est donc pas passée. Rien n'a été débité.",
     "failedDetail": "Food Bundles indique : {{message}}",
     "noOrder": "Food Bundles a pris la commande sans la renvoyer. Vérifiez Mes commandes avant de réessayer.",
-    "checkOrders": "Avant de réessayer, vérifiez Mes commandes : la commande est peut-être passée."
+    "checkOrders": "Avant de réessayer, vérifiez Mes commandes : la commande est peut-être passée.",
+    "methodsLoading": "Chargement des moyens de paiement…",
+    "noMethodsNext": "Vous pouvez quand même télécharger la réquisition en PDF (en haut à droite) et commander sur food.rw.",
+    "hiddenRefused": "Food Bundles propose {{names}}, mais son paiement ne les accepte pas encore. Food Bundles doit corriger cela de son côté.",
+    "hiddenNotInApp": "Pas encore dans l'application : {{names}}."
   },
   "fbOrder": {
     "title": "Commande {{number}}",
@@ -436,5 +446,65 @@
     "notConnected": "Connectez Food Bundles pour voir vos commandes.",
     "connect": "Configurer les commandes",
     "open": "Ouvrir la commande {{number}}"
+  },
+  "reqPdf": {
+    "title": "Réquisition",
+    "kitchen": "Cuisine",
+    "deliveryDate": "Date de livraison",
+    "reference": "Référence",
+    "items": "Articles",
+    "itemsValue_one": "{{count}} produit",
+    "itemsValue_other": "{{count}} produits",
+    "product": "Produit",
+    "quantity": "Quantité",
+    "unitPrice": "Prix unitaire",
+    "total": "Total",
+    "totalValue": "Total",
+    "notes": "Notes",
+    "unpricedNote_one": "{{count}} article a un prix à la confirmation (hors total).",
+    "unpricedNote_other": "{{count}} articles ont un prix à la confirmation (hors total).",
+    "footer": "Fait avec Food Bundles Chef · {{date}}",
+    "dialogTitle": "Réquisition pour le {{date}}",
+    "share": "Partager en PDF",
+    "shareHint": "Enregistre la réquisition et ouvre WhatsApp, l’e-mail et d’autres applications avec un PDF des articles, photos et prix",
+    "preparing": "Préparation du PDF…",
+    "saved": "Enregistrée dans Mes réquisitions",
+    "notSaved": "Partagée, mais pas enregistrée (pas de connexion). Partagez à nouveau une fois en ligne pour la garder dans Mes réquisitions.",
+    "savedNote": "Partagée en PDF"
+  },
+  "reqList": {
+    "open": "Mes réquisitions",
+    "title": "Mes réquisitions",
+    "detailTitle": "Réquisition",
+    "forDay": "Pour le {{date}}",
+    "noDay": "Pas de jour de livraison",
+    "saved": "Enregistrée le {{date}}",
+    "openHint": "Ouvre les articles, le PDF et le statut",
+    "route": {
+      "shared": "Partagée en PDF",
+      "pay": "Commandée sur Food Bundles",
+      "restaurant": "Envoyée au restaurant pour paiement",
+      "other": "Enregistrée"
+    },
+    "status": {
+      "waiting": "En attente de livraison",
+      "draft": "Non envoyée",
+      "submitted": "En attente de livraison",
+      "confirmed": "En attente de livraison",
+      "out_for_delivery": "Réception en cours",
+      "delivered": "Reçue",
+      "cancelled": "Annulée",
+      "unknown": "Statut inconnu"
+    },
+    "fbOrder": "Commande Food Bundles {{number}} · {{status}}",
+    "fbOrderLinked": "Commande Food Bundles (connectez-vous pour voir son statut)",
+    "openFbOrder": "Ouvrir la commande Food Bundles",
+    "error": "Impossible de charger vos réquisitions.",
+    "retry": "Réessayer",
+    "emptyTitle": "Aucune réquisition pour l’instant",
+    "emptyBody": "Partagez ou commandez la réquisition de demain : elle apparaît ici, avec son statut.",
+    "cancelTitle": "Annuler cette réquisition ?",
+    "cancelBody": "Elle ne préremplira plus la réception de demain.",
+    "cancelBodyFb": "Cela l’annule seulement dans cette application. Pour annuler la commande Food Bundles, ouvrez-la ou contactez Food Bundles."
   }
 }

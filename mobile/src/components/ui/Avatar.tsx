@@ -10,6 +10,8 @@ export interface AvatarProps {
   size?: number;
   onPress?: () => void;
   showCameraBadge?: boolean;
+  /** What tapping does, for screen readers (only with onPress). */
+  accessibilityHint?: string;
 }
 
 /** Initials from a person's name ("Jean Claude" → "JC"); null when there are no letters (never phone digits). */
@@ -28,7 +30,14 @@ export function getInitials(name: string | null | undefined): string | null {
 }
 
 /** Round profile photo, or initials on the brand colour (contrast-checked pair). */
-export function Avatar({ uri, name, size = 64, onPress, showCameraBadge = false }: AvatarProps) {
+export function Avatar({
+  uri,
+  name,
+  size = 64,
+  onPress,
+  showCameraBadge = false,
+  accessibilityHint,
+}: AvatarProps) {
   const { t } = useTranslation();
   const tokens = useTheme();
   const initials = getInitials(name);
@@ -74,6 +83,7 @@ export function Avatar({ uri, name, size = 64, onPress, showCameraBadge = false 
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
         style={({ pressed }) => [{ position: 'relative', width: size, height: size }, pressed && { opacity: 0.8 }]}
       >
         {inner}

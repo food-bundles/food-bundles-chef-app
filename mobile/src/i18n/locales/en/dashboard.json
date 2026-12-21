@@ -113,7 +113,75 @@
     "addKitchen": "Add kitchen",
     "offline_one": "Offline · {{count}} change waiting to sync",
     "offline_other": "Offline · {{count}} changes waiting to sync",
-    "offlineNone": "Offline · showing the last saved data"
+    "offlineNone": "Offline · showing the last saved data",
+    "viewDetails": "View details",
+    "viewDetailsOf": "View details: {{label}}",
+    "opensSettings": "Opens Settings",
+    "tabA11yNow": "{{label}}, suggested now",
+    "loadFailed": "Couldn't load this. Check your connection and try again.",
+    "todayAt": "today at {{time}}",
+    "noFeatures": "No feature is switched on for this kitchen.",
+    "openFeatures": "Choose features",
+    "stock": {
+      "emptyTitle": "No stock items yet",
+      "emptyBody": "Add what you have to see what runs low.",
+      "add": "Add stock items",
+      "tracked": "Items tracked",
+      "low": "Running low",
+      "lastCount": "Last count: {{when}}",
+      "neverCounted": "Not counted yet",
+      "veryLow": "Very low",
+      "lowTag": "Low",
+      "allGood": "Nothing is running low."
+    },
+    "req": {
+      "fbLoading": "Loading your last Food Bundles order…",
+      "fbError": "Couldn't load your Food Bundles orders.",
+      "fbLast": "Last Food Bundles order {{number}} · {{status}}",
+      "fbNone": "No Food Bundles order yet.",
+      "myOrders": "My orders",
+      "priceAtConfirmation": "Price at confirmation",
+      "items_one": "{{count}} item in the requisition",
+      "items_other": "{{count}} items in the requisition",
+      "estimated": "Estimated, priced items only",
+      "unpriced_one": "{{count}} item priced at confirmation",
+      "unpriced_other": "{{count}} items priced at confirmation",
+      "lastSaved": "Last saved: {{day}} · {{status}}"
+    },
+    "receive": {
+      "none": "No delivery received yet.",
+      "last": "Last delivery: {{day}}",
+      "lastWithNo": "Last delivery: {{day}} · Food Bundles {{no}}"
+    },
+    "menu": {
+      "emptyTitle": "No dishes yet",
+      "add": "Add dishes",
+      "dishes": "Dishes",
+      "active": "On the menu"
+    },
+    "quick": {
+      "title": "Quick actions",
+      "count": "Count stock",
+      "requisition": "New requisition",
+      "command": "New command"
+    },
+    "history": {
+      "title": "Recent days",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7": "Last 7 days",
+      "commands_one": "{{count}} command",
+      "commands_other": "{{count}} commands",
+      "served": "{{count}} served",
+      "cancelled": "{{count}} cancelled",
+      "declined": "{{count}} declined",
+      "received_one": "{{count}} item received",
+      "received_other": "{{count}} items received",
+      "counts_one": "{{count}} stock count",
+      "counts_other": "{{count}} stock counts",
+      "none": "Nothing recorded in the last 7 days.",
+      "error": "Couldn't load the recent days."
+    }
   },
   "commands": {
     "title": "Commands",

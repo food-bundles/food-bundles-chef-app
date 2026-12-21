@@ -5,6 +5,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.exceptions import EmailTakenError
+from app.integrations.email.factory import get_email_provider
 from app.integrations.sms.factory import get_sms_provider
 from app.integrations.storage.service import StorageService, get_storage_service
 from app.modules.authentication.dependencies import get_current_chef
@@ -40,7 +42,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 def _get_service(db: AsyncSession = Depends(get_db)) -> AuthenticationService:
-    return AuthenticationService(db=db, sms=get_sms_provider())
+    return AuthenticationService(db=db, sms=get_sms_provider(), email=get_email_provider())
 
 
 @router.post("/otp/request", response_model=OtpRequestResponse, status_code=200)
@@ -48,10 +50,11 @@ async def request_otp(
     body: OtpRequestSchema,
     service: AuthenticationService = Depends(_get_service),
 ) -> OtpRequestResponse:
-    expires_in = await service.request_otp(body.phone_number)
+    dispatch = await service.request_otp(body.phone_number)
     return OtpRequestResponse(
         message="OTP sent successfully.",
-        expires_in_seconds=expires_in,
+        expires_in_seconds=dispatch.expires_in_seconds,
+        channels=dispatch.channels,
     )
 
 
@@ -105,7 +108,13 @@ async def update_me(
         name = (changes["name"] or "").strip()
         current_chef.name = name or None
     if "email" in changes:
-        current_chef.email = changes["email"] or None
+        email = (changes["email"] or "").strip().lower() or None
+        if email is not None and email != (current_chef.email or "").lower():
+            # Sign-in codes also go to this address: one account per email.
+            other = await ChefRepository(db).get_by_email(email)
+            if other is not None and other.id != current_chef.id:
+                raise EmailTakenError()
+        current_chef.email = email
     if changes.get("preferred_locale"):
         current_chef.preferred_locale = changes["preferred_locale"]
     if changes.get("language"):

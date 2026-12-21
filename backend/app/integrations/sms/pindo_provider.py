@@ -50,18 +50,31 @@ class PindoSmsProvider(SmsProvider):
             async with httpx.AsyncClient(timeout=10.0, verify=_ssl_context) as client:
                 response = await client.post(PINDO_SMS_URL, json=payload, headers=headers)
         except httpx.TimeoutException:
-            logger.error("pindo_sms_timeout", phone_number=phone_number)
-            raise AppError("SMS service timed out. Please try again.")
+            logger.error("pindo_sms_timeout", phone_suffix=phone_number[-4:])
+            raise AppError("SMS service timed out. Please try again.") from None
         except httpx.RequestError as exc:
-            logger.error("pindo_sms_request_error", phone_number=phone_number, error=str(exc))
-            raise AppError("Could not reach SMS service. Please try again.")
+            logger.error(
+                "pindo_sms_request_error",
+                phone_suffix=phone_number[-4:],
+                error=type(exc).__name__,
+            )
+            raise AppError("Could not reach SMS service. Please try again.") from None
 
         if response.status_code not in (200, 201):
             logger.error(
                 "pindo_sms_error",
                 status=response.status_code,
-                body=response.text[:200],
-                phone_number=phone_number,
+                # Pindo's error text (never the message: it holds the code).
+                body=response.text[:200].replace(code, "******"),
+                phone_suffix=phone_number[-4:],
             )
             raise AppError("Could not send verification code. Please try again.")
-        logger.info("pindo_sms_sent", phone_number=e164)
+        # Pindo's own id helps find the SMS in the Pindo dashboard (delivery report).
+        sms_id = None
+        try:
+            body = response.json()
+            if isinstance(body, dict):
+                sms_id = body.get("sms_id") or body.get("id")
+        except ValueError:
+            pass
+        logger.info("pindo_sms_accepted", phone_suffix=e164[-4:], sms_id=sms_id)

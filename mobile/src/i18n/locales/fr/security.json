@@ -43,6 +43,11 @@
     "setUpNow": "Configurer maintenant",
     "notNow": "Pas maintenant",
     "lockWarningTitle": "Avertissement de verrouillage",
-    "lockWarningMessage": "Vous avez des modifications non enregistrées. Verrouiller quand même ?"
+    "lockWarningMessage": "Vous avez des modifications non enregistrées. Verrouiller quand même ?",
+    "passcodeEnabled": "Activé",
+    "passcodeDisabled": "Non défini",
+    "passcodeManagePrompt": "Gérez les réglages de votre code secret",
+    "passcodeChange": "Modifier le code secret",
+    "passcodeRemove": "Supprimer le code secret"
   }
 }

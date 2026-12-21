@@ -164,7 +164,11 @@
     "msgTotalUnknown": "Igiteranyo: igiciro kizemezwa nyuma (ibiciro bya Food Bundles)",
     "orderButton": "Tumiza",
     "theRestaurant": "Resitora",
-    "myOrders": "Ibyo natumije kuri Food Bundles"
+    "myOrders": "Ibyo natumije kuri Food Bundles",
+    "startAgain": "Ongera uhere ku cyifuzo",
+    "startAgainHint": "Isimbuza ibyo wahinduye icyifuzo cy'uyu munsi",
+    "startAgainTitle": "Ongera uhere?",
+    "startAgainBody": "Ibyo wahinduye kuri iyi rekizisiyo bizasimburwa n'icyifuzo gishingiye ku bubiko n'ibyagurishijwe uyu munsi."
   },
   "foodBundles": {
     "errors": {
@@ -310,7 +314,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Ikarita",
-      "wallet": "Ikofi ya resitora"
+      "wallet": "Ikofi ya resitora",
+      "voucher": "Voucher",
+      "bank": "Kohereza muri banki"
     },
     "body": {
       "momo": "Ubusabe bwo kwishyura bwoherezwa kuri {{phone}}. Nta murongo wo kwishyura.",
@@ -361,7 +367,11 @@
     "failed": "Kwishyura ntibyatangiye, bityo itumiza ntiryakozwe. Nta mafaranga yakuweho.",
     "failedDetail": "Food Bundles yavuze: {{message}}",
     "noOrder": "Food Bundles yakiriye itumiza ariko ntiyarigaruye. Reba Ibyo natumije mbere yo kongera kugerageza.",
-    "checkOrders": "Mbere yo kongera kugerageza, reba Ibyo natumije: itumiza rishobora kuba ryagenze."
+    "checkOrders": "Mbere yo kongera kugerageza, reba Ibyo natumije: itumiza rishobora kuba ryagenze.",
+    "methodsLoading": "Turimo gushaka uburyo bwo kwishyura…",
+    "noMethodsNext": "Ushobora gukuramo urutonde nka PDF (hejuru iburyo) ugatumiza kuri food.rw.",
+    "hiddenRefused": "Food Bundles igaragaza {{names}}, ariko kwishyura kwayo ntikurabyemera. Food Bundles igomba kubikosora.",
+    "hiddenNotInApp": "Ntibiraba muri porogaramu: {{names}}."
   },
   "fbOrder": {
     "title": "Itumiza {{number}}",
@@ -436,5 +446,65 @@
     "notConnected": "Huza Food Bundles urebe amatumiza yawe.",
     "connect": "Tegura uburyo bwo gutumiza",
     "open": "Fungura itumiza {{number}}"
+  },
+  "reqPdf": {
+    "title": "Rekizisiyo",
+    "kitchen": "Igikoni",
+    "deliveryDate": "Itariki yo kugeza",
+    "reference": "Indango",
+    "items": "Ibicuruzwa",
+    "itemsValue_one": "Igicuruzwa {{count}}",
+    "itemsValue_other": "Ibicuruzwa {{count}}",
+    "product": "Igicuruzwa",
+    "quantity": "Ingano",
+    "unitPrice": "Igiciro kimwe",
+    "total": "Igiteranyo",
+    "totalValue": "Igiteranyo",
+    "notes": "Ibisobanuro",
+    "unpricedNote_one": "Igicuruzwa {{count}} kizagira igiciro ku kwemeza (ntikiri mu giteranyo).",
+    "unpricedNote_other": "Ibicuruzwa {{count}} bizagira igiciro ku kwemeza (ntibiri mu giteranyo).",
+    "footer": "Byakozwe na Food Bundles Chef · {{date}}",
+    "dialogTitle": "Rekizisiyo ya {{date}}",
+    "share": "Sangiza nka PDF",
+    "shareHint": "Ibika rekizisiyo kandi ifungura WhatsApp, imeri n'izindi porogaramu hamwe na PDF y'ibicuruzwa, amafoto n'ibiciro",
+    "preparing": "Gutegura PDF…",
+    "saved": "Yabitswe muri Rekizisiyo zanjye",
+    "notSaved": "Yasangijwe ariko ntiyabitswe (nta murandasi). Ongera usangize uri kuri murandasi kugira ngo ibikwe muri Rekizisiyo zanjye.",
+    "savedNote": "Yasangijwe nka PDF"
+  },
+  "reqList": {
+    "open": "Rekizisiyo zanjye",
+    "title": "Rekizisiyo zanjye",
+    "detailTitle": "Rekizisiyo",
+    "forDay": "Ya {{date}}",
+    "noDay": "Nta munsi wo kugeza",
+    "saved": "Yabitswe {{date}}",
+    "openHint": "Ifungura ibicuruzwa, PDF n'aho bigeze",
+    "route": {
+      "shared": "Yasangijwe nka PDF",
+      "pay": "Yatumijwe kuri Food Bundles",
+      "restaurant": "Yoherejwe kuri resitora ngo yishyure",
+      "other": "Yabitswe"
+    },
+    "status": {
+      "waiting": "Itegereje kugezwa",
+      "draft": "Ntiyoherejwe",
+      "submitted": "Itegereje kugezwa",
+      "confirmed": "Itegereje kugezwa",
+      "out_for_delivery": "Kwakira birakomeje",
+      "delivered": "Yakiriwe",
+      "cancelled": "Yahagaritswe",
+      "unknown": "Aho bigeze ntibizwi"
+    },
+    "fbOrder": "Komande ya Food Bundles {{number}} · {{status}}",
+    "fbOrderLinked": "Komande ya Food Bundles (injira urebe aho igeze)",
+    "openFbOrder": "Fungura komande ya Food Bundles",
+    "error": "Ntibyashobotse gufungura rekizisiyo zawe.",
+    "retry": "Ongera ugerageze",
+    "emptyTitle": "Nta rekizisiyo irabaho",
+    "emptyBody": "Sangiza cyangwa utumize rekizisiyo y'ejo, izagaragara hano n'aho igeze.",
+    "cancelTitle": "Uhagarike iyi rekizisiyo?",
+    "cancelBody": "Ntizongera kuzuza mbere Kwakira kw'ejo.",
+    "cancelBodyFb": "Ibi biyihagarika muri iyi porogaramu gusa. Kugira ngo uhagarike komande ya Food Bundles, yifungure cyangwa uvugane na Food Bundles."
   }
 }

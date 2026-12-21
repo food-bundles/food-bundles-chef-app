@@ -90,6 +90,18 @@ export function createOrder(
   });
 }
 
+/** Link a saved requisition to the Food Bundles order placed for it (idempotent). */
+export function linkExternalOrder(
+  kitchenId: string,
+  orderId: string,
+  externalOrderId: string,
+): Promise<OrderDto> {
+  return request<OrderDto>(`/kitchens/${kitchenId}/orders/${orderId}/external`, {
+    method: 'PUT',
+    body: { external_order_id: externalOrderId },
+  });
+}
+
 export function submitOrder(kitchenId: string, orderId: string, opts: WriteOptions = {}): Promise<OrderSubmitDto> {
   return request<OrderSubmitDto>(`/kitchens/${kitchenId}/orders/${orderId}/submit`, {
     method: 'POST',

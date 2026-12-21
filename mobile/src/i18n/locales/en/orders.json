@@ -164,7 +164,11 @@
     "msgTotalUnknown": "Total: price at confirmation (Food Bundles prices)",
     "orderButton": "Order",
     "theRestaurant": "The restaurant",
-    "myOrders": "My Food Bundles orders"
+    "myOrders": "My Food Bundles orders",
+    "startAgain": "Start again from the suggestion",
+    "startAgainHint": "Replaces your changes with today's suggestion",
+    "startAgainTitle": "Start again?",
+    "startAgainBody": "Your changes to this requisition will be replaced with the suggestion from today's stock and sales."
   },
   "foodBundles": {
     "errors": {
@@ -310,7 +314,9 @@
     "kind": {
       "momo": "Mobile Money",
       "card": "Card",
-      "wallet": "Restaurant wallet"
+      "wallet": "Restaurant wallet",
+      "voucher": "Voucher",
+      "bank": "Bank transfer"
     },
     "body": {
       "momo": "A payment prompt is sent to {{phone}}. No payment link.",
@@ -361,7 +367,11 @@
     "failed": "The payment could not start, so the order was not placed. Nothing was charged.",
     "failedDetail": "Food Bundles said: {{message}}",
     "noOrder": "Food Bundles took the order but did not return it. Check My orders before trying again.",
-    "checkOrders": "Before trying again, check My orders: the order may have gone through."
+    "checkOrders": "Before trying again, check My orders: the order may have gone through.",
+    "methodsLoading": "Loading the payment methods…",
+    "noMethodsNext": "You can still download the requisition as a PDF (top right) and order on food.rw.",
+    "hiddenRefused": "Food Bundles lists {{names}}, but its checkout cannot take these yet. Food Bundles needs to fix this on their side.",
+    "hiddenNotInApp": "Not in the app yet: {{names}}."
   },
   "fbOrder": {
     "title": "Order {{number}}",
@@ -436,5 +446,65 @@
     "notConnected": "Connect Food Bundles to see your orders.",
     "connect": "Set up ordering",
     "open": "Open order {{number}}"
+  },
+  "reqPdf": {
+    "title": "Requisition",
+    "kitchen": "Kitchen",
+    "deliveryDate": "Delivery date",
+    "reference": "Reference",
+    "items": "Items",
+    "itemsValue_one": "{{count}} product",
+    "itemsValue_other": "{{count}} products",
+    "product": "Product",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "total": "Total",
+    "totalValue": "Total",
+    "notes": "Notes",
+    "unpricedNote_one": "{{count}} item is priced at confirmation (not in the total).",
+    "unpricedNote_other": "{{count}} items are priced at confirmation (not in the total).",
+    "footer": "Made with Food Bundles Chef · {{date}}",
+    "dialogTitle": "Requisition for {{date}}",
+    "share": "Share as PDF",
+    "shareHint": "Saves the requisition and opens WhatsApp, email and other apps with a PDF of the items, photos and prices",
+    "preparing": "Preparing the PDF…",
+    "saved": "Saved in My requisitions",
+    "notSaved": "Shared, but not saved (no connection). Share again when you are online to keep it in My requisitions.",
+    "savedNote": "Shared as PDF"
+  },
+  "reqList": {
+    "open": "My requisitions",
+    "title": "My requisitions",
+    "detailTitle": "Requisition",
+    "forDay": "For {{date}}",
+    "noDay": "No delivery day",
+    "saved": "Saved {{date}}",
+    "openHint": "Opens the items, PDF and status",
+    "route": {
+      "shared": "Shared as PDF",
+      "pay": "Ordered on Food Bundles",
+      "restaurant": "Sent to the restaurant to pay",
+      "other": "Saved"
+    },
+    "status": {
+      "waiting": "Waiting for delivery",
+      "draft": "Not sent",
+      "submitted": "Waiting for delivery",
+      "confirmed": "Waiting for delivery",
+      "out_for_delivery": "Receiving",
+      "delivered": "Received",
+      "cancelled": "Cancelled",
+      "unknown": "Status unknown"
+    },
+    "fbOrder": "Food Bundles order {{number}} · {{status}}",
+    "fbOrderLinked": "Food Bundles order (connect to see its status)",
+    "openFbOrder": "Open the Food Bundles order",
+    "error": "Couldn't load your requisitions.",
+    "retry": "Try again",
+    "emptyTitle": "No requisitions yet",
+    "emptyBody": "Share or order tomorrow's requisition and it appears here, with its status.",
+    "cancelTitle": "Cancel this requisition?",
+    "cancelBody": "It will no longer pre-fill tomorrow's Receive.",
+    "cancelBodyFb": "This only cancels it in this app. To cancel the Food Bundles order, open it or contact Food Bundles."
   }
 }

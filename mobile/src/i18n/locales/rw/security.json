@@ -43,6 +43,11 @@
     "setUpNow": "Shiraho ubu",
     "notNow": "Ntaho ubu",
     "lockWarningTitle": "Iburira ryo gufunga",
-    "lockWarningMessage": "Ufite impinduka zitabitswe. Funga nibyose?"
+    "lockWarningMessage": "Ufite impinduka zitabitswe. Funga nibyose?",
+    "passcodeEnabled": "Birakora",
+    "passcodeDisabled": "Ntabwo washyizweho",
+    "passcodeManagePrompt": "Genzura igenamiterere ry'umubare w'ibanga",
+    "passcodeChange": "Hindura umubare w'ibanga",
+    "passcodeRemove": "Kuraho umubare w'ibanga"
   }
 }

@@ -4,7 +4,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, Settings, User, Truck } from 'lucide-react-native';
+import { Settings, Truck } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
@@ -22,28 +22,28 @@ export interface HomeHeaderProps {
   kitchenName: string;
   chefName: string | null;
   chefPhotoUri?: string | null;
+  /** Opens Settings (from the avatar and from the gear). */
   onSettings: () => void;
-  onProfile: () => void;
-  /** Opens the Kitchen Assistant; the button is hidden when not given. */
-  onAssistant?: () => void;
 }
 
-/** Avatar (photo or initials) on left, kitchen name, settings icon on right. */
-export function HomeHeader({
-  kitchenName,
-  chefName,
-  chefPhotoUri,
-  onSettings,
-  onProfile,
-  onAssistant,
-}: HomeHeaderProps) {
+/**
+ * Avatar (photo or initial) on the left, kitchen name, settings gear on the right. Both the
+ * avatar and the gear open Settings. The floating AI button is the one AI entry point (R6).
+ */
+export function HomeHeader({ kitchenName, chefName, chefPhotoUri, onSettings }: HomeHeaderProps) {
   const { t } = useTranslation();
   const tk = useTheme();
   return (
     <View
       style={[styles.header, { backgroundColor: tk.surfaceRaised, borderBottomColor: tk.border }]}
     >
-      <Avatar uri={chefPhotoUri} name={chefName} size={40} onPress={onProfile} />
+      <Avatar
+        uri={chefPhotoUri}
+        name={chefName}
+        size={40}
+        onPress={onSettings}
+        accessibilityHint={t('home.opensSettings')}
+      />
       <View style={styles.headerText}>
         <Text style={[styles.eyebrow, { color: tk.textMuted }]}>{t('home.kitchenEyebrow')}</Text>
         <Text
@@ -55,20 +55,6 @@ export function HomeHeader({
           {kitchenName}
         </Text>
       </View>
-      {onAssistant ? (
-        <AppPressable
-          onPress={onAssistant}
-          accessibilityRole="button"
-          accessibilityLabel={t('agent.openAssistant')}
-          style={({ pressed }) => [
-            styles.iconButton,
-            { backgroundColor: tk.primaryTint },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Sparkles size={22} color={tk.primary} strokeWidth={2} />
-        </AppPressable>
-      ) : null}
       <AppPressable
         onPress={onSettings}
         accessibilityRole="button"
@@ -158,7 +144,7 @@ export function ProgressSteps({ steps }: { steps: ProgressStepsState }) {
 
 // ── Card shell ───────────────────────────────────────────────────────────────
 
-function Card({ children }: { children: ReactNode }) {
+export function Card({ children }: { children: ReactNode }) {
   const tk = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}>
@@ -167,7 +153,7 @@ function Card({ children }: { children: ReactNode }) {
   );
 }
 
-function Eyebrow({ children, right }: { children: string; right?: ReactNode }) {
+export function Eyebrow({ children, right }: { children: string; right?: ReactNode }) {
   const tk = useTheme();
   return (
     <View style={styles.eyebrowRow}>
@@ -177,7 +163,7 @@ function Eyebrow({ children, right }: { children: string; right?: ReactNode }) {
   );
 }
 
-function BigNumber({ value }: { value: string }) {
+export function BigNumber({ value }: { value: string }) {
   const tk = useTheme();
   return (
     <Text style={[styles.bigNumber, { color: tk.text }]} adjustsFontSizeToFit numberOfLines={1}>
@@ -298,7 +284,7 @@ export function NoDeliveryCard({ onAddElsewhere }: { onAddElsewhere: () => void 
 
 // ── 02 Service ───────────────────────────────────────────────────────────────
 
-function Counter({
+export function Counter({
   value,
   label,
   tone,

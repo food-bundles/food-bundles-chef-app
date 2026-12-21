@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.authentication.models import OtpChallenge, RefreshToken
@@ -23,7 +23,7 @@ class OtpRepository:
             select(OtpChallenge)
             .where(
                 OtpChallenge.phone_number == phone_number,
-                OtpChallenge.verified == False,
+                OtpChallenge.verified.is_(False),
                 OtpChallenge.expires_at > datetime.now(UTC),
             )
             .order_by(OtpChallenge.created_at.desc())
@@ -48,11 +48,13 @@ class OtpRepository:
             .values(attempts=OtpChallenge.attempts + 1)
         )
 
+    async def delete(self, challenge_id: uuid.UUID) -> None:
+        """Remove a challenge whose code could not be sent (so a resend is not blocked)."""
+        await self._db.execute(delete(OtpChallenge).where(OtpChallenge.id == challenge_id))
+
     async def mark_verified(self, challenge_id: uuid.UUID) -> None:
         await self._db.execute(
-            update(OtpChallenge)
-            .where(OtpChallenge.id == challenge_id)
-            .values(verified=True)
+            update(OtpChallenge).where(OtpChallenge.id == challenge_id).values(verified=True)
         )
 
 
@@ -69,7 +71,7 @@ class RefreshTokenRepository:
         result = await self._db.execute(
             select(RefreshToken).where(
                 RefreshToken.jti == jti,
-                RefreshToken.revoked == False,
+                RefreshToken.revoked.is_(False),
                 RefreshToken.expires_at > datetime.now(UTC),
             )
         )
@@ -77,14 +79,10 @@ class RefreshTokenRepository:
 
     async def revoke(self, jti: str) -> None:
         await self._db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.jti == jti)
-            .values(revoked=True)
+            update(RefreshToken).where(RefreshToken.jti == jti).values(revoked=True)
         )
 
     async def revoke_all_for_chef(self, chef_id: uuid.UUID) -> None:
         await self._db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.chef_id == chef_id)
-            .values(revoked=True)
+            update(RefreshToken).where(RefreshToken.chef_id == chef_id).values(revoked=True)
         )

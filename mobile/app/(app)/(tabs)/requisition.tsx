@@ -9,15 +9,19 @@
  * left out of the total with a note, never shown as 0. Order opens the send screen only once
  * ordering is set up (otherwise Set up ordering). R5: the R4 "Share on WhatsApp" button is replaced
  * by "My Food Bundles orders" (the item-list WhatsApp share was removed; the PDF stays on checkout).
+ * Device test (session 7): "Share as PDF" (photos, quantities, prices) saves the requisition and
+ * opens the share sheet (WhatsApp…); "My requisitions" lists what was shared or ordered.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, ShoppingCart } from 'lucide-react-native';
+import { FileText, Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { Snackbar } from '@/components/ui/Snackbar';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
@@ -42,6 +46,7 @@ import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSheet';
 import { openFbSignIn } from '@/features/food-bundles/FbSetupChoices';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
+import { useShareRequisitionPdf } from '@/features/purchasing/requisition-share';
 
 export default function RequisitionScreen() {
   const { t, i18n } = useTranslation();
@@ -66,6 +71,9 @@ export default function RequisitionScreen() {
     if (!fbHydrated) void hydrateFb();
   }, [fbHydrated, hydrateFb]);
   const [refreshing, setRefreshing] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const pdf = useShareRequisitionPdf();
 
   const draftKey = suggestion.data && kitchen ? `${kitchen.id}:${suggestion.data.for_date}` : '';
   useEffect(() => {
@@ -120,8 +128,9 @@ export default function RequisitionScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => {
+              // Pull to refresh only reloads the suggestion: the chef's edits are kept (the
+              // draft is replaced only on a new day or kitchen, or with "Start again").
               setRefreshing(true);
-              useRequisitionDraft.getState().clear();
               void suggestion.refetch().finally(() => setRefreshing(false));
             }}
             tintColor={tk.primary}
@@ -236,6 +245,18 @@ export default function RequisitionScreen() {
           <Plus size={20} color={tk.link} />
           <Text style={[styles.addText, { color: tk.link }]}>{t('req.addItem')}</Text>
         </AppPressable>
+        {suggestion.data ? (
+          <AppPressable
+            onPress={() => setResetOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('req.startAgain')}
+            accessibilityHint={t('req.startAgainHint')}
+            style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
+          >
+            <RotateCcw size={18} color={tk.textMuted} />
+            <Text style={[styles.sub, { color: tk.textMuted }]}>{t('req.startAgain')}</Text>
+          </AppPressable>
+        ) : null}
       </ScrollView>
 
       <View
@@ -279,14 +300,58 @@ export default function RequisitionScreen() {
             });
           }}
         />
-        {fbConnected ? (
+        <AppButton
+          label={pdf.busy ? t('reqPdf.preparing') : t('reqPdf.share')}
+          variant="secondary"
+          icon={FileText}
+          disabled={totals.items === 0 || pdf.busy}
+          accessibilityHint={t('reqPdf.shareHint')}
+          onPress={() => {
+            void pdf.share().then((outcome) => {
+              if (outcome === 'saved') setNotice(t('reqPdf.saved'));
+              else if (outcome === 'not_saved') setNotice(t('reqPdf.notSaved'));
+            });
+          }}
+        />
+        <View style={styles.links}>
           <AppButton
-            label={t('req.myOrders')}
+            label={t('reqList.open')}
             variant="ghost"
-            onPress={() => router.push('/(app)/food-bundles/orders')}
+            onPress={() => router.push('/(app)/orders')}
           />
-        ) : null}
+          {fbConnected ? (
+            <AppButton
+              label={t('req.myOrders')}
+              variant="ghost"
+              onPress={() => router.push('/(app)/food-bundles/orders')}
+            />
+          ) : null}
+        </View>
       </View>
+
+      <Snackbar
+        visible={notice !== null}
+        message={notice ?? ''}
+        onDismiss={() => setNotice(null)}
+      />
+
+      <ConfirmationDialog
+        visible={resetOpen}
+        title={t('req.startAgainTitle')}
+        message={t('req.startAgainBody')}
+        confirmLabel={t('req.startAgain')}
+        destructive
+        onCancel={() => setResetOpen(false)}
+        onConfirm={() => {
+          setResetOpen(false);
+          void suggestion.refetch().then((r) => {
+            if (r.data && kitchen) {
+              useRequisitionDraft.getState().clear();
+              init(`${kitchen.id}:${r.data.for_date}`, draftFromSuggestion(r.data));
+            }
+          });
+        }}
+      />
 
       <FbProductSheet
         visible={fbSheetOpen}
@@ -302,6 +367,7 @@ export default function RequisitionScreen() {
             qty: 1,
             pricePerUnit: p.pricePerUnit,
             currency: p.pricePerUnit !== null ? FB_CURRENCY : null,
+            imageUrl: p.imageUrl,
             packSize: 1,
             left: null,
             need: null,
@@ -392,8 +458,16 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderRadius: radius.xl,
   },
+  resetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_SIZE,
+  },
   addText: { fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   footer: { padding: spacing.md, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   footerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   grand: { fontSize: fontSize['2xl'], fontWeight: fontWeight.bold },
   error: { fontSize: fontSize.sm, textAlign: 'center' },

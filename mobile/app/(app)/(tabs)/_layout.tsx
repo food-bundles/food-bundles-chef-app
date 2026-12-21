@@ -40,30 +40,43 @@ export default function TabsLayout() {
   // Per requirements: Commands/Menu/Receive OFF by default
   const effectiveFeatures = features ?? DEFAULT_KITCHEN_FEATURES;
 
-  // Build tabs array based on feature flags (Home always visible)
-  const tabs: { name: string; labelKey: string; Icon: LucideIcon }[] = [
-    { name: 'index', labelKey: 'tabs.home', Icon: House },
+  // Every tab is declared once, in a fixed order. A tab whose feature is off gets `href: null`
+  // (hidden from the bar, its route still guarded). Round 3: Stock and Requisition were never
+  // declared hidden, and expo-router shows any undeclared route file as a tab, so switching
+  // them off did nothing.
+  const tabs: { name: string; labelKey: string; Icon: LucideIcon; visible: boolean }[] = [
+    { name: 'index', labelKey: 'tabs.home', Icon: House, visible: true },
+    {
+      name: 'receive',
+      labelKey: 'tabs.receive',
+      Icon: Truck,
+      visible: isFeatureVisible(effectiveFeatures, 'receiving'),
+    },
+    {
+      name: 'commands',
+      labelKey: 'tabs.commands',
+      Icon: FileText,
+      visible: isFeatureVisible(effectiveFeatures, 'commands'),
+    },
+    {
+      name: 'stock',
+      labelKey: 'tabs.stock',
+      Icon: Box,
+      visible: isFeatureVisible(effectiveFeatures, 'stock'),
+    },
+    {
+      name: 'requisition',
+      labelKey: 'tabs.requisition',
+      Icon: ShoppingCart,
+      visible: isFeatureVisible(effectiveFeatures, 'requisition'),
+    },
+    {
+      name: 'menu',
+      labelKey: 'tabs.menu',
+      Icon: UtensilsCrossed,
+      visible: isFeatureVisible(effectiveFeatures, 'menu'),
+    },
   ];
-
-  if (isFeatureVisible(effectiveFeatures, 'receiving')) {
-    tabs.push({ name: 'receive', labelKey: 'tabs.receive', Icon: Truck });
-  }
-
-  if (isFeatureVisible(effectiveFeatures, 'commands')) {
-    tabs.push({ name: 'commands', labelKey: 'tabs.commands', Icon: FileText });
-  }
-
-  if (isFeatureVisible(effectiveFeatures, 'stock')) {
-    tabs.push({ name: 'stock', labelKey: 'tabs.stock', Icon: Box });
-  }
-
-  if (isFeatureVisible(effectiveFeatures, 'requisition')) {
-    tabs.push({ name: 'requisition', labelKey: 'tabs.requisition', Icon: ShoppingCart });
-  }
-
-  if (isFeatureVisible(effectiveFeatures, 'menu')) {
-    tabs.push({ name: 'menu', labelKey: 'tabs.menu', Icon: UtensilsCrossed });
-  }
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.surfaceRaised }}>
@@ -85,22 +98,23 @@ export default function TabsLayout() {
           tabBarLabelStyle: { fontSize: fontSize.xs + 1, fontWeight: fontWeight.semibold },
         }}
       >
-        {tabs.map(({ name, labelKey, Icon }) => (
+        {tabs.map(({ name, labelKey, Icon, visible }) => (
           <Tabs.Screen
             key={name}
             name={name}
-            options={{
-              title: t(labelKey),
-              tabBarAccessibilityLabel: t(labelKey),
-              tabBarIcon: ({ color }) => <Icon size={ICON_SIZE} color={color} strokeWidth={1.75} />,
-            }}
+            options={
+              visible
+                ? {
+                    title: t(labelKey),
+                    tabBarAccessibilityLabel: t(labelKey),
+                    tabBarIcon: ({ color }) => (
+                      <Icon size={ICON_SIZE} color={color} strokeWidth={1.75} />
+                    ),
+                  }
+                : { href: null }
+            }
           />
         ))}
-
-        {/* Hidden tabs - still accessible via routes but not shown in bar */}
-        {!effectiveFeatures.receiving && <Tabs.Screen name="receive" options={{ href: null }} />}
-        {!effectiveFeatures.commands && <Tabs.Screen name="commands" options={{ href: null }} />}
-        {!effectiveFeatures.menu && <Tabs.Screen name="menu" options={{ href: null }} />}
       </Tabs>
       <OfflineBanner bottom={tabBarHeight + 12} />
     </View>

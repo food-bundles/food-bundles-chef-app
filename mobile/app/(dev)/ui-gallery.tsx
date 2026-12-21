@@ -127,7 +127,6 @@ export default function UIGalleryScreen() {
             chefName="Chef Alice"
             chefPhotoUri={null}
             onSettings={noop}
-            onProfile={noop}
           />
           <ProgressSteps
             steps={{ receive: 'current', commands: 'upcoming', requisition: 'upcoming' }}

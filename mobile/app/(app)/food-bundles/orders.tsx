@@ -12,7 +12,7 @@ import { fbErrorMessageKey } from '@/api/fb-client';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { AppHeader, AppScreen } from '@/components/ui/AppScreen';
-import { fbPaymentPhase } from '@/domain/calculations/fb-payment';
+import { fbOrderStatusKey, fbPaymentPhase } from '@/domain/calculations/fb-payment';
 import { useFbOrders } from '@/features/food-bundles/useFbOrder';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { FB_CURRENCY } from '@/features/food-bundles/FbProductSheet';
@@ -21,16 +21,6 @@ import { formatMoney } from '@/lib/money';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { useTheme } from '@/providers/ThemeProvider';
 
-const ORDER_STATUSES = [
-  'PENDING',
-  'CONFIRMED',
-  'PREPARING',
-  'READY',
-  'IN_TRANSIT',
-  'DELIVERED',
-  'CANCELLED',
-  'REFUNDED',
-];
 const PAYMENT_STATUSES = [
   'PENDING',
   'PROCESSING',
@@ -64,8 +54,7 @@ export default function FbOrdersScreen() {
     );
   }
 
-  const statusLabel = (s: string) =>
-    ORDER_STATUSES.includes(s) ? t(`fbOrder.statuses.${s}`) : t('fbOrder.statuses.unknown');
+  const statusLabel = (s: string) => t(fbOrderStatusKey(s));
   const paymentLabel = (s: string | undefined) =>
     s && PAYMENT_STATUSES.includes(s) ? t(`fbOrder.payments.${s}`) : t('fbOrder.payments.unknown');
 

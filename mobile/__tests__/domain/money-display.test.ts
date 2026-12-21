@@ -48,8 +48,7 @@ describe('sumByCurrency / formatMoneyList', () => {
 describe('requisition PDF', () => {
   it('prints each line in its own currency and one total per currency', () => {
     const html = buildRequisitionHtml({
-      orderId: 'order-0001',
-      status: 'draft',
+      reference: null,
       createdAt: '2026-11-19T08:00:00Z',
       kitchenName: 'Chez Test',
       lang: 'en',
@@ -62,6 +61,56 @@ describe('requisition PDF', () => {
     expect(html).toContain('€25.00');
     expect(html).toMatch(/RWF\s7,500/);
     expect(html).toMatch(/€25\.00 \+ RWF\s7,500/);
+  });
+
+  it('shows photos, and "price at confirmation" instead of 0 for unpriced lines', () => {
+    const html = buildRequisitionHtml({
+      createdAt: '2026-11-19T08:00:00Z',
+      kitchenName: 'Chez Test',
+      lang: 'en',
+      labels: {
+        priceAtConfirmation: 'Price at confirmation',
+        unpricedNote: '1 item priced at confirmation',
+        status: 'Confirmed',
+      },
+      lines: [
+        {
+          product_name: 'Rice',
+          unit: 'kg',
+          quantity_ordered: '5',
+          unit_price: '1500',
+          currency: 'RWF',
+          image: 'data:image/jpeg;base64,QUJD',
+        },
+        { product_name: 'Basil', unit: 'bunch', quantity_ordered: '2', unit_price: '0', currency: 'RWF' },
+      ],
+    });
+    expect(html).toContain('src="data:image/jpeg;base64,QUJD"');
+    expect(html).toContain('Price at confirmation');
+    expect(html).toContain('1 item priced at confirmation');
+    expect(html).toContain('Confirmed');
+    expect(html).not.toMatch(/RWF\s0\b/);
+    expect(html).toMatch(/RWF\s7,500/);
+  });
+
+  it('never puts an unsafe image source or raw HTML in the page', () => {
+    const html = buildRequisitionHtml({
+      createdAt: '2026-11-19T08:00:00Z',
+      kitchenName: '<b>K</b>',
+      lines: [
+        {
+          product_name: 'Rice',
+          unit: 'kg',
+          quantity_ordered: '1',
+          unit_price: '',
+          currency: 'RWF',
+          image: 'javascript:alert(1)',
+        },
+      ],
+    });
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('<b>K</b>');
+    expect(html).toContain('&lt;b&gt;K&lt;/b&gt;');
   });
 });
 
