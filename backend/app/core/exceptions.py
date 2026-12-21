@@ -170,6 +170,11 @@ class OtpDeliveryError(OtpError):
     message = "We could not send the code. Please try again."
 
 
+class EmailTakenError(ConflictError):
+    error_code = "EMAIL_TAKEN"
+    message = "This email is already used by another account."
+
+
 class RateLimitError(AppError):
     status_code = HTTPStatus.TOO_MANY_REQUESTS
     error_code = "RATE_LIMIT_EXCEEDED"

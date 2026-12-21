@@ -134,3 +134,23 @@ async def test_email_failure_still_sends_sms(client: AsyncClient, monkeypatch) -
     resp = await client.post("/api/v1/auth/otp/request", json={"phone_number": phone})
     assert resp.status_code == 200
     assert resp.json()["channels"] == ["sms"]
+
+
+async def test_email_is_one_account_only(client: AsyncClient, monkeypatch) -> None:
+    _pin_code(monkeypatch)
+    await _expire_cooldown(monkeypatch)
+    first = await _sign_in(client, "+250781110007")
+    second = await _sign_in(client, "+250781110008")
+    ok = await client.patch("/api/v1/auth/me", json={"email": "Shared@Example.com"}, headers=first)
+    assert ok.status_code == 200
+    assert ok.json()["email"] == "shared@example.com"
+    taken = await client.patch(
+        "/api/v1/auth/me", json={"email": "shared@example.com"}, headers=second
+    )
+    assert taken.status_code == 409
+    assert taken.json()["error"]["code"] == "EMAIL_TAKEN"
+    # Saving the same address again on its own account is fine.
+    again = await client.patch(
+        "/api/v1/auth/me", json={"email": "shared@example.com"}, headers=first
+    )
+    assert again.status_code == 200

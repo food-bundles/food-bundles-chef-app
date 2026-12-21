@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.exceptions import EmailTakenError
 from app.integrations.email.factory import get_email_provider
 from app.integrations.sms.factory import get_sms_provider
 from app.integrations.storage.service import StorageService, get_storage_service
@@ -107,7 +108,13 @@ async def update_me(
         name = (changes["name"] or "").strip()
         current_chef.name = name or None
     if "email" in changes:
-        current_chef.email = changes["email"] or None
+        email = (changes["email"] or "").strip().lower() or None
+        if email is not None and email != (current_chef.email or "").lower():
+            # Sign-in codes also go to this address: one account per email.
+            other = await ChefRepository(db).get_by_email(email)
+            if other is not None and other.id != current_chef.id:
+                raise EmailTakenError()
+        current_chef.email = email
     if changes.get("preferred_locale"):
         current_chef.preferred_locale = changes["preferred_locale"]
     if changes.get("language"):
