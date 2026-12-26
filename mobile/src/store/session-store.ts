@@ -1,9 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
+import { logout } from '@/api/auth-api';
 import type { TokenProvider } from '@/api/http-client';
 import { clearAllChats } from '@/features/agent/chat-history';
+import { useRememberedChef } from '@/features/authentication/remembered-chef';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { useCommandDraftStore } from '@/store/command-draft-store';
+import { useInactivityStore } from '@/store/inactivity-store';
+import { removePasscode } from '@/store/passcode-store';
 
 // ── Secure storage keys ──────────────────────────────────────────────────────
 // Keys must be stable across app versions — never change them without migration.
@@ -46,12 +50,26 @@ export interface ChefSession {
   photoUrl?: string | null;
 }
 
+/**
+ * How the current session started: restored from the phone at launch (a PIN, if set, is asked
+ * first) or by a sign-in with an SMS code in this run of the app.
+ */
+export type SessionSource = 'restored' | 'signed-in';
+
+/** Options of signOut. */
+export interface SignOutOptions {
+  /** "Remove this account from this device": also forget the remembered name and phone. */
+  forgetDevice?: boolean;
+}
+
 // ── Store shape ──────────────────────────────────────────────────────────────
 interface SessionState {
   chef: ChefSession | null;
   isAuthenticated: boolean;
   /** True while initSession is running (before splash hide). */
   isRestoring: boolean;
+  /** Null while signed out. */
+  sessionSource: SessionSource | null;
 
   /**
    * Called at app startup. Reads tokens from SecureStore, checks expiry,
@@ -69,8 +87,12 @@ interface SessionState {
   /** Update the in-memory chef profile without touching tokens. */
   updateChef(chef: ChefSession): void;
 
-  /** Clears local session and tokens from SecureStore. */
-  signOut(): Promise<void>;
+  /**
+   * Signs out on this phone: the server is told to revoke this sign-in (best effort, never
+   * waited for), and the tokens, the PIN, chats, drafts and the Food Bundles connection are
+   * removed. The remembered name and phone stay for Welcome unless `forgetDevice` is set.
+   */
+  signOut(options?: SignOutOptions): Promise<void>;
 
   // ── TokenProvider interface methods (used by http-client) ──────────────────
 
@@ -85,6 +107,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   chef: null,
   isAuthenticated: false,
   isRestoring: true,
+  sessionSource: null,
 
   async initSession() {
     set({ isRestoring: true });
@@ -120,6 +143,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
           chef: { id: chefId, phoneNumber: '', name: null, country: null },
           isAuthenticated: true,
           isRestoring: false,
+          sessionSource: 'restored',
         });
         return;
       }
@@ -134,7 +158,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       SecureStore.setItemAsync(KEY_ACCESS_TOKEN, accessToken),
       SecureStore.setItemAsync(KEY_REFRESH_TOKEN, refreshToken),
     ]);
-    set({ chef, isAuthenticated: true });
+    set({ chef, isAuthenticated: true, sessionSource: 'signed-in' });
+    rememberChef(chef);
   },
 
   updateChef(chef) {
@@ -142,35 +167,27 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     set((state) => ({
       chef: state.chef && state.chef.id === chef.id ? { ...state.chef, ...chef } : chef,
     }));
+    const merged = get().chef;
+    if (merged) rememberChef(merged);
   },
 
-  async signOut() {
-    await clearTokens();
-    // Assistant chats can contain kitchen data — never leave them for the next account.
-    await clearAllChats();
-    // Clear command drafts on sign-out
-    useCommandDraftStore.getState().clearAll();
-    // The Food Bundles connection belongs to this chef: never leave it for the next account.
-    await useFbSessionStore.getState().clear();
-    set({ chef: null, isAuthenticated: false });
+  async signOut(options) {
+    const refreshToken = await readSecure(KEY_REFRESH_TOKEN);
+    await endLocalSession(get().chef?.id ?? null);
+    set({ chef: null, isAuthenticated: false, sessionSource: null });
+    if (options?.forgetDevice) await useRememberedChef.getState().forget();
+    // Best effort: offline, the server's copy simply expires (the phone no longer has it).
+    if (refreshToken) void logout({ refresh_token: refreshToken }).catch(() => undefined);
   },
 
   // ── TokenProvider ────────────────────────────────────────────────────────
 
-  async getAccessToken() {
-    try {
-      return await SecureStore.getItemAsync(KEY_ACCESS_TOKEN);
-    } catch {
-      return null;
-    }
+  getAccessToken() {
+    return readSecure(KEY_ACCESS_TOKEN);
   },
 
-  async getRefreshToken() {
-    try {
-      return await SecureStore.getItemAsync(KEY_REFRESH_TOKEN);
-    } catch {
-      return null;
-    }
+  getRefreshToken() {
+    return readSecure(KEY_REFRESH_TOKEN);
   },
 
   async onTokensRefreshed(accessToken, refreshToken) {
@@ -191,9 +208,48 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   async onAuthFailure() {
-    await get().signOut();
+    // The server refused this session: end it on the phone (no logout call, it is already over).
+    await endLocalSession(get().chef?.id ?? null);
+    set({ chef: null, isAuthenticated: false, sessionSource: null });
   },
 }));
+
+/** Remember the chef for Welcome ("Welcome back, Aline") once the phone number is known. */
+function rememberChef(chef: ChefSession): void {
+  if (!chef.id || !chef.phoneNumber) return;
+  void useRememberedChef
+    .getState()
+    .remember({ id: chef.id, name: chef.name, phoneNumber: chef.phoneNumber })
+    .catch(() => undefined);
+}
+
+async function readSecure(key: string): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Everything a session leaves on the phone, except the remembered name and phone. */
+async function endLocalSession(chefId: string | null): Promise<void> {
+  await clearTokens();
+  // The PIN only opens this sign-in: the next sign-in (with an SMS code) offers it again.
+  if (chefId) {
+    try {
+      await removePasscode(chefId);
+    } catch {
+      // Secure store unavailable: nothing to remove.
+    }
+  }
+  useInactivityStore.setState({ isLocked: false, lockedFromPath: null });
+  // Assistant chats can contain kitchen data — never leave them for the next account.
+  await clearAllChats();
+  // Clear command drafts on sign-out
+  useCommandDraftStore.getState().clearAll();
+  // The Food Bundles connection belongs to this chef: never leave it for the next account.
+  await useFbSessionStore.getState().clear();
+}
 
 // ── TokenProvider adapter (passed to setTokenProvider at startup) ─────────────
 export const sessionTokenProvider: TokenProvider = {
