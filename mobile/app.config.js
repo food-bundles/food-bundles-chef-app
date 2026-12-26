@@ -18,7 +18,9 @@ module.exports = {
   expo: {
     name: 'Menu_du__Jour',
     slug: 'menu-du-jour',
-    version: '1.0.0',
+    // Store build numbers: 1.0.0 shipped as Android versionCode 1 (safety report). eas.json uses
+    // appVersionSource "local", so raise versionCode and buildNumber here for every store upload.
+    version: '1.0.1',
     scheme: 'chef',
     orientation: 'portrait',
     icon: './assets/icon.png',
@@ -26,6 +28,7 @@ module.exports = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.foodbundles.chefapp',
+      buildNumber: '2',
     },
     newArchEnabled: true,
     android: {
@@ -34,6 +37,7 @@ module.exports = {
         backgroundColor: '#FFFFFF',
       },
       package: 'com.foodbundles.chefapp',
+      versionCode: 2,
       // This file replaces app.json entirely, so the keyboard mode must live here.
       softwareKeyboardLayoutMode: 'resize',
       usesCleartextTraffic: true,
