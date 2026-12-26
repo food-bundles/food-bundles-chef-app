@@ -27,6 +27,7 @@ import { restoreLanguage } from '@/i18n/language';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
 import { AppUpdateHost } from '@/features/app-update/AppUpdateHost';
+import { PendingSignOutHost } from '@/features/authentication/PendingSignOutHost';
 import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 
@@ -141,6 +142,8 @@ function AppShell() {
           <SignInGreetingHost />
           {/* Reads the server's app config; "Update required" above everything (S2). */}
           <AppUpdateHost />
+          {/* Sends a sign-out made offline once the server can be reached (security S3). */}
+          <PendingSignOutHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>

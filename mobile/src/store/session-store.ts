@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
-import { logout } from '@/api/auth-api';
 import type { TokenProvider } from '@/api/http-client';
 import { locksAtLaunch } from '@/domain/rules/pin-lock';
 import { clearAllChats } from '@/features/agent/chat-history';
+import { endServerSession } from '@/features/authentication/pending-revocations';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { useCommandDraftStore } from '@/store/command-draft-store';
@@ -89,9 +89,10 @@ interface SessionState {
   updateChef(chef: ChefSession): void;
 
   /**
-   * Signs out on this phone: the server is told to revoke this sign-in (best effort, never
-   * waited for), and the tokens, the PIN, chats, drafts and the Food Bundles connection are
-   * removed. The remembered name and phone stay for Welcome unless `forgetDevice` is set.
+   * Signs out on this phone: the server ends this sign-in first (waited for a few seconds at
+   * most; without an answer the sign-out is kept and sent later), then the tokens, the PIN,
+   * chats, drafts and the Food Bundles connection are removed. The remembered name and phone
+   * stay for Welcome unless `forgetDevice` is set.
    */
   signOut(options?: SignOutOptions): Promise<void>;
 
@@ -179,11 +180,13 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
 
   async signOut(options) {
     const refreshToken = await readSecure(KEY_REFRESH_TOKEN);
+    // End the sign-in on the server first (security hardening S3): its access tokens stop
+    // working at once. Without an answer the token is kept in secure storage and the sign-out
+    // is sent later (endServerSession never throws). The phone is cleared either way.
+    if (refreshToken) await endServerSession(refreshToken);
     await endLocalSession(get().chef?.id ?? null);
     set({ chef: null, isAuthenticated: false, sessionSource: null });
     if (options?.forgetDevice) await useRememberedChef.getState().forget();
-    // Best effort: offline, the server's copy simply expires (the phone no longer has it).
-    if (refreshToken) void logout({ refresh_token: refreshToken }).catch(() => undefined);
   },
 
   // ── TokenProvider ────────────────────────────────────────────────────────

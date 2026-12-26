@@ -5,6 +5,7 @@
  * We test: JWT decode, token expiry logic, signIn/signOut, initSession restore,
  * and the TokenProvider adapter methods.
  */
+import { ApiError } from '@/api/errors';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 import { useInactivityStore } from '@/store/inactivity-store';
 
@@ -339,7 +340,33 @@ describe('a returning chef on this phone (device bug B1)', () => {
     await signInAlice();
     const refreshToken = mockStore['fb.chef.refresh_token'];
     await useSessionStore.getState().signOut();
-    expect(authApi.logout).toHaveBeenCalledWith({ refresh_token: refreshToken });
+    expect(authApi.logout).toHaveBeenCalledWith({ refresh_token: refreshToken }, expect.anything());
+  });
+
+  it('ends the sign-in on the server before clearing the phone (security S3)', async () => {
+    await signInAlice();
+    let tokenOnPhoneDuringCall: string | undefined;
+    authApi.logout.mockImplementationOnce(() => {
+      tokenOnPhoneDuringCall = mockStore['fb.chef.refresh_token'];
+      return Promise.resolve();
+    });
+    await useSessionStore.getState().signOut();
+    expect(tokenOnPhoneDuringCall).toBeDefined();
+    expect(mockStore['fb.chef.refresh_token']).toBeUndefined();
+    expect(mockStore['fb.chef.pending-revoke.v1']).toBeUndefined();
+  });
+
+  it('offline: clears the phone anyway and keeps the sign-out to send later (security S3)', async () => {
+    await signInAlice();
+    const refreshToken = mockStore['fb.chef.refresh_token'];
+    authApi.logout.mockImplementationOnce(() =>
+      Promise.reject(new ApiError('transport', 'Network request failed')),
+    );
+    await useSessionStore.getState().signOut();
+    expect(useSessionStore.getState().isAuthenticated).toBe(false);
+    expect(mockStore['fb.chef.refresh_token']).toBeUndefined();
+    const pending: unknown = JSON.parse(mockStore['fb.chef.pending-revoke.v1'] ?? '[]');
+    expect(pending).toEqual([expect.objectContaining({ token: refreshToken })]);
   });
 
   it('sign-out removes the PIN', async () => {

@@ -121,13 +121,16 @@ export function refreshToken(body: RefreshBody): Promise<TokenResponse> {
 }
 
 /**
- * Invalidate the given refresh token. Best-effort — always clears local session.
+ * End the sign-in of the given refresh token on the server: its refresh and access tokens
+ * stop working at once (security hardening S3). The caller clears the phone either way.
+ * @param signal Aborts the call (the sign-out button does not wait long for a slow network).
  */
-export function logout(body: RefreshBody): Promise<void> {
+export function logout(body: RefreshBody, signal?: AbortSignal): Promise<void> {
   return request<void>('/auth/logout', {
     method: 'POST',
     body,
     skipRefresh: true,
+    signal,
   });
 }
 
