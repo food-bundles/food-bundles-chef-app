@@ -53,6 +53,7 @@
     "emailLabel": "Email (optional)",
     "emailHelp": "Sign-in codes are also sent here, so you can sign in when an SMS doesn't arrive.",
     "emailInvalid": "Enter a valid email, like chef@example.com",
-    "emailTaken": "This email is already used by another account."
+    "emailTaken": "This email is already used by another account.",
+    "signOutChoiceMsg": "Your next sign-in needs an SMS code. “Sign Out” keeps your name on this phone; “Remove this account from this device” removes it too."
   }
 }

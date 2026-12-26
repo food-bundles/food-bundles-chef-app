@@ -1,5 +1,5 @@
-import { validateAndFormatPhone, isPhonePotentiallyValid } from './phone-validation';
-import { findCountryByIso } from '@/data/countries';
+import { validateAndFormatPhone, isPhonePotentiallyValid, splitE164 } from './phone-validation';
+import { COUNTRIES, findCountryByIso } from '@/data/countries';
 
 describe('phone-validation', () => {
   describe('validateAndFormatPhone', () => {
@@ -106,5 +106,35 @@ describe('phone-validation', () => {
       const rw = findCountryByIso('RW')!;
       expect(isPhonePotentiallyValid('078 812 3456', rw)).toBe(true);
     });
+  });
+});
+
+describe('splitE164 (prefill the sign-in screen for a returning chef, device bug B1)', () => {
+  it('splits a Rwandan number into the country and the local part', () => {
+    const split = splitE164('+250788123456', COUNTRIES);
+    expect(split?.country.iso).toBe('RW');
+    expect(split?.national).toBe('788123456');
+  });
+
+  it('gives back the same E.164 number through validateAndFormatPhone', () => {
+    for (const e164 of ['+250788123456', '+33612345678', '+254712345678']) {
+      const split = splitE164(e164, COUNTRIES);
+      expect(split).not.toBeNull();
+      if (split) expect(validateAndFormatPhone(split.national, split.country).e164).toBe(e164);
+    }
+  });
+
+  it('prefers the longest dial code', () => {
+    expect(splitE164('+16845551234', COUNTRIES)?.country.iso).toBe('AS');
+  });
+
+  it('keeps the number when several countries share the dial code', () => {
+    const split = splitE164('+15551234567', COUNTRIES);
+    expect(split ? `${split.country.dialCode}${split.national}` : null).toBe('+15551234567');
+  });
+
+  it('is null for an empty number or a dial code alone', () => {
+    expect(splitE164('', COUNTRIES)).toBeNull();
+    expect(splitE164('+250', COUNTRIES)).toBeNull();
   });
 });

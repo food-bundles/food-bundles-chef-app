@@ -35,6 +35,7 @@ import { usePasscodeStore } from '@/store/passcode-store';
 import { askForPhoto } from '@/features/media/photo-picker';
 import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 import { photoErrorKey } from '@/features/media/photo-errors';
+import { confirmSignOut } from '@/features/authentication/confirm-sign-out';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -43,7 +44,6 @@ export default function ProfileScreen() {
   const qc = useQueryClient();
   const chef = useSessionStore((s) => s.chef);
   const updateChef = useSessionStore((s) => s.updateChef);
-  const signOut = useSessionStore((s) => s.signOut);
   const activeKitchen = useKitchenStore((s) => s.activeKitchen);
   const storeKitchens = useKitchenStore((s) => s.kitchens);
   const { refetch: refetchKitchens } = useKitchens();
@@ -171,20 +171,6 @@ export default function ProfileScreen() {
       setPasscodeModalMode('set');
       setPasscodeModalVisible(true);
     }
-  };
-
-  const handleSignOut = () => {
-    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmMsg'), [
-      { text: t('profile.signOutConfirmCancel'), style: 'cancel' },
-      {
-        text: t('profile.signOutConfirmAction'),
-        style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
   };
 
   const memberSince = me.data?.created_at
@@ -512,7 +498,7 @@ export default function ProfileScreen() {
             icon={<LogOut size={18} color={tk.danger} strokeWidth={2} />}
             iconBg={tk.dangerTint}
             title={t('profile.signOut')}
-            onPress={handleSignOut}
+            onPress={confirmSignOut}
             destructive
             separator={false}
           />

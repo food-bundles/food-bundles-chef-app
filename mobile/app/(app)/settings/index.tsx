@@ -43,6 +43,7 @@ import { getSpokenReplies, privacyPolicyUrl, setSpokenReplies } from '@/features
 import { askForPhoto } from '@/features/media/photo-picker';
 import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
 import { photoErrorKey } from '@/features/media/photo-errors';
+import { confirmSignOut } from '@/features/authentication/confirm-sign-out';
 
 const SUPPORT_EMAIL = 'support@foodbundles.rw';
 
@@ -51,7 +52,6 @@ export default function SettingsScreen() {
   const tokens = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const signOut = useSessionStore((s) => s.signOut);
   const chef = useSessionStore((s) => s.chef);
   const chefPhoto = useChefPhoto();
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
@@ -116,19 +116,6 @@ export default function SettingsScreen() {
         ? () => chefPhoto.mutate(null, { onError: (err) => setSnack(t(photoErrorKey(err))) })
         : undefined,
     );
-
-  const confirmSignOut = () =>
-    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmMsg'), [
-      { text: t('profile.signOutConfirmCancel'), style: 'cancel' },
-      {
-        text: t('profile.signOutConfirmAction'),
-        style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
 
   const explainDeleteAccount = () =>
     Alert.alert(

@@ -27,6 +27,7 @@ import { restoreLanguage } from '@/i18n/language';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
 import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
+import { useRememberedChef } from '@/features/authentication/remembered-chef';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -150,7 +151,11 @@ export default function RootLayout() {
     // Saved choice, else the device language (en/rw/fr), else English.
     const restoreLang = restoreLanguage().catch(() => undefined);
 
-    Promise.all([getDatabase(), initSession(), restoreLang])
+    // The remembered chef is read before the splash hides, so Welcome opens on the right
+    // version ("Welcome back" or "Get started") without a flash (device bug B1).
+    const remembered = useRememberedChef.getState().load();
+
+    Promise.all([getDatabase(), initSession(), restoreLang, remembered])
       .then(() => SplashScreen.hideAsync())
       .catch(() => SplashScreen.hideAsync());
   }, [initSession]);
