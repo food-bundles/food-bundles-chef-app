@@ -273,8 +273,13 @@ class Settings(BaseSettings):
     ANDROID_STORE_URL: str = "https://play.google.com/store/apps/details?id=com.foodbundles.chefapp"
     # The App Store link needs the app's numeric id; empty = the app shows no store button.
     IOS_STORE_URL: str = ""
+    # Server-side gate (S2.4): answer 426 Upgrade Required to app versions below this one
+    # (empty = off). Requests without a version header (app 1.0.0 sends none) are refused only
+    # when BLOCK_UNVERSIONED_CLIENTS is true. /health and /api/v1/app/config are never refused.
+    MIN_APP_VERSION_HARD: str = ""
+    BLOCK_UNVERSIONED_CLIENTS: bool = False
 
-    @field_validator("MIN_APP_VERSION", "RECOMMENDED_APP_VERSION")
+    @field_validator("MIN_APP_VERSION", "RECOMMENDED_APP_VERSION", "MIN_APP_VERSION_HARD")
     @classmethod
     def check_app_version(cls, v: str) -> str:
         from app.core.app_version import parse_app_version

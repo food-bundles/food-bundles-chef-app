@@ -270,6 +270,14 @@ class AiImageInvalidError(AppError):
     message = "The image is missing, too large or not a supported format."
 
 
+class UpgradeRequiredError(AppError):
+    """Security hardening S2.4: the server no longer accepts this app version (HTTP 426)."""
+
+    status_code = HTTPStatus.UPGRADE_REQUIRED
+    error_code = "UPGRADE_REQUIRED"
+    message = "This version of the app is no longer supported. Update the app to continue."
+
+
 class AiStreamInterruptedError(AppError):
     """Step 1b: the reply broke after text had reached the chef. Never failed over to the
     other provider mid-answer; the app shows "Response interrupted" with Retry."""
