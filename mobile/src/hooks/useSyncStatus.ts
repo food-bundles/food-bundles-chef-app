@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { mutationQueueRepo } from '@/data/service-container';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { flushPendingMutations } from '@/services/sync/sync-service';
+import { queuedOutcome } from '@/services/sync/queued-outcome';
 import { API_BASE_URL } from '@/api/config';
 
 export type SyncPhase = 'idle' | 'pending' | 'syncing' | 'failed' | 'conflict';
@@ -39,7 +40,10 @@ async function readCounts(kitchenId: string): Promise<QueueCounts> {
     mutationQueueRepo.listPending(kitchenId),
     mutationQueueRepo.listFailed(kitchenId),
   ]);
-  return { kitchenId, pending: pending.length, failed: failed.length };
+  // A change that failed only for lack of a connection is still waiting: it is sent again at
+  // the next flush (device bug B3), so it counts as pending and keeps the 60 s flush running.
+  const waiting = failed.filter((m) => queuedOutcome(m) === 'queued').length;
+  return { kitchenId, pending: pending.length + waiting, failed: failed.length - waiting };
 }
 
 /**

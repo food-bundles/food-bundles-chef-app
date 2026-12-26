@@ -1,9 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import type {
-  MutationQueueRepository,
-  QueuedMutation,
-  MutationStatus,
-  MutationOperation,
+import {
+  NETWORK_ERROR,
+  type MutationQueueRepository,
+  type QueuedMutation,
+  type MutationStatus,
+  type MutationOperation,
 } from '@/data/repositories/mutation-queue-repository';
 import { getDatabase } from './database';
 
@@ -95,6 +96,36 @@ export class MutationQueueSQLiteRepository implements MutationQueueRepository {
       "SELECT * FROM mutation_queue WHERE status IN ('failed','conflict') ORDER BY created_at ASC",
     );
     return rows.map(rowToMutation);
+  }
+
+  async listForKitchen(kitchenId: string): Promise<QueuedMutation[]> {
+    const db = await this.getDb();
+    const rows = await db.getAllAsync<MutationRow>(
+      'SELECT * FROM mutation_queue WHERE kitchen_id = ? ORDER BY created_at ASC',
+      kitchenId,
+    );
+    return rows.map(rowToMutation);
+  }
+
+  async requeueRetryable(kitchenId: string, staleBefore: string): Promise<number> {
+    const db = await this.getDb();
+    const result = await db.runAsync(
+      "UPDATE mutation_queue SET status = 'pending', updated_at = ? WHERE kitchen_id = ? AND ((status = 'failed' AND (last_error IS NULL OR last_error = ?)) OR (status = 'syncing' AND updated_at < ?))",
+      new Date().toISOString(),
+      kitchenId,
+      NETWORK_ERROR,
+      staleBefore,
+    );
+    return result.changes;
+  }
+
+  async requeue(id: string): Promise<void> {
+    const db = await this.getDb();
+    await db.runAsync(
+      "UPDATE mutation_queue SET status = 'pending', last_error = NULL, updated_at = ? WHERE id = ?",
+      new Date().toISOString(),
+      id,
+    );
   }
 
   async markSyncing(id: string): Promise<void> {

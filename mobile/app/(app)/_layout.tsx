@@ -8,6 +8,7 @@ import { useFeatureRouteGuard } from '@/features/kitchens/useFeatureRouteGuard';
 import { useResumeFbPayment } from '@/features/food-bundles/useResumeFbPayment';
 import { useTheme } from '@/providers/ThemeProvider';
 import { LoadingTimeout } from '@/components/feedback/LoadingTimeout';
+import { useRefreshAfterSync } from '@/hooks/useRefreshAfterSync';
 
 export default function AppLayout() {
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated);
@@ -21,6 +22,9 @@ export default function AppLayout() {
 
   // Deep links to a feature that is switched off go to the "turn it on in Settings" screen.
   useFeatureRouteGuard();
+
+  // Lists refresh after any sync the server applied, not only after a pull (device bug B3).
+  useRefreshAfterSync();
 
   // Wait for hydration, and for the kitchen list only when this phone has no kitchen yet: the
   // start gate and onboarding already stored it, so Home opens at once and the list refreshes

@@ -24,11 +24,14 @@ import { getUsedBy, type CountReason, type StockDayRowDto } from '@/api/stock-ap
 import { useStockToday } from '@/features/inventory/useStockToday';
 import { mutationQueueRepo } from '@/data/service-container';
 import { flushPendingMutations } from '@/services/sync/sync-service';
+import { queuedOutcome } from '@/services/sync/queued-outcome';
 import { countDifference } from '@/domain/calculations/stock-day';
 import { useDayFlagsStore } from '@/features/home/day-flags';
 import { useIngredients } from '@/features/ingredients/useIngredients';
 import { useRequestIngredient } from '@/features/purchasing/requisition-draft';
 import { AddStockItemSheet, AdjustStockSection } from '@/features/inventory/StockItemSheets';
+import { usePendingStockQueue } from '@/features/inventory/usePendingStockItems';
+import { mergePendingStockRows, type StockRowView } from '@/features/inventory/pending-stock-items';
 
 const REASONS: CountReason[] = ['waste', 'spoilage', 'error'];
 
@@ -59,8 +62,44 @@ export default function StockScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const ingredients = useIngredients();
   const requestIngredient = useRequestIngredient();
-  const rows = stock.data?.rows ?? [];
+  // Items added on this phone that the server has not confirmed yet show too, marked "Waiting
+  // to sync" or "Not saved" (device bug B3: before, they were invisible until synced).
+  const queue = usePendingStockQueue(kitchenId);
+  const serverRows = stock.data?.rows ?? [];
+  const rows = mergePendingStockRows(serverRows, queue.data ?? []);
+  const [refused, setRefused] = useState<StockRowView | null>(null);
+  const [refusedBusy, setRefusedBusy] = useState(false);
   const q = (v: string | number) => formatQuantity(v, i18n.language);
+
+  const openRow = (row: StockRowView) => {
+    if (row.pending === 'waiting') setSnack(t('stockDay.itemQueued', { name: row.name }));
+    else if (row.pending === 'refused') setRefused(row);
+    else setUsedBy(row);
+  };
+
+  // A refused item: send it again, or remove it from this phone (it never reached the server).
+  const settleRefused = async (row: StockRowView, action: 'retry' | 'remove') => {
+    if (!row.queueId || refusedBusy) return;
+    setRefusedBusy(true);
+    try {
+      if (action === 'remove') {
+        await mutationQueueRepo.delete(row.queueId);
+        setSnack(t('stockDay.removedFromPhone', { name: row.name }));
+      } else {
+        await mutationQueueRepo.requeue(row.queueId);
+        await flushPendingMutations(kitchenId);
+        const left = await mutationQueueRepo.listForKitchen(kitchenId);
+        const outcome = queuedOutcome(left.find((m) => m.id === row.queueId));
+        setSnack(t(outcome === 'synced' ? 'stockDay.itemAdded' : outcome === 'queued' ? 'stockDay.itemQueued' : 'stockDay.stillRefused', { name: row.name }));
+      }
+      setRefused(null);
+    } catch {
+      setSnack(t('common.error'));
+    } finally {
+      setRefusedBusy(false);
+      await qc.invalidateQueries({ queryKey: ['inventory'] });
+    }
+  };
 
   const saveCount = async (row: StockDayRowDto, counted: number, reason: CountReason) => {
     await mutationQueueRepo.enqueue({
@@ -112,7 +151,7 @@ export default function StockScreen() {
         </View>
         <AppPressable
           onPress={() => setPickCount(true)}
-          disabled={rows.length === 0}
+          disabled={serverRows.length === 0}
           accessibilityRole="button"
           accessibilityLabel={t('stockDay.count')}
           style={({ pressed }) => [styles.countBtn, { borderColor: tk.border }, pressed && styles.pressed]}
@@ -145,7 +184,7 @@ export default function StockScreen() {
         }
       >
         {stock.isError && !stock.data ? <Text style={[styles.error, { color: tk.danger }]}>{t('stockDay.loadError')}</Text> : null}
-        {stock.data && rows.length === 0 ? (
+        {stock.data && !queue.isLoading && rows.length === 0 ? (
           <EmptyState
             Icon={Box}
             title={t('stockDay.emptyTitle')}
@@ -167,25 +206,35 @@ export default function StockScreen() {
               const lvl = levelStyle(row);
               const received = Number(row.received);
               const used = Number(row.used);
+              const pendingLabel = row.pending ? t(row.pending === 'refused' ? 'stockDay.notAccepted' : 'stockDay.waitingToSync') : null;
               return (
                 <AppPressable
-                  key={row.ingredient_id}
-                  onPress={() => setUsedBy(row)}
+                  key={row.queueId ?? row.ingredient_id}
+                  onPress={() => openRow(row)}
                   accessibilityRole="button"
-                  accessibilityLabel={t('stockDay.rowLabel', {
-                    name: row.name,
-                    unit: row.unit,
-                    start: q(row.start),
-                    received: q(received),
-                    used: q(used),
-                    left: q(row.left),
-                    level: t(`stockDay.level.${row.level}`),
-                  })}
+                  accessibilityLabel={
+                    pendingLabel
+                      ? t('stockDay.pendingRowLabel', { name: row.name, unit: row.unit, left: q(row.left), state: pendingLabel })
+                      : t('stockDay.rowLabel', {
+                          name: row.name,
+                          unit: row.unit,
+                          start: q(row.start),
+                          received: q(received),
+                          used: q(used),
+                          left: q(row.left),
+                          level: t(`stockDay.level.${row.level}`),
+                        })
+                  }
                   style={({ pressed }) => [styles.row, i < rows.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tk.border }, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.item, styles.name, { color: tk.text }]}>
-                    {row.name} <Text style={[styles.unit, { color: tk.textMuted }]}>{row.unit}</Text>
-                  </Text>
+                  <View style={styles.item}>
+                    <Text style={[styles.name, { color: tk.text }]}>
+                      {row.name} <Text style={[styles.unit, { color: tk.textMuted }]}>{row.unit}</Text>
+                    </Text>
+                    {pendingLabel ? (
+                      <Text style={[styles.pendingText, { color: row.pending === 'refused' ? tk.danger : tk.textMuted }]}>{pendingLabel}</Text>
+                    ) : null}
+                  </View>
                   <Text style={[styles.num, { color: tk.text }]}>{q(row.start)}</Text>
                   <Text style={[styles.num, { color: received > 0 ? tk.link : tk.textMuted }]}>{received > 0 ? `+${q(received)}` : '—'}</Text>
                   <Text style={[styles.num, { color: tk.textMuted }]}>{used > 0 ? `−${q(used)}` : used < 0 ? `+${q(-used)}` : '—'}</Text>
@@ -208,7 +257,7 @@ export default function StockScreen() {
         <AppButton label={t('stockDay.endOfDay')} size="lg" onPress={endOfDay} />
       </View>
 
-      <CountPicker rows={rows} visible={pickCount} onClose={() => setPickCount(false)} onPick={(r) => { setPickCount(false); setCounting(r); }} />
+      <CountPicker rows={serverRows} visible={pickCount} onClose={() => setPickCount(false)} onPick={(r) => { setPickCount(false); setCounting(r); }} />
       <CountSheet row={counting} onClose={() => setCounting(null)} onSave={(row, n, reason) => void saveCount(row, n, reason)} />
       <UsedBySheet
         row={usedBy}
@@ -231,6 +280,13 @@ export default function StockScreen() {
           void qc.invalidateQueries({ queryKey: ['catalog', 'ingredients'] });
         }}
       />
+      <RefusedItemSheet
+        row={refused}
+        busy={refusedBusy}
+        onClose={() => setRefused(null)}
+        onRetry={(row) => void settleRefused(row, 'retry')}
+        onRemove={(row) => void settleRefused(row, 'remove')}
+      />
       <Snackbar visible={Boolean(snack)} message={snack ?? ''} onDismiss={() => setSnack(null)} />
     </View>
   );
@@ -244,6 +300,52 @@ function SheetFrame({ visible, onClose, children }: { visible: boolean; onClose:
       <Pressable style={[styles.backdrop, { backgroundColor: tk.overlay }]} onPress={onClose} accessibilityLabel={t('common.close')} />
       <View style={[styles.sheet, { backgroundColor: tk.surfaceRaised }]}>{children}</View>
     </Modal>
+  );
+}
+
+/**
+ * An item the server refused: it is kept on this phone only. "Try again" sends it again;
+ * "Remove from this phone" asks first, in the same sheet (no second dialog over the sheet).
+ */
+function RefusedItemSheet({
+  row,
+  busy,
+  onClose,
+  onRetry,
+  onRemove,
+}: {
+  row: StockRowView | null;
+  busy: boolean;
+  onClose: () => void;
+  onRetry: (row: StockRowView) => void;
+  onRemove: (row: StockRowView) => void;
+}) {
+  const { t } = useTranslation();
+  const tk = useTheme();
+  const [confirming, setConfirming] = useState(false);
+  if (!row) return null;
+  const close = () => {
+    setConfirming(false);
+    onClose();
+  };
+  return (
+    <SheetFrame visible onClose={close}>
+      <Text style={[styles.sheetTitle, { color: tk.text }]} accessibilityRole="header">
+        {confirming ? t('stockDay.removeTitle', { name: row.name }) : row.name}
+      </Text>
+      <Text style={[styles.noteText, { color: tk.textMuted }]}>{confirming ? t('stockDay.removeConfirm') : t('stockDay.refusedBody')}</Text>
+      {confirming ? (
+        <>
+          <AppButton label={t('stockDay.removeFromPhone')} variant="danger" size="lg" loading={busy} onPress={() => onRemove(row)} />
+          <AppButton label={t('common.cancel')} variant="secondary" size="lg" disabled={busy} onPress={() => setConfirming(false)} />
+        </>
+      ) : (
+        <>
+          <AppButton label={t('common.retry')} size="lg" loading={busy} onPress={() => onRetry(row)} />
+          <AppButton label={t('stockDay.removeFromPhone')} variant="secondary" size="lg" disabled={busy} onPress={() => setConfirming(true)} />
+        </>
+      )}
+    </SheetFrame>
   );
 }
 
@@ -402,6 +504,7 @@ const styles = StyleSheet.create({
   item: { flex: 2.2 },
   name: { fontSize: fontSize.base, fontWeight: fontWeight.bold },
   unit: { fontWeight: fontWeight.regular },
+  pendingText: { fontSize: fontSize.sm, marginTop: 2 },
   num: { flex: 1, textAlign: 'right', alignItems: 'flex-end', fontSize: fontSize.base },
   left: { fontSize: fontSize.base, fontWeight: fontWeight.bold, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.full, overflow: 'hidden' },
   note: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md },
