@@ -20,7 +20,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, error_content
 from app.core.logging import configure_logging
 from app.core.middleware import (
     IdempotencyMiddleware,
@@ -112,17 +112,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         message=exc.message,
         path=request.url.path,
     )
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "error": {
-                "code": exc.error_code,
-                "message": exc.message,
-                "details": None,
-                "request_id": request_id,
-            }
-        },
-    )
+    return JSONResponse(status_code=exc.status_code, content=error_content(exc, request_id))
 
 
 @app.exception_handler(RequestValidationError)

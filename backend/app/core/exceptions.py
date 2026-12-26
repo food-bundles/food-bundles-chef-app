@@ -15,6 +15,18 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+def error_content(exc: AppError, request_id: str) -> dict[str, dict[str, str | None]]:
+    """The JSON body of an error answer, the same whether the error was raised or returned."""
+    return {
+        "error": {
+            "code": exc.error_code,
+            "message": exc.message,
+            "details": None,
+            "request_id": request_id,
+        }
+    }
+
+
 class NotFoundError(AppError):
     status_code = HTTPStatus.NOT_FOUND
     error_code = "NOT_FOUND"

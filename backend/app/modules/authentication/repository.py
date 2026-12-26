@@ -4,7 +4,7 @@ import hashlib
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.authentication.models import OtpChallenge, RefreshToken
@@ -48,10 +48,6 @@ class OtpRepository:
             .where(OtpChallenge.id == challenge_id)
             .values(attempts=OtpChallenge.attempts + 1)
         )
-
-    async def delete(self, challenge_id: uuid.UUID) -> None:
-        """Remove a challenge whose code could not be sent (so a resend is not blocked)."""
-        await self._db.execute(delete(OtpChallenge).where(OtpChallenge.id == challenge_id))
 
     async def mark_verified(self, challenge_id: uuid.UUID) -> None:
         await self._db.execute(

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, UploadFile
+import uuid
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.exceptions import EmailTakenError
+from app.core.exceptions import EmailTakenError, OtpDeliveryError, error_content
 from app.integrations.email.factory import get_email_provider
 from app.integrations.sms.factory import get_sms_provider
 from app.integrations.storage.service import StorageService, get_storage_service
@@ -17,7 +20,7 @@ from app.modules.authentication.schemas import (
     RefreshRequest,
     TokenResponse,
 )
-from app.modules.authentication.service import AuthenticationService
+from app.modules.authentication.service import SMS_FAILED_MESSAGE, AuthenticationService
 from app.modules.chefs.models import Chef
 from app.modules.chefs.repository import ChefRepository
 from app.modules.chefs.schemas import (
@@ -41,16 +44,40 @@ class LocaleDefaultsResponse(BaseModel):
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
-def _get_service(db: AsyncSession = Depends(get_db)) -> AuthenticationService:
-    return AuthenticationService(db=db, sms=get_sms_provider(), email=get_email_provider())
+def _get_service(
+    background: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+) -> AuthenticationService:
+    return AuthenticationService(
+        db=db,
+        sms=get_sms_provider(),
+        email=get_email_provider(),
+        defer=background.add_task,
+    )
 
 
 @router.post("/otp/request", response_model=OtpRequestResponse, status_code=200)
 async def request_otp(
     body: OtpRequestSchema,
+    request: Request,
+    background: BackgroundTasks,
     service: AuthenticationService = Depends(_get_service),
-) -> OtpRequestResponse:
+) -> OtpRequestResponse | JSONResponse:
+    """Send a sign-in code. The answer is the same whether or not the number has an account.
+
+    When the SMS provider refused the code, every number gets OTP_DELIVERY_FAILED (503). The
+    answer is returned, not raised, so the challenge is saved: a copy emailed to the account's
+    saved address (sent after this answer) stays valid.
+    """
     dispatch = await service.request_otp(body.phone_number)
+    if not dispatch.channels:
+        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        error = OtpDeliveryError(SMS_FAILED_MESSAGE)
+        return JSONResponse(
+            status_code=error.status_code,
+            content=error_content(error, request_id),
+            background=background,
+        )
     return OtpRequestResponse(
         message="OTP sent successfully.",
         expires_in_seconds=dispatch.expires_in_seconds,

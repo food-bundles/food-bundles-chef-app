@@ -85,6 +85,20 @@ async def _authenticate(client: AsyncClient, monkeypatch, phone: str) -> dict:
     return resp.json()
 
 
+async def test_verify_says_whether_the_account_is_new(client: AsyncClient, monkeypatch) -> None:
+    """Device bug B1: told only after a correct code (never before, on the code request)."""
+    monkeypatch.setattr("app.core.config.settings.OTP_RESEND_COOLDOWN_SECONDS", 0)
+    first = await _authenticate(client, monkeypatch, "+250780000013")
+    assert first["is_new_account"] is True
+    again = await _authenticate(client, monkeypatch, "+250780000013")
+    assert again["is_new_account"] is False
+    refreshed = await client.post(
+        "/api/v1/auth/token/refresh", json={"refresh_token": again["refresh_token"]}
+    )
+    assert refreshed.status_code == 200
+    assert refreshed.json()["is_new_account"] is False
+
+
 async def test_get_me_authenticated(client: AsyncClient, monkeypatch) -> None:
     tokens = await _authenticate(client, monkeypatch, "+250780000005")
     resp = await client.get(

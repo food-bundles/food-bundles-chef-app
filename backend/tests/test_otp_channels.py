@@ -1,4 +1,8 @@
-"""Sign-in codes by SMS and by the email saved on the account (device test, session 7)."""
+"""Sign-in codes by SMS and by the email saved on the account (device test, session 7).
+
+Device bug B1: the answer never reveals whether a number has an account. It says "sms" when the
+SMS provider accepted the code; the copy to the account's saved email is sent without saying so.
+"""
 
 from __future__ import annotations
 
@@ -51,7 +55,7 @@ async def test_new_phone_gets_sms_only(client: AsyncClient, monkeypatch) -> None
     assert mail.sent == []
 
 
-async def test_saved_email_also_gets_the_code(client: AsyncClient, monkeypatch) -> None:
+async def test_saved_email_gets_a_copy_without_saying_so(client: AsyncClient, monkeypatch) -> None:
     _pin_code(monkeypatch)
     await _expire_cooldown(monkeypatch)
     mail = MockEmailProvider()
@@ -66,14 +70,14 @@ async def test_saved_email_also_gets_the_code(client: AsyncClient, monkeypatch) 
 
     resp = await client.post("/api/v1/auth/otp/request", json={"phone_number": phone})
     assert resp.status_code == 200
-    assert resp.json()["channels"] == ["sms", "email"]
+    assert resp.json()["channels"] == ["sms"]  # the same as for a number with no account
     assert len(mail.sent) == 1
     to, _subject, text = mail.sent[0]
     assert to == "chef.two@example.com"
     assert "424242" in text
 
 
-async def test_email_only_when_sms_fails(client: AsyncClient, monkeypatch) -> None:
+async def test_sms_failure_still_emails_the_saved_address(client: AsyncClient, monkeypatch) -> None:
     _pin_code(monkeypatch)
     await _expire_cooldown(monkeypatch)
     mail = MockEmailProvider()
@@ -83,18 +87,20 @@ async def test_email_only_when_sms_fails(client: AsyncClient, monkeypatch) -> No
     await client.patch("/api/v1/auth/me", json={"email": "chef.three@example.com"}, headers=auth)
 
     monkeypatch.setattr(f"{ROUTER}.get_sms_provider", lambda: FailingSms())
+    mail.sent.clear()
     resp = await client.post("/api/v1/auth/otp/request", json={"phone_number": phone})
-    assert resp.status_code == 200
-    assert resp.json()["channels"] == ["email"]
+    assert resp.status_code == 503  # the same answer as for a number with no account
+    assert resp.json()["error"]["code"] == "OTP_DELIVERY_FAILED"
+    assert len(mail.sent) == 1  # the copy still went to the saved address
     verify = await client.post(
         "/api/v1/auth/otp/verify", json={"phone_number": phone, "code": "424242"}
     )
     assert verify.status_code == 200
 
 
-async def test_all_channels_fail_is_503_and_resend_not_blocked(
-    client: AsyncClient, monkeypatch
-) -> None:
+async def test_sms_failure_waits_the_usual_cooldown(client: AsyncClient, monkeypatch) -> None:
+    """Every number waits the same cooldown after a failed SMS (a difference would reveal which
+    numbers have an account with a saved email); after it, a new request works."""
     monkeypatch.setattr(f"{ROUTER}.get_sms_provider", lambda: FailingSms())
     monkeypatch.setattr(f"{ROUTER}.get_email_provider", lambda: FailingEmail())
     phone = "+250781110004"
@@ -102,10 +108,37 @@ async def test_all_channels_fail_is_503_and_resend_not_blocked(
     assert resp.status_code == 503
     assert resp.json()["error"]["code"] == "OTP_DELIVERY_FAILED"
 
-    # The failed code was removed: trying again at once is not refused by the cooldown.
     monkeypatch.setattr(f"{ROUTER}.get_sms_provider", lambda: MockSmsProvider())
     again = await client.post("/api/v1/auth/otp/request", json={"phone_number": phone})
-    assert again.status_code == 200
+    assert again.status_code == 429
+    assert again.json()["error"]["code"] == "OTP_RESEND_COOLDOWN"
+
+    await _expire_cooldown(monkeypatch)
+    later = await client.post("/api/v1/auth/otp/request", json={"phone_number": phone})
+    assert later.status_code == 200
+
+
+async def test_answers_do_not_reveal_registered_numbers(client: AsyncClient, monkeypatch) -> None:
+    _pin_code(monkeypatch)
+    await _expire_cooldown(monkeypatch)
+    mail = MockEmailProvider()
+    monkeypatch.setattr(f"{ROUTER}.get_email_provider", lambda: mail)
+    registered = "+250781110009"
+    auth = await _sign_in(client, registered)
+    await client.patch("/api/v1/auth/me", json={"email": "chef.nine@example.com"}, headers=auth)
+
+    known = await client.post("/api/v1/auth/otp/request", json={"phone_number": registered})
+    unknown = await client.post("/api/v1/auth/otp/request", json={"phone_number": "+250781110010"})
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+
+    monkeypatch.setattr(f"{ROUTER}.get_sms_provider", lambda: FailingSms())
+    known = await client.post("/api/v1/auth/otp/request", json={"phone_number": registered})
+    unknown = await client.post("/api/v1/auth/otp/request", json={"phone_number": "+250781110011"})
+    assert known.status_code == unknown.status_code == 503
+    known_error, unknown_error = known.json()["error"], unknown.json()["error"]
+    assert known_error["code"] == unknown_error["code"] == "OTP_DELIVERY_FAILED"
+    assert known_error["message"] == unknown_error["message"]
 
 
 async def test_email_typed_on_request_is_ignored(client: AsyncClient, monkeypatch) -> None:
