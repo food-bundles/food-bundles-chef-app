@@ -6,6 +6,7 @@
  */
 import { useEffect } from 'react';
 import { router } from 'expo-router';
+import { useFbOrderingAvailable } from './fb-availability';
 import { readFbPendingPayment } from './fb-pending-payment';
 import { useFbSessionStore } from './fb-session';
 
@@ -16,13 +17,15 @@ export function useResumeFbPayment(ready: boolean): void {
   const hasHydrated = useFbSessionStore((s) => s.hasHydrated);
   const hydrate = useFbSessionStore((s) => s.hydrate);
   const accountId = useFbSessionStore((s) => s.link?.accountId ?? null);
+  // Nothing is opened while ordering through Food Bundles is off (security hardening S2.3).
+  const ordering = useFbOrderingAvailable();
 
   useEffect(() => {
     if (!hasHydrated) void hydrate();
   }, [hasHydrated, hydrate]);
 
   useEffect(() => {
-    if (!ready || !hasHydrated || resumedThisStart) return;
+    if (!ready || !hasHydrated || !ordering || resumedThisStart) return;
     resumedThisStart = true;
     if (!accountId) return;
     void readFbPendingPayment().then((pending) => {
@@ -32,5 +35,5 @@ export function useResumeFbPayment(ready: boolean): void {
         params: { id: pending.orderId, kind: pending.kind },
       });
     });
-  }, [ready, hasHydrated, accountId]);
+  }, [ready, hasHydrated, ordering, accountId]);
 }

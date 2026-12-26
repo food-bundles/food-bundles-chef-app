@@ -45,6 +45,8 @@ import { fbSetupState } from '@/features/food-bundles/fb-connect';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSheet';
 import { openFbSignIn } from '@/features/food-bundles/FbSetupChoices';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingNotice } from '@/features/food-bundles/FbOrderingUnavailable';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
 import { useShareRequisitionPdf } from '@/features/purchasing/requisition-share';
 
@@ -61,6 +63,9 @@ export default function RequisitionScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [fbSheetOpen, setFbSheetOpen] = useState(false);
   const fbConfigured = isFoodBundlesConfigured();
+  // Ordering, checkout, My orders and Food Bundles products only when the server's switch is
+  // on (security hardening S2.3); the list, the PDF and sharing always work.
+  const fbOrdering = useFbOrderingAvailable();
   const fbExpired = useFbSessionStore((s) => s.expired);
   const fbConnected = useFbSessionStore((s) => s.link !== null);
   const fbHydrated = useFbSessionStore((s) => s.hasHydrated);
@@ -233,7 +238,7 @@ export default function RequisitionScreen() {
           </View>
         ) : null}
         <AppPressable
-          onPress={() => (fbConfigured ? setFbSheetOpen(true) : setSheetOpen(true))}
+          onPress={() => (fbOrdering ? setFbSheetOpen(true) : setSheetOpen(true))}
           accessibilityRole="button"
           accessibilityLabel={t('req.addItem')}
           style={({ pressed }) => [
@@ -280,26 +285,29 @@ export default function RequisitionScreen() {
             {t('req.unpricedNote', { count: totals.unpriced })}
           </Text>
         ) : null}
-        <AppButton
-          label={t('req.orderButton')}
-          size="lg"
-          disabled={totals.items === 0}
-          onPress={() => {
-            void checkFbExpiry().then((expiredNow) => {
-              const state = fbSetupState(
-                fbConfigured,
-                expiredNow ? null : useFbSessionStore.getState().link,
-                expiredNow || Boolean(fbExpired),
-              );
-              // The send screen only once ordering is set up (round 3, R4).
-              if (state === 'ready') router.push('/(app)/requisition/send');
-              // Session ended: straight to the short "sign in again" (S5.4).
-              else if (state === 'expired') openFbSignIn('again', 'order');
-              else
-                router.push({ pathname: '/(app)/food-bundles/setup', params: { next: 'order' } });
-            });
-          }}
-        />
+        {fbOrdering ? null : <FbOrderingNotice />}
+        {fbOrdering ? (
+          <AppButton
+            label={t('req.orderButton')}
+            size="lg"
+            disabled={totals.items === 0}
+            onPress={() => {
+              void checkFbExpiry().then((expiredNow) => {
+                const state = fbSetupState(
+                  fbConfigured,
+                  expiredNow ? null : useFbSessionStore.getState().link,
+                  expiredNow || Boolean(fbExpired),
+                );
+                // The send screen only once ordering is set up (round 3, R4).
+                if (state === 'ready') router.push('/(app)/requisition/send');
+                // Session ended: straight to the short "sign in again" (S5.4).
+                else if (state === 'expired') openFbSignIn('again', 'order');
+                else
+                  router.push({ pathname: '/(app)/food-bundles/setup', params: { next: 'order' } });
+              });
+            }}
+          />
+        ) : null}
         <AppButton
           label={pdf.busy ? t('reqPdf.preparing') : t('reqPdf.share')}
           variant="secondary"
@@ -319,7 +327,7 @@ export default function RequisitionScreen() {
             variant="ghost"
             onPress={() => router.push('/(app)/orders')}
           />
-          {fbConnected ? (
+          {fbConnected && fbOrdering ? (
             <AppButton
               label={t('req.myOrders')}
               variant="ghost"
@@ -354,7 +362,7 @@ export default function RequisitionScreen() {
       />
 
       <FbProductSheet
-        visible={fbSheetOpen}
+        visible={fbOrdering && fbSheetOpen}
         takenProductIds={kept.map((l) => l.fbProductId).filter((v): v is string => Boolean(v))}
         onAdd={(p) =>
           add({
@@ -381,7 +389,7 @@ export default function RequisitionScreen() {
 
       <AddIngredientSheet
         visible={sheetOpen}
-        title={fbConfigured ? t('fbProducts.custom') : t('req.addItem')}
+        title={fbOrdering ? t('fbProducts.custom') : t('req.addItem')}
         customWord="item"
         catalog={catalog.data ?? []}
         ingredients={ingredients.data ?? []}

@@ -27,6 +27,7 @@ import {
   useSuggestedRequisition,
 } from '@/features/purchasing/requisition-draft';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
 import { useFbOrders } from '@/features/food-bundles/useFbOrder';
 import { pricedTotals } from '@/domain/calculations/fb-cart';
 import { fbOrderStatusKey } from '@/domain/calculations/fb-payment';
@@ -240,6 +241,8 @@ export function RequisitionSummaryCard() {
   const fbConnected = useFbSessionStore((s) => s.link !== null);
   const fbHydrated = useFbSessionStore((s) => s.hasHydrated);
   const hydrateFb = useFbSessionStore((s) => s.hydrate);
+  // Food Bundles orders only while ordering is on (security hardening S2.3).
+  const fbOrdering = useFbOrderingAvailable();
   useEffect(() => {
     if (!fbHydrated) void hydrateFb();
   }, [fbHydrated, hydrateFb]);
@@ -279,7 +282,7 @@ export function RequisitionSummaryCard() {
         </View>
       )}
       <LastRequisition />
-      {fbConnected ? <FbLastOrder /> : null}
+      {fbConnected && fbOrdering ? <FbLastOrder /> : null}
       <ViewDetails label={t('tabs.requisition')} onPress={open} />
     </Card>
   );

@@ -7,6 +7,8 @@ import { useEffect } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingUnavailableScreen } from '@/features/food-bundles/FbOrderingUnavailable';
 import { isFoodBundlesConfigured } from '@/api/config';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
@@ -23,6 +25,14 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, spacing } from '@/lib/theme';
 
 export default function FbSetupScreen() {
+  const { t } = useTranslation();
+  const ordering = useFbOrderingAvailable();
+  // Off until the chef server's switch is on (security hardening S2.3).
+  if (!ordering) return <FbOrderingUnavailableScreen title={t('fbSetup.title')} />;
+  return <FbSetupContent />;
+}
+
+function FbSetupContent() {
   const { t } = useTranslation();
   const tk = useTheme();
   const params = useLocalSearchParams<{ next?: string }>();

@@ -19,6 +19,8 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingUnavailableScreen } from '@/features/food-bundles/FbOrderingUnavailable';
 import { CreditCard, FileDown } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
@@ -86,6 +88,14 @@ import { FB_CURRENCY } from '@/features/food-bundles/FbProductSheet';
 type Edits = Partial<FbCheckoutForm> & { notes?: string };
 
 export default function CheckoutScreen() {
+  const { t } = useTranslation();
+  const ordering = useFbOrderingAvailable();
+  // Off until the chef server's switch is on (security hardening S2.3).
+  if (!ordering) return <FbOrderingUnavailableScreen title={t('fbPay.title')} />;
+  return <CheckoutContent />;
+}
+
+function CheckoutContent() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();

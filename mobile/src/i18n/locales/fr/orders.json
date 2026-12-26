@@ -506,5 +506,8 @@
     "cancelTitle": "Annuler cette réquisition ?",
     "cancelBody": "Elle ne préremplira plus la réception de demain.",
     "cancelBodyFb": "Cela l’annule seulement dans cette application. Pour annuler la commande Food Bundles, ouvrez-la ou contactez Food Bundles."
+  },
+  "fbOrdering": {
+    "unavailable": "La commande via Food Bundles n'est pas encore disponible."
   }
 }
