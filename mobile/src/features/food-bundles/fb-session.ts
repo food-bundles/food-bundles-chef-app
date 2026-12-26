@@ -12,10 +12,16 @@
  * token) is kept in secure storage, so after a restart the app still offers the short
  * "sign in again" screen with the identifier filled in. The requisition draft and the
  * cart record (per account) are separate stores and are not touched.
+ *
+ * One server only (security hardening S1.4): a connection records the Food Bundles address it
+ * was made on. On start, a connection from another address, or one saved before the address
+ * was recorded (1.0.0, which used the test server), is dropped and the chef is asked to sign
+ * in again, so an old token is never sent to a different server.
  */
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { create } from 'zustand';
+import { FB_API_BASE_URL } from '@/api/config';
 import { FbError } from '@/api/fb-client';
 import { scrubFbProductCaches } from './fb-product-cache';
 
@@ -35,6 +41,8 @@ const linkSchema = z.object({
   role: z.string().optional(),
   /** The phone, email or TIN the chef signed in with (to prefill "sign in again"). */
   identifier: z.string().optional(),
+  /** The Food Bundles address this connection was made on. Links saved by 1.0.0 omit it. */
+  baseUrl: z.string().optional(),
 });
 
 /** A saved Food Bundles connection. `accountId` is for API calls only, never shown. */
@@ -56,6 +64,21 @@ export function fbTokenExpired(token: string, nowMs: number = Date.now()): boole
   } catch {
     return false;
   }
+}
+
+/** Lower-case address without trailing slashes, for comparing Food Bundles servers. */
+function serverKey(url: string): string {
+  return url.trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * Whether a saved connection was made on the Food Bundles server this build talks to.
+ * A connection with no recorded server (saved by 1.0.0), or a build with no server
+ * configured, counts as a different server: the connection must not be used.
+ */
+export function fbLinkOnServer(linkBaseUrl: string | undefined, currentBaseUrl: string): boolean {
+  const current = serverKey(currentBaseUrl);
+  return current !== '' && linkBaseUrl !== undefined && serverKey(linkBaseUrl) === current;
 }
 
 const hintSchema = z.object({
@@ -120,7 +143,7 @@ interface FbSessionState {
   checkExpiry(): Promise<boolean>;
   /** Read the saved connection from secure storage. */
   hydrate(): Promise<void>;
-  /** Save a new connection (replaces any previous one). */
+  /** Save a new connection made on this build's server (replaces any previous one). */
   save(link: FbLink): Promise<void>;
   /** Forget the connection (sign out of Food Bundles). */
   clear(): Promise<void>;
@@ -149,7 +172,8 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
     }
     // Clear Food Bundles' purchase price from any product cache written by an older version.
     void scrubFbProductCaches(['guest', ...(link ? [link.accountId] : [])]);
-    if (link && fbTokenExpired(link.token)) {
+    // Made on another server (or by 1.0.0) or expired: drop it, keep only the sign-in hint.
+    if (link && (!fbLinkOnServer(link.baseUrl, FB_API_BASE_URL) || fbTokenExpired(link.token))) {
       const hint = fbReloginHint(link);
       set({ link: null, hasHydrated: true, expired: hint });
       await endStoredLink(hint);
@@ -167,7 +191,9 @@ export const useFbSessionStore = create<FbSessionState>((set, get) => ({
     return true;
   },
 
-  async save(link) {
+  async save(newLink) {
+    // Every connection is made on this build's server: record it (S1.4).
+    const link: FbLink = { ...newLink, baseUrl: FB_API_BASE_URL };
     // Kept in memory even if secure storage fails, so the current session still works.
     set({ link, hasHydrated: true, expired: null });
     try {
