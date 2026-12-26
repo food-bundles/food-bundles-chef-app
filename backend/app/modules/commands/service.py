@@ -2,7 +2,8 @@
 
 Stock movements follow docs/domain-rules.md: accepting a command (or recording it straight to
 Cooking) takes its recipe out of stock; declining takes nothing; cancelling an accepted
-command puts the ingredients back. Inventory entries hold absolute stock levels, so each
+command puts the ingredients back. A "From stock" line (device bug B3) moves whole units of its
+stock item the same way. Inventory entries hold absolute stock levels, so each
 movement writes the new level (entry_type command_use / command_return).
 """
 
@@ -35,6 +36,7 @@ from app.modules.commands.schemas import (
     StaffUpdateRequest,
     StockCheckResponse,
 )
+from app.modules.ingredients.models import Ingredient
 from app.modules.inventory.models import InventoryEntry
 from app.modules.inventory.repository import InventoryRepository
 from app.modules.kitchens.models import Kitchen
@@ -93,7 +95,8 @@ class CommandService:
         day = kitchen_today(kitchen)
         commands = await self._commands_on(kitchen, day)
         items = await self._menu_items(kitchen)
-        stock = await self._stock_for(kitchen, items)
+        stock_needs = await self._stock_line_needs(kitchen, commands)
+        stock = await self._stock_for(kitchen, items, stock_needs)
         recipes = {item.id: await self._recipe(item.id) for item in items}
 
         excluded = set(settings.ORDERED_TODAY_EXCLUDES)
@@ -131,7 +134,7 @@ class CommandService:
         for c in commands:
             check = None
             if c.status == rules.NEW:
-                check = self._check(c, recipes, stock_by_id)
+                check = self._check(c, recipes, stock_by_id, stock_needs)
             out.append(_response(c, check))
         return CommandsTodayResponse(
             service_date=day,
@@ -148,8 +151,9 @@ class CommandService:
         if command.status == rules.NEW:
             items = await self._menu_items(kitchen)
             recipes = {item.id: await self._recipe(item.id) for item in items}
-            stock = {str(k): v for k, v in (await self._stock_for(kitchen, items)).items()}
-            check = self._check(command, recipes, stock)
+            needs = await self._stock_line_needs(kitchen, [command])
+            stock = await self._stock_for(kitchen, items, needs)
+            check = self._check(command, recipes, {str(k): v for k, v in stock.items()}, needs)
         return _response(command, check)
 
     # ── writing ────────────────────────────────────────────────────────────────
@@ -175,8 +179,29 @@ class CommandService:
             data = data.model_copy(update={"table_no": None})
 
         items = {item.id: item for item in await self._menu_items(kitchen)}
+        stock_items = await self._stock_items(
+            kitchen, {req.ingredient_id for req in data.lines if req.ingredient_id is not None}
+        )
         lines: list[CommandLine] = []
         for req in data.lines:
+            if req.ingredient_id is not None:
+                # "From stock": whole units of a stock item of this kitchen (never another's).
+                ingredient = stock_items.get(req.ingredient_id)
+                if ingredient is None:
+                    raise NotFoundError("Stock item not found in this kitchen.")
+                if not ingredient.is_active:
+                    raise ConflictError(f"{ingredient.name} is no longer a stock item.")
+                lines.append(
+                    CommandLine(
+                        menu_item_id=None,
+                        ingredient_id=ingredient.id,
+                        dish_name=ingredient.name,
+                        qty=req.qty,
+                        unit_price=req.unit_price,
+                        unit_price_currency=kitchen.currency,
+                    )
+                )
+                continue
             if req.menu_item_id is None:
                 # "Other item": no menu needed, nothing taken out of stock.
                 lines.append(
@@ -260,8 +285,9 @@ class CommandService:
         self._require(command, rules.DECLINED)
         items = await self._menu_items(kitchen)
         recipes = {item.id: await self._recipe(item.id) for item in items}
-        stock = {str(k): v for k, v in (await self._stock_for(kitchen, items)).items()}
-        check = self._check(command, recipes, stock)
+        needs = await self._stock_line_needs(kitchen, [command])
+        stock = await self._stock_for(kitchen, items, needs)
+        check = self._check(command, recipes, {str(k): v for k, v in stock.items()}, needs)
         command.status = rules.DECLINED
         command.decline_message = check.decline_message
         for m in check.missing:
@@ -316,9 +342,12 @@ class CommandService:
         """sign -1: take the accepted portions' recipes out; +1: put them back."""
         use: dict[uuid.UUID, Decimal] = defaultdict(lambda: _ZERO)
         for line in command.lines:
+            portions = Decimal(line.accepted_qty if line.accepted_qty is not None else line.qty)
+            if line.ingredient_id is not None:
+                use[line.ingredient_id] += portions  # "From stock": whole units of the item
+                continue
             if line.menu_item_id is None:
                 continue  # "Other item" lines have no recipe
-            portions = Decimal(line.accepted_qty if line.accepted_qty is not None else line.qty)
             for need in await self._recipe(line.menu_item_id):
                 use[uuid.UUID(need.ingredient_id)] += need.qty_per_portion * portions
         for ingredient_id, qty in use.items():
@@ -342,13 +371,10 @@ class CommandService:
         command: Command,
         recipes: dict[uuid.UUID, list[rules.RecipeNeed]],
         stock: dict[str, Decimal],
+        stock_needs: dict[uuid.UUID, rules.RecipeNeed],
     ) -> StockCheckResponse:
         check = rules.stock_check(
-            [
-                (line.qty, recipes.get(line.menu_item_id, []) if line.menu_item_id else [])
-                for line in command.lines
-            ],
-            stock,
+            [_line_needs(line, recipes, stock_needs) for line in command.lines], stock
         )
         return StockCheckResponse(
             enough=check.enough,
@@ -387,7 +413,13 @@ class CommandService:
             )
         return needs
 
-    async def _stock_for(self, kitchen: Kitchen, items: list[MenuItem]) -> dict[uuid.UUID, Decimal]:
+    async def _stock_for(
+        self,
+        kitchen: Kitchen,
+        items: list[MenuItem],
+        extra: dict[uuid.UUID, rules.RecipeNeed] | None = None,
+    ) -> dict[uuid.UUID, Decimal]:
+        """Current stock of every recipe ingredient, plus the items of "From stock" lines."""
         stock: dict[uuid.UUID, Decimal] = {}
         for item in items:
             for line in await self._recipes.list_for_item(item.id):
@@ -395,7 +427,38 @@ class CommandService:
                     stock[line.ingredient_id] = await self._inventory.current_stock(
                         kitchen.id, line.ingredient_id
                     )
+        for ingredient_id in extra or {}:
+            if ingredient_id not in stock:
+                stock[ingredient_id] = await self._inventory.current_stock(
+                    kitchen.id, ingredient_id
+                )
         return stock
+
+    async def _stock_items(
+        self, kitchen: Kitchen, ids: set[uuid.UUID]
+    ) -> dict[uuid.UUID, Ingredient]:
+        """This kitchen's stock items among `ids` (an id of another kitchen is left out)."""
+        if not ids:
+            return {}
+        result = await self._db.execute(
+            select(Ingredient).where(Ingredient.id.in_(ids), Ingredient.kitchen_id == kitchen.id)
+        )
+        return {ingredient.id: ingredient for ingredient in result.scalars().all()}
+
+    async def _stock_line_needs(
+        self, kitchen: Kitchen, commands: list[Command]
+    ) -> dict[uuid.UUID, rules.RecipeNeed]:
+        """For the stock check: one unit of the item per unit on a "From stock" line."""
+        ids = {line.ingredient_id for c in commands for line in c.lines if line.ingredient_id}
+        return {
+            ingredient.id: rules.RecipeNeed(
+                ingredient_id=str(ingredient.id),
+                name=ingredient.name,
+                unit=ingredient.unit,
+                qty_per_portion=Decimal("1"),
+            )
+            for ingredient in (await self._stock_items(kitchen, ids)).values()
+        }
 
     async def _menu_items(self, kitchen: Kitchen) -> list[MenuItem]:
         result = await self._db.execute(
@@ -427,6 +490,20 @@ class CommandService:
     def _require(self, command: Command, target: str) -> None:
         if not rules.can_transition(command.status, target, command.type):
             raise ConflictError(f"A {command.status} command cannot become {target}.")
+
+
+def _line_needs(
+    line: CommandLine,
+    recipes: dict[uuid.UUID, list[rules.RecipeNeed]],
+    stock_needs: dict[uuid.UUID, rules.RecipeNeed],
+) -> tuple[int, list[rules.RecipeNeed]]:
+    """(portions, what one portion takes): a dish's recipe, a stock item, or nothing."""
+    if line.ingredient_id is not None:
+        need = stock_needs.get(line.ingredient_id)
+        return line.qty, [need] if need is not None else []
+    if line.menu_item_id is not None:
+        return line.qty, recipes.get(line.menu_item_id, [])
+    return line.qty, []
 
 
 def _response(command: Command, check: StockCheckResponse | None) -> CommandResponse:

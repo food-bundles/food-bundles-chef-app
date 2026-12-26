@@ -101,6 +101,15 @@ class CommandLine(Base):
     menu_item_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=True
     )
+    # A stock item sold as it is ("From stock", device bug B3), e.g. a soda: `qty` whole units
+    # of it leave stock when the command is accepted (COMMAND_DEDUCT_ON), like a dish's recipe.
+    # Null for dish lines and "Other item" lines.
+    ingredient_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ingredients.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     dish_name: Mapped[str] = mapped_column(String(200), nullable=False)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     # Portions taken ("Accept X of Y"); the rest was declined. Null until accepted.

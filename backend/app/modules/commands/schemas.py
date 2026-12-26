@@ -34,24 +34,32 @@ class StaffResponse(BaseModel):
 
 
 class CommandLineRequest(BaseModel):
-    """A dish from the menu (menu_item_id), or an "Other item" typed by the chef (name).
+    """A dish from the menu (menu_item_id), an item from stock (ingredient_id), or an "Other
+    item" typed by the chef (name).
 
     Round 3 (R3): a command can be recorded with no menu. A name-only line may carry its own
-    price (optional); a dish line always takes the menu's price.
+    price (optional); a dish line always takes the menu's price. Device bug B3: a stock line
+    takes its name from the stock item, counts whole units of it and may carry its own price
+    (optional); accepting the command takes those units out of stock.
     """
 
     menu_item_id: uuid.UUID | None = None
+    ingredient_id: uuid.UUID | None = None
     name: str | None = Field(None, max_length=200)
     unit_price: Decimal | None = Field(None, ge=0, max_digits=14, decimal_places=2)
     qty: int = Field(..., ge=1, le=500)
 
     @model_validator(mode="after")
-    def _dish_or_name(self) -> CommandLineRequest:
+    def _dish_stock_or_name(self) -> CommandLineRequest:
         name = (self.name or "").strip()
-        if self.menu_item_id is None and not name:
-            raise ValueError("A line needs a dish from the menu or an item name.")
+        if self.menu_item_id is not None and self.ingredient_id is not None:
+            raise ValueError("A line is a dish or a stock item, not both.")
+        if self.menu_item_id is None and self.ingredient_id is None and not name:
+            raise ValueError("A line needs a dish from the menu, a stock item or an item name.")
         if self.menu_item_id is not None and (name or self.unit_price is not None):
             raise ValueError("A dish line takes its name and price from the menu.")
+        if self.ingredient_id is not None and name:
+            raise ValueError("A stock line takes its name from the stock item.")
         self.name = name or None
         return self
 
@@ -80,6 +88,8 @@ class CommandLineResponse(BaseModel):
 
     id: uuid.UUID
     menu_item_id: uuid.UUID | None
+    # Set for a "From stock" line (device bug B3); null for dish and "Other item" lines.
+    ingredient_id: uuid.UUID | None = None
     dish_name: str
     qty: int
     accepted_qty: int | None

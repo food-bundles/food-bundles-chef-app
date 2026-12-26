@@ -284,7 +284,12 @@
     "batchRecorded_other": "{{count}} commandes enregistrées",
     "nextCommand": "+ Commande suivante",
     "backToCommands": "Retour aux commandes",
-    "clearFilter": "Effacer le filtre"
+    "clearFilter": "Effacer le filtre",
+    "fromStock": "DU STOCK",
+    "addFromStock": "+ Ajouter depuis le stock",
+    "pickFromStock": "Choisir dans le stock",
+    "stockLeft": "Reste : {{qty}} {{unit}}",
+    "addItemToStart": "Ajoutez un article pour commencer"
   },
   "reports": {
     "totalCommands": "Total des commandes",

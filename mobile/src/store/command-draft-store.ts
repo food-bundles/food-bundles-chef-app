@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CommandType, OtherItemDraft, StaffRole } from '@/domain/rules/commands';
+import type { StockLineDraft } from '@/domain/rules/command-stock-lines';
 import { persistStorage } from '@/lib/persist-storage';
 
 export interface CommandDraftRecorder {
@@ -15,6 +16,8 @@ export interface CommandDraft {
   qty: Record<string, number>;
   /** "Other item" lines (round 3); older drafts have none. */
   others?: OtherItemDraft[];
+  /** "From stock" lines (device bug B3); older drafts have none. */
+  fromStock?: StockLineDraft[];
   type: CommandType;
   table: string;
   recorder: CommandDraftRecorder;

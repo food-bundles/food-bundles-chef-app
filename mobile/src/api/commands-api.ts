@@ -13,8 +13,10 @@ export interface StaffDto {
 
 export interface CommandLineDto {
   id: string;
-  /** Null for an "Other item" line recorded without a menu (round 3). */
+  /** Null for an "Other item" line recorded without a menu (round 3) and for a stock line. */
   menu_item_id: string | null;
+  /** The stock item of a "From stock" line (device bug B3); older servers omit it. */
+  ingredient_id?: string | null;
   dish_name: string;
   qty: number;
   accepted_qty: number | null;
@@ -93,8 +95,15 @@ export interface CommandCreateBody {
   table_no?: string | null;
   /** A staff member; omitted = the chef. */
   staff_id?: string | null;
-  /** A dish from the menu, or an "Other item" (name, quantity, optional price; round 3). */
-  lines: ({ menu_item_id: string; qty: number } | { name: string; qty: number; unit_price: string | null })[];
+  /**
+   * A dish from the menu, an item from stock (whole units, optional price; device bug B3), or an
+   * "Other item" (name, quantity, optional price; round 3).
+   */
+  lines: (
+    | { menu_item_id: string; qty: number }
+    | { ingredient_id: string; qty: number; unit_price: string | null }
+    | { name: string; qty: number; unit_price: string | null }
+  )[];
 }
 
 export type CommandAction =

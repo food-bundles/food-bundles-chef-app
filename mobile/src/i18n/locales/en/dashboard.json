@@ -284,7 +284,12 @@
     "batchRecorded_one": "{{count}} command recorded",
     "batchRecorded_other": "{{count}} commands recorded",
     "nextCommand": "+ Next command",
-    "backToCommands": "Back to commands"
+    "backToCommands": "Back to commands",
+    "fromStock": "FROM STOCK",
+    "addFromStock": "+ Add from stock",
+    "pickFromStock": "Pick from stock",
+    "stockLeft": "Left: {{qty}} {{unit}}",
+    "addItemToStart": "Add an item to start"
   },
   "reports": {
     "totalCommands": "Total Commands",
