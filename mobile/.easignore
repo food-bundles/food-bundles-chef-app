@@ -11,3 +11,8 @@ coverage/
 .jest-cache/
 .claude/
 CLAUDE.md
+# Local env files never go to EAS: builds take their addresses from eas.json (development,
+# preview) and the EAS production environment, so a local test address cannot reach a store build.
+.env
+.env.*
+!.env.example
