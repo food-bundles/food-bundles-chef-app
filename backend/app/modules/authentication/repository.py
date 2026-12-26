@@ -117,6 +117,21 @@ class RefreshTokenRepository:
             .values(revoked=True)
         )
 
+    async def family_active(self, family_id: uuid.UUID) -> bool:
+        """Whether a sign-in still holds a token that is not revoked (signing out revokes all).
+
+        Rotation keeps the replaced token unrevoked, so a sign-in in use always has one.
+        """
+        result = await self._db.execute(
+            select(RefreshToken.id)
+            .where(
+                or_(RefreshToken.family_id == family_id, RefreshToken.id == family_id),
+                RefreshToken.revoked.is_(False),
+            )
+            .limit(1)
+        )
+        return result.first() is not None
+
     async def revoke_all_for_chef(self, chef_id: uuid.UUID) -> None:
         await self._db.execute(
             update(RefreshToken).where(RefreshToken.chef_id == chef_id).values(revoked=True)

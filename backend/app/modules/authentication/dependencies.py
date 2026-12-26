@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.exceptions import UnauthorizedError
 from app.core.security import TOKEN_TYPE_ACCESS, decode_token
+from app.modules.authentication.sessions import session_active
 from app.modules.chefs.models import Chef
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -29,7 +30,14 @@ async def get_current_chef(
     except (KeyError, ValueError) as exc:
         raise UnauthorizedError("Invalid token subject.") from exc
 
-    result = await db.execute(select(Chef).where(Chef.id == chef_id, Chef.is_active == True))
+    # Security hardening S3: a token of a sign-in that ended (signed out, or a refresh token
+    # reused) is refused at once. Tokens issued before session ids existed carry none and
+    # keep working until they expire.
+    session_id = payload.get("sid")
+    if session_id is not None and not await session_active(db, str(session_id)):
+        raise UnauthorizedError("This sign-in has ended. Sign in again.")
+
+    result = await db.execute(select(Chef).where(Chef.id == chef_id, Chef.is_active.is_(True)))
     chef = result.scalar_one_or_none()
     if chef is None:
         raise UnauthorizedError("Chef account not found or deactivated.")

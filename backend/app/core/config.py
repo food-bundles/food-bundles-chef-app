@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     SECRET_KEY: SecretStr
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    # How long one worker trusts "this sign-in is still active" before asking the database
+    # again (security hardening S3). 0 = ask on every request.
+    SESSION_CHECK_CACHE_SECONDS: int = Field(default=30, ge=0, le=300)
 
     # Database
     # Secret: the URLs carry the database password. Read with .get_secret_value().

@@ -37,6 +37,7 @@ from app.modules.authentication.repository import (
     hash_token_id,
 )
 from app.modules.authentication.schemas import TokenResponse
+from app.modules.authentication.sessions import forget_session
 from app.modules.chefs.models import Chef
 from app.modules.chefs.repository import ChefRepository
 from app.shared.enums import AuditEventType
@@ -254,7 +255,9 @@ class AuthenticationService:
         return await self._issue_token_pair(chef, parent=stored)
 
     async def logout(self, raw_refresh_token: str) -> None:
-        """Revoke the token's whole family: every token issued since that sign-in."""
+        """End the sign-in: revoke the token's whole family (every token issued since that
+        sign-in). Its access tokens carry the family as their session id, so they stop working
+        at once too (security hardening S3)."""
         try:
             payload = decode_token(raw_refresh_token, expected_type=TOKEN_TYPE_REFRESH)
         except UnauthorizedError:
@@ -267,10 +270,12 @@ class AuthenticationService:
         if stored is None:
             return
         await self._token_repo.revoke_chain(stored)
+        forget_session(chain_id(stored))
         await AuditService(self._db).record(AuditEventType.AUTH_LOGOUT, actor_id=stored.chef_id)
 
     async def _revoke_reused(self, stored: RefreshToken) -> None:
         await self._token_repo.revoke_chain(stored)
+        forget_session(chain_id(stored))
         logger.warning("refresh_token_reused", chef_id=str(stored.chef_id))
         await AuditService(self._db).record(
             AuditEventType.AUTH_TOKEN_REUSED,
@@ -285,18 +290,21 @@ class AuthenticationService:
         is_new_account: bool = False,
     ) -> TokenResponse:
         chef_id_str = str(chef.id)
-        access = create_access_token(chef_id_str)
+        token_id = uuid.uuid4()
+        family_id = chain_id(parent) if parent is not None else token_id
+        # The access token names its sign-in (session id = refresh token family), so signing
+        # out ends it at once (security hardening S3).
+        access = create_access_token(chef_id_str, {"sid": str(family_id)})
 
         raw_refresh = create_refresh_token(chef_id_str)
         refresh_payload = decode_token(raw_refresh, expected_type=TOKEN_TYPE_REFRESH)
 
-        token_id = uuid.uuid4()
         stored_token = RefreshToken(
             id=token_id,
             jti=hash_token_id(refresh_payload["jti"]),
             chef_id=chef.id,
             expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
-            family_id=chain_id(parent) if parent is not None else token_id,
+            family_id=family_id,
         )
         await self._token_repo.create(stored_token)
         if parent is not None:
