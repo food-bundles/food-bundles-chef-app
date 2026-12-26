@@ -37,10 +37,20 @@ import { CommandSummaryCard } from '@/features/commands/CommandCard';
 import { ProfileSyncBanner } from '@/features/authentication/ProfileSyncBanner';
 import { CardSkeleton } from '@/components/feedback/LoadingSkeleton';
 import { AppButton } from '@/components/ui/AppButton';
-import { FAB_CLEARANCE, FloatingAIButton } from '@/components/ui/FloatingAIButton';
+import { FAB_TOP, FloatingAIButton } from '@/components/ui/FloatingAIButton';
 import { formatDayShort } from '@/lib/format';
+import { scrollEndPadding } from '@/lib/scroll-layout';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, spacing } from '@/lib/theme';
+
+/**
+ * Space after the last card (device bug B4): once scrolled to the end, the last card sits 48 pt
+ * above the AI button's top edge, so the button never hides it.
+ */
+const END_PADDING = scrollEndPadding(
+  [{ visible: FEATURES.assistant, top: FAB_TOP }],
+  spacing['2xl'],
+);
 
 /**
  * Home (round 3, R6): the header, one pill per enabled feature (the one for the time of day
@@ -115,10 +125,7 @@ export default function HomeScreen() {
         onSettings={() => router.push('/(app)/settings')}
       />
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: (FEATURES.assistant ? FAB_CLEARANCE : 0) + spacing.lg },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: END_PADDING }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -134,6 +141,7 @@ export default function HomeScreen() {
           selected={tabs.selected}
           recommended={tabs.recommended}
           onSelect={tabs.select}
+          edgeInset={spacing.md}
         />
         <Text style={[styles.dateLine, { color: tk.textMuted }]}>{dateLine}</Text>
         <TabContent tab={tabs.selected} home={home} lastCountAt={history.data?.last_count_at} />
