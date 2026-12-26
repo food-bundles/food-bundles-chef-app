@@ -1,7 +1,9 @@
 import type { z } from 'zod';
+import { reportServerStatus } from '@/api/app-version-gate';
 import { API_BASE_URL } from '@/api/config';
 import { ApiError } from '@/api/errors';
 import { getAccessToken, request } from '@/api/http-client';
+import { appClientHeaders } from '@/lib/app-client';
 import { hasAiConsent } from './consent';
 import type { PreparedImage } from './image-prep';
 
@@ -163,6 +165,9 @@ function sendMultipart(
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('X-Request-ID', requestId);
     xhr.setRequestHeader('Accept-Language', opts.language);
+    for (const [name, value] of Object.entries(appClientHeaders())) {
+      xhr.setRequestHeader(name, value);
+    }
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.timeout = opts.timeoutMs;
 
@@ -171,6 +176,7 @@ function sendMultipart(
     };
     xhr.upload.onload = () => opts.onUploaded?.();
     xhr.onload = () => {
+      reportServerStatus(xhr.status);
       let body: unknown = null;
       try {
         body = JSON.parse(xhr.responseText);

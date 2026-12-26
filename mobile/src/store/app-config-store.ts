@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { fetchAppConfig, type AppConfig } from '@/api/app-config-api';
+import { setUpgradeRequiredHandler } from '@/api/app-version-gate';
 import { persistStorage } from '@/lib/persist-storage';
 
 /** At most one read per minute, however often the app comes back to the foreground. */
@@ -102,6 +103,9 @@ export const useAppConfigStore = create<AppConfigState>()(
     },
   ),
 );
+
+// A 426 to any chef server request shows "Update required" (security hardening S2.4).
+setUpgradeRequiredHandler(() => useAppConfigStore.getState().markRefusedByServer());
 
 /** Whether the chef server has turned ordering through Food Bundles on (off until it says so). */
 export function useFbOrderingSwitch(): boolean {

@@ -1,3 +1,4 @@
+import { appClientHeaders } from '@/lib/app-client';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 import { ApiError, responseToApiError, throwToApiError } from './errors';
 
@@ -53,6 +54,7 @@ export interface WriteOptions {
  *
  * - Prepends API_BASE_URL
  * - Sets Content-Type: application/json and Accept: application/json
+ * - Sends X-App-Version and X-App-Platform (security hardening S2.4)
  * - Injects Authorization: Bearer <access_token> unless skipAuth
  * - Enforces REQUEST_TIMEOUT_MS via AbortController
  * - On 401 (and !skipRefresh): gets a valid token (one refresh shared by all waiting calls),
@@ -194,6 +196,7 @@ async function executeRequest(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    ...appClientHeaders(),
     ...extraHeaders,
   };
   if (accessToken) {
@@ -222,7 +225,11 @@ async function refreshAccessToken(refreshToken: string): Promise<{ access_token:
   try {
     const response = await fetch(`${API_BASE_URL}/auth/token/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...appClientHeaders(),
+      },
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: controller.signal,
     });

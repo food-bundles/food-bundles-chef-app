@@ -5,6 +5,7 @@ import { useKitchenStore } from '@/store/kitchen-store';
 import { flushPendingMutations } from '@/services/sync/sync-service';
 import { queuedOutcome } from '@/services/sync/queued-outcome';
 import { API_BASE_URL } from '@/api/config';
+import { appClientHeaders } from '@/lib/app-client';
 
 export type SyncPhase = 'idle' | 'pending' | 'syncing' | 'failed' | 'conflict';
 
@@ -28,7 +29,11 @@ interface QueueCounts {
 /** Attempt a fetch to the backend base URL to check connectivity. */
 export async function isReachable(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, { method: 'HEAD', signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${API_BASE_URL}/health`, {
+      method: 'HEAD',
+      headers: appClientHeaders(),
+      signal: AbortSignal.timeout(4000),
+    });
     return res.ok || res.status < 500;
   } catch {
     return false;

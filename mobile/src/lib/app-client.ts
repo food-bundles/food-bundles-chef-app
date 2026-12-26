@@ -14,13 +14,28 @@ export function appVersion(): string {
 }
 
 /** The platform sent to the chef server with every request (X-App-Platform). */
-export function appPlatform(): AppPlatform {
-  switch (Platform.OS) {
+export function appPlatform(os: string = Platform.OS): AppPlatform {
+  switch (os) {
     case 'android':
     case 'ios':
     case 'web':
-      return Platform.OS;
+      return os;
     default:
       return 'other';
   }
+}
+
+/**
+ * Headers sent with every chef server request (security hardening S2.4): the app version, when
+ * it can be read, and the platform. The server logs the version mix and may answer 426 to
+ * versions it no longer accepts.
+ */
+export function appClientHeaders(
+  version: string = appVersion(),
+  platform: AppPlatform = appPlatform(),
+): Record<string, string> {
+  return {
+    ...(version ? { 'X-App-Version': version } : {}),
+    'X-App-Platform': platform,
+  };
 }

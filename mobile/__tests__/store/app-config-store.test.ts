@@ -1,4 +1,5 @@
 import type { AppConfig } from '@/api/app-config-api';
+import { reportServerStatus } from '@/api/app-version-gate';
 import { persistStorage } from '@/lib/persist-storage';
 import { useAppConfigStore } from '@/store/app-config-store';
 
@@ -86,6 +87,13 @@ describe('banner and server refusal', () => {
 
   it('records a 426 from the server', () => {
     useAppConfigStore.getState().markRefusedByServer();
+    expect(useAppConfigStore.getState().refusedByServer).toBe(true);
+  });
+
+  it('a 426 answer to any request marks this version as refused', () => {
+    reportServerStatus(500);
+    expect(useAppConfigStore.getState().refusedByServer).toBe(false);
+    reportServerStatus(426);
     expect(useAppConfigStore.getState().refusedByServer).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { appClientHeaders } from '@/lib/app-client';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 import { responseToApiError, throwToApiError } from './errors';
 import { getAccessToken } from './http-client';
@@ -112,7 +113,7 @@ async function _postMultipart<T>(
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: { ...appClientHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: form,
       signal: controller.signal,
     });
