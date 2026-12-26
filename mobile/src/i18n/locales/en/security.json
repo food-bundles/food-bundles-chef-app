@@ -60,5 +60,20 @@
     "wrongPinsLeft": "Tries left before an SMS code is needed: {{count}}",
     "pinSignedOutTitle": "Signed out",
     "pinSignedOutBody": "Too many wrong PINs. Sign in again with an SMS code."
+  },
+  "appUpdate": {
+    "bannerText": "A new version of the app is available.",
+    "bannerAction": "Update",
+    "bannerDismiss": "Hide this message",
+    "requiredTitle": "Update required",
+    "requiredBody": "This version of the app is no longer supported. Update it to keep working.",
+    "unsentWaiting_one": "{{count}} change on this phone has not been sent yet.",
+    "unsentWaiting_other": "{{count}} changes on this phone have not been sent yet.",
+    "sendFirst": "Send my unsent changes first",
+    "sentAll": "All your changes were sent. You can update now.",
+    "sendFailed": "Some changes could not be sent. Check your connection and try again.",
+    "storeButton": "Update now",
+    "noStoreLink": "Open the App Store and update the app.",
+    "checkAgain": "Check again"
   }
 }

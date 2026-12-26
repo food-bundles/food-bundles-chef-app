@@ -26,6 +26,7 @@ import i18n from '@/i18n';
 import { restoreLanguage } from '@/i18n/language';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
+import { AppUpdateHost } from '@/features/app-update/AppUpdateHost';
 import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 
@@ -138,6 +139,8 @@ function AppShell() {
           <AiNoticeHost />
           {/* "Welcome back, <name>" after a returning chef's sign-in code (device bug B1). */}
           <SignInGreetingHost />
+          {/* Reads the server's app config; "Update required" above everything (S2). */}
+          <AppUpdateHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>

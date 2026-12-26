@@ -60,5 +60,20 @@
     "wrongPinsLeft": "Essais restants avant qu’un code SMS soit nécessaire : {{count}}",
     "pinSignedOutTitle": "Déconnecté",
     "pinSignedOutBody": "Trop de codes PIN erronés. Reconnectez-vous avec un code SMS."
+  },
+  "appUpdate": {
+    "bannerText": "Une nouvelle version de l'application est disponible.",
+    "bannerAction": "Mettre à jour",
+    "bannerDismiss": "Masquer ce message",
+    "requiredTitle": "Mise à jour requise",
+    "requiredBody": "Cette version de l'application n'est plus prise en charge. Mettez-la à jour pour continuer.",
+    "unsentWaiting_one": "{{count}} modification sur ce téléphone n'a pas encore été envoyée.",
+    "unsentWaiting_other": "{{count}} modifications sur ce téléphone n'ont pas encore été envoyées.",
+    "sendFirst": "Envoyer d'abord mes modifications",
+    "sentAll": "Toutes vos modifications ont été envoyées. Vous pouvez mettre à jour.",
+    "sendFailed": "Certaines modifications n'ont pas pu être envoyées. Vérifiez votre connexion et réessayez.",
+    "storeButton": "Mettre à jour",
+    "noStoreLink": "Ouvrez l'App Store et mettez l'application à jour.",
+    "checkAgain": "Vérifier à nouveau"
   }
 }

@@ -35,6 +35,7 @@ import {
 } from '@/features/home/HomeSummaries';
 import { CommandSummaryCard } from '@/features/commands/CommandCard';
 import { ProfileSyncBanner } from '@/features/authentication/ProfileSyncBanner';
+import { UpdateBanner } from '@/features/app-update/UpdateBanner';
 import { CardSkeleton } from '@/components/feedback/LoadingSkeleton';
 import { AppButton } from '@/components/ui/AppButton';
 import { FAB_TOP, FloatingAIButton } from '@/components/ui/FloatingAIButton';
@@ -135,6 +136,7 @@ export default function HomeScreen() {
           />
         }
       >
+        <UpdateBanner />
         <ProfileSyncBanner />
         <HomeTabPills
           tabs={enabledTabs}
