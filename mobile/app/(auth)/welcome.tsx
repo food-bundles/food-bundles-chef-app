@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { AppPressable } from '@/components/ui/AppPressable';
+import { forgetAccountOnDevice, keptChangesOf } from '@/features/authentication/forget-account';
 import { useRememberedChef, type RememberedChef } from '@/features/authentication/remembered-chef';
 import { useSessionStore } from '@/store/session-store';
 import { authPalette, colors } from '@/lib/theme';
@@ -47,19 +48,23 @@ export default function WelcomeScreen() {
     else openPhone('signin', true);
   };
 
-  const confirmRemove = (chef: RememberedChef) =>
+  // Changes this chef kept at sign-out are deleted too, and the warning says so (S4).
+  const confirmRemove = async (chef: RememberedChef) => {
+    const kept = await keptChangesOf(chef.chefId);
+    const body = t('auth.removeAccountBody', { who: whoLabel(chef) });
     Alert.alert(
       t('auth.removeAccountTitle'),
-      t('auth.removeAccountBody', { who: whoLabel(chef) }),
+      kept > 0 ? `${body}\n\n${t('signOutFlow.removeUnsent', { count: kept })}` : body,
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('auth.removeAccountAction'),
           style: 'destructive',
-          onPress: () => void useRememberedChef.getState().forget(),
+          onPress: () => void forgetAccountOnDevice(chef.chefId),
         },
       ],
     );
+  };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -154,7 +159,7 @@ export default function WelcomeScreen() {
             <WelcomeLink label={t('auth.useDifferentNumber')} onPress={() => openPhone('signin')} />
             <WelcomeLink
               label={t('auth.removeAccountFromDevice')}
-              onPress={() => confirmRemove(remembered)}
+              onPress={() => void confirmRemove(remembered)}
               muted
             />
           </>

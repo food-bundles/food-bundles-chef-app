@@ -75,5 +75,20 @@
     "storeButton": "Mettre à jour",
     "noStoreLink": "Ouvrez l'App Store et mettez l'application à jour.",
     "checkAgain": "Vérifier à nouveau"
+  },
+  "signOutFlow": {
+    "sending": "Envoi de vos modifications…",
+    "signingOut": "Déconnexion…",
+    "unsentTitle": "Modifications non envoyées",
+    "unsentBody_one": "{{count}} modification sur ce téléphone n'a pas encore été envoyée. Si vous la gardez, elle reste sur ce téléphone, cachée aux autres personnes, et elle est envoyée à votre prochaine connexion ; elle est supprimée au bout de 30 jours. Si vous la supprimez, elle ne pourra pas être récupérée.",
+    "unsentBody_other": "{{count}} modifications sur ce téléphone n'ont pas encore été envoyées. Si vous les gardez, elles restent sur ce téléphone, cachées aux autres personnes, et elles sont envoyées à votre prochaine connexion ; elles sont supprimées au bout de 30 jours. Si vous les supprimez, elles ne pourront pas être récupérées.",
+    "keep_one": "La garder pour moi",
+    "keep_other": "Les garder pour moi",
+    "delete_one": "La supprimer",
+    "delete_other": "Les supprimer",
+    "removeBody": "Tout ce que ce compte garde sur ce téléphone est supprimé : votre nom et votre numéro, les brouillons et les données enregistrées. Votre compte et vos cuisines sur le serveur ne sont pas supprimés.",
+    "removeUnsent_one": "{{count}} modification pas encore envoyée est aussi supprimée et ne pourra pas être récupérée.",
+    "removeUnsent_other": "{{count}} modifications pas encore envoyées sont aussi supprimées et ne pourront pas être récupérées.",
+    "removeConfirm": "Tout supprimer"
   }
 }

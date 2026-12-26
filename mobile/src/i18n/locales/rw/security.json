@@ -75,5 +75,20 @@
     "storeButton": "Vugurura ubu",
     "noStoreLink": "Fungura App Store uvugurure porogaramu.",
     "checkAgain": "Ongera urebe"
+  },
+  "signOutFlow": {
+    "sending": "Turimo kohereza impinduka zawe…",
+    "signingOut": "Turimo gusohoka…",
+    "unsentTitle": "Impinduka zitaroherezwa",
+    "unsentBody_one": "Impinduka {{count}} kuri iyi telefone ntiroherezwa. Uyigumanye, iguma kuri iyi telefone, ntawundi uyibona, ikoherezwa niwongera kwinjira; isibwa nyuma y'iminsi 30. Uyisibye, ntishobora kugarurwa.",
+    "unsentBody_other": "Impinduka {{count}} kuri iyi telefone ntiziroherezwa. Uzigumanye, ziguma kuri iyi telefone, ntawundi uzibona, zikoherezwa niwongera kwinjira; zisibwa nyuma y'iminsi 30. Uzisibye, ntizishobora kugarurwa.",
+    "keep_one": "Yimbikire",
+    "keep_other": "Zimbikire",
+    "delete_one": "Yisibe",
+    "delete_other": "Zisibe",
+    "removeBody": "Ibyo iyi konti ibitse kuri iyi telefone byose birasibwa: izina ryawe na nimero ya telefone, ibyo utarangije n'amakuru yabitswe. Konti yawe n'ibikoni byawe kuri seriveri ntibisibwa.",
+    "removeUnsent_one": "Impinduka {{count}} itaroherezwa na yo irasibwa kandi ntishobora kugarurwa.",
+    "removeUnsent_other": "Impinduka {{count}} zitaroherezwa na zo zirasibwa kandi ntizishobora kugarurwa.",
+    "removeConfirm": "Siba byose"
   }
 }

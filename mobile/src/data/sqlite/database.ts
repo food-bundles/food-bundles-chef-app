@@ -4,7 +4,7 @@ import * as SQLite from 'expo-sqlite';
  * Schema version. Increment this when adding a new migration.
  * Never decrement or reuse a version number.
  */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const MIGRATIONS: Record<number, string[]> = {
   1: [
@@ -145,20 +145,39 @@ const MIGRATIONS: Record<number, string[]> = {
     `UPDATE order_line_items SET unit_price_minor = CAST(unit_price_rwf AS INTEGER), unit_price_currency = 'RWF'
        WHERE unit_price_rwf = CAST(unit_price_rwf AS INTEGER)`,
   ],
+  // v3 (security hardening S4): a queued change belongs to the chef who made it; another chef
+  // signed in on this phone never sees or sends it. `kept_at`: when its chef signed out and kept
+  // it (deleted 30 days later). Changes queued by older versions have no chef yet: the chef
+  // whose kitchen they belong to takes them over, and their 30 days start now.
+  3: [
+    `ALTER TABLE mutation_queue ADD COLUMN chef_id TEXT`,
+    `ALTER TABLE mutation_queue ADD COLUMN kept_at TEXT`,
+    `UPDATE mutation_queue SET kept_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    `CREATE INDEX IF NOT EXISTS idx_mutation_queue_chef ON mutation_queue (chef_id, kitchen_id)`,
+  ],
 };
 
-let _db: SQLite.SQLiteDatabase | null = null;
+let _db: Promise<SQLite.SQLiteDatabase> | null = null;
 
 /**
  * Opens (or returns the cached) SQLite database and runs pending migrations.
- * Safe to call multiple times — migrations are idempotent.
+ * Safe to call multiple times, also at the same time: every caller shares one opening, so the
+ * migrations never run twice at once. A failed opening is tried again by the next call.
  */
-export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
-  if (_db) return _db;
+export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
+  if (!_db) {
+    const opening = openAndMigrate();
+    _db = opening;
+    opening.catch(() => {
+      if (_db === opening) _db = null;
+    });
+  }
+  return _db;
+}
 
+async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync('food-bundles-chef.db');
   await runMigrations(db);
-  _db = db;
   return db;
 }
 

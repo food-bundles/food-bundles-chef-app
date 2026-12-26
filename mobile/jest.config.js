@@ -7,6 +7,8 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
     '^expo-sqlite/kv-store$': '<rootDir>/jest/kv-store-mock.ts',
+    // Real SQL in tests, on Node's built-in SQLite (security hardening S4).
+    '^expo-sqlite$': '<rootDir>/jest/expo-sqlite-mock.ts',
   },
   testMatch: ['**/__tests__/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
   collectCoverageFrom: [

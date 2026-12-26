@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Kitchen } from '@/domain/models/kitchen';
 import type { KitchenDto } from '@/api/kitchens-api';
+import { registerAccountReset } from '@/lib/account-reset';
 import { persistStorage } from '@/lib/persist-storage';
 
 /** The spec's sample service hours, used when the server sends none. */
@@ -38,6 +39,8 @@ interface KitchenState {
   updateKitchen: (dto: KitchenDto) => void;
   setActiveKitchen: (kitchen: Kitchen) => void;
   setHydrated: () => void;
+  /** Forget every kitchen (the chef signed out; security hardening S4). */
+  clear: () => void;
 }
 
 export const useKitchenStore = create<KitchenState>()(
@@ -69,6 +72,8 @@ export const useKitchenStore = create<KitchenState>()(
       setActiveKitchen: (kitchen) => set({ activeKitchen: kitchen }),
 
       setHydrated: () => set({ _hydrated: true }),
+
+      clear: () => set({ kitchens: [], activeKitchen: null }),
     }),
     {
       name: 'fb.chef.kitchens',
@@ -83,3 +88,6 @@ export const useKitchenStore = create<KitchenState>()(
     },
   ),
 );
+
+// The chef signed out: the next person never sees these kitchens (security hardening S4).
+registerAccountReset(() => useKitchenStore.getState().clear());

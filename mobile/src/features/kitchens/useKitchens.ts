@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSessionStore } from '@/store/session-store';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { queryKeys } from '@/api/query-keys';
+import { adoptOldChanges } from '@/services/sync/adopt-old-changes';
 import {
   listKitchens,
   createKitchen,
@@ -37,6 +38,8 @@ export function useKitchens() {
   useEffect(() => {
     if (query.data) {
       setKitchens(query.data);
+      // The server's list of this chef's kitchens: their old queued changes become theirs (S4).
+      void adoptOldChanges(query.data.map((k) => k.id));
     }
   }, [query.data, setKitchens]);
 

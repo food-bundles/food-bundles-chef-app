@@ -15,7 +15,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from '@/data/sqlite/database';
 import { useDataHydration } from '@/hooks/useDataHydration';
@@ -24,10 +24,12 @@ import { sessionTokenProvider, useSessionStore } from '@/store/session-store';
 import { initNotificationHandler } from '@/services/notifications';
 import i18n from '@/i18n';
 import { restoreLanguage } from '@/i18n/language';
+import { queryClient } from '@/lib/query-client';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
 import { AppUpdateHost } from '@/features/app-update/AppUpdateHost';
 import { PendingSignOutHost } from '@/features/authentication/PendingSignOutHost';
+import { SignOutProgressHost } from '@/features/authentication/SignOutProgressHost';
 import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 
@@ -35,15 +37,6 @@ SplashScreen.preventAutoHideAsync();
 
 setTokenProvider(sessionTokenProvider);
 initNotificationHandler();
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 1000 * 60 * 5,
-    },
-  },
-});
 
 /**
  * Last-resort crash screen. Users see a plain message and a way to try again;
@@ -144,6 +137,8 @@ function AppShell() {
           <AppUpdateHost />
           {/* Sends a sign-out made offline once the server can be reached (security S3). */}
           <PendingSignOutHost />
+          {/* "Sending your changes…" / "Signing out…" over every screen (security S4). */}
+          <SignOutProgressHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>

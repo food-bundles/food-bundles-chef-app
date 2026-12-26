@@ -1,8 +1,15 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import type { TokenProvider } from '@/api/http-client';
+import { setQueueOwner } from '@/data/queue-owner';
 import { locksAtLaunch } from '@/domain/rules/pin-lock';
 import { clearAllChats } from '@/features/agent/chat-history';
+import {
+  purgeExpiredKeptChanges,
+  resumeKeptChanges,
+  wipeLocalAccountData,
+  type UnsentChoice,
+} from '@/features/authentication/local-data';
 import { endServerSession } from '@/features/authentication/pending-revocations';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
@@ -61,6 +68,11 @@ export type SessionSource = 'restored' | 'signed-in';
 export interface SignOutOptions {
   /** "Remove this account from this device": also forget the remembered name and phone. */
   forgetDevice?: boolean;
+  /**
+   * The changes that could not be sent: kept for this chef (the default; hidden from anyone
+   * else, sent at their next sign-in, deleted after 30 days) or deleted (security hardening S4).
+   */
+  unsent?: UnsentChoice;
 }
 
 // ── Store shape ──────────────────────────────────────────────────────────────
@@ -90,9 +102,10 @@ interface SessionState {
 
   /**
    * Signs out on this phone: the server ends this sign-in first (waited for a few seconds at
-   * most; without an answer the sign-out is kept and sent later), then the tokens, the PIN,
-   * chats, drafts and the Food Bundles connection are removed. The remembered name and phone
-   * stay for Welcome unless `forgetDevice` is set.
+   * most; without an answer the sign-out is kept and sent later), then this account's data is
+   * removed from the phone: tokens, PIN, chats, drafts, kitchens, cached data and the Food
+   * Bundles connection (security hardening S4). Unsent changes are kept for this chef or
+   * deleted (`unsent`). The remembered name and phone stay for Welcome unless `forgetDevice`.
    */
   signOut(options?: SignOutOptions): Promise<void>;
 
@@ -113,6 +126,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
 
   async initSession() {
     set({ isRestoring: true });
+    // Changes kept at a sign-out more than 30 days ago go (security hardening S4).
+    void purgeExpiredKeptChanges();
     try {
       const [accessToken, refreshToken] = await Promise.all([
         SecureStore.getItemAsync(KEY_ACCESS_TOKEN),
@@ -146,6 +161,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         if (locksAtLaunch('restored', await hasPasscode(chefId))) {
           useInactivityStore.getState().lock();
         }
+        setQueueOwner(chefId);
         set({
           chef: { id: chefId, phoneNumber: '', name: null, country: null },
           isAuthenticated: true,
@@ -165,6 +181,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       SecureStore.setItemAsync(KEY_ACCESS_TOKEN, accessToken),
       SecureStore.setItemAsync(KEY_REFRESH_TOKEN, refreshToken),
     ]);
+    // Security hardening S4: the queue shows and sends this chef's changes only, and the
+    // changes they kept at their last sign-out come back.
+    setQueueOwner(chef.id);
+    await resumeKeptChanges(chef.id);
     set({ chef, isAuthenticated: true, sessionSource: 'signed-in' });
     rememberChef(chef);
   },
@@ -184,7 +204,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     // working at once. Without an answer the token is kept in secure storage and the sign-out
     // is sent later (endServerSession never throws). The phone is cleared either way.
     if (refreshToken) await endServerSession(refreshToken);
-    await endLocalSession(get().chef?.id ?? null);
+    await endLocalSession(get().chef?.id ?? null, options?.unsent ?? 'keep');
     set({ chef: null, isAuthenticated: false, sessionSource: null });
     if (options?.forgetDevice) await useRememberedChef.getState().forget();
   },
@@ -207,6 +227,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     // Update chef id in case it changed (should not happen, but be safe).
     const payload = decodeJwtPayload(accessToken);
     if (payload?.sub) {
+      setQueueOwner(payload.sub);
       set((s) => ({
         chef: s.chef
           ? { ...s.chef, id: payload.sub }
@@ -218,7 +239,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
 
   async onAuthFailure() {
     // The server refused this session: end it on the phone (no logout call, it is already over).
-    await endLocalSession(get().chef?.id ?? null);
+    // Unsent changes are kept for this chef (assumption D3's default).
+    await endLocalSession(get().chef?.id ?? null, 'keep');
     set({ chef: null, isAuthenticated: false, sessionSource: null });
   },
 }));
@@ -240,8 +262,11 @@ async function readSecure(key: string): Promise<string | null> {
   }
 }
 
-/** Everything a session leaves on the phone, except the remembered name and phone. */
-async function endLocalSession(chefId: string | null): Promise<void> {
+/**
+ * Everything a session leaves on the phone, except the remembered name and phone, and this
+ * chef's unsent changes when they are kept.
+ */
+async function endLocalSession(chefId: string | null, unsent: UnsentChoice): Promise<void> {
   await clearTokens();
   // The PIN only opens this sign-in: the next sign-in (with an SMS code) offers it again.
   if (chefId) {
@@ -258,6 +283,10 @@ async function endLocalSession(chefId: string | null): Promise<void> {
   useCommandDraftStore.getState().clearAll();
   // The Food Bundles connection belongs to this chef: never leave it for the next account.
   await useFbSessionStore.getState().clear();
+  // Security hardening S4: nothing of this chef is shown or sent for the next person (queue,
+  // kitchens, drafts, cached data, saved keys); unsent changes are kept for them or deleted.
+  setQueueOwner(null);
+  await wipeLocalAccountData({ chefId, unsent });
 }
 
 // ── TokenProvider adapter (passed to setTokenProvider at startup) ─────────────

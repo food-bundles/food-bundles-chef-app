@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { registerAccountReset } from '@/lib/account-reset';
 import { persistStorage } from '@/lib/persist-storage';
 
 export interface KitchenDraft {
@@ -54,3 +55,6 @@ export const useKitchenDraftStore = create<KitchenDraftStore>()(
     }
   )
 );
+
+// The chef signed out: the next person never sees this draft (security hardening S4).
+registerAccountReset(() => useKitchenDraftStore.getState().clearDraft());

@@ -204,6 +204,26 @@ export function flushPendingProfile(): Promise<void> {
   return inFlight;
 }
 
+/** Whether a profile change of this chef is still waiting to be sent (security hardening S4). */
+export async function hasPendingProfileFor(chefId: string): Promise<boolean> {
+  const pending = await readPending();
+  return pending !== null && pending.chefId === chefId && Object.keys(pending.patch).length > 0;
+}
+
+/** Forget this chef's waiting profile change ("Remove this account from this device", S4). */
+export async function discardPendingProfileFor(chefId: string): Promise<void> {
+  const pending = await readPending();
+  if (pending?.chefId === chefId) await clearPending();
+}
+
+/**
+ * One quick try to send the waiting profile change, without the retries (before signing out;
+ * security hardening S4). What could not be sent stays waiting. Never throws.
+ */
+export async function sendPendingProfileNow(): Promise<void> {
+  await flushPendingOnce({ ...liveDeps, retry: { delaysMs: [] } });
+}
+
 /**
  * Keep a profile change on the phone and send it in the background. Never throws and never
  * waits for the network: the caller moves on at once.

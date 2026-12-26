@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { registerAccountReset } from '@/lib/account-reset';
 import { persistStorage } from '@/lib/persist-storage';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useSessionStore } from '@/store/session-store';
@@ -80,6 +81,9 @@ export const useRequisitionDraft = create<DraftState>()(
     },
   ),
 );
+
+// The chef signed out: the next person never sees this draft (security hardening S4).
+registerAccountReset(() => useRequisitionDraft.getState().clear());
 
 /** Draft lines from the server suggestion. */
 export function draftFromSuggestion(dto: RequisitionDto): DraftReqLine[] {

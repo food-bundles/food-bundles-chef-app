@@ -23,6 +23,7 @@ import {
   rememberAcceptanceFromServer,
 } from '@/features/ai/consent';
 import { isSupportedLanguage, type SupportedLanguage } from '@/i18n/device-language';
+import { adoptOldChanges } from '@/services/sync/adopt-old-changes';
 import { currentLanguage, setAppLanguage } from '@/i18n/language';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { loadCachedOnboarding, saveCachedOnboarding } from '@/store/onboarding-store';
@@ -106,6 +107,7 @@ export async function resolveStartRoute(mode: StartMode = 'start'): Promise<Star
     );
     await applyProfile(profile);
     useKitchenStore.getState().setKitchens(kitchens);
+    void adoptOldChanges(kitchens.map((k) => k.id));
 
     const noticeOnServer = Boolean(profile.ai_disclosure_accepted_at);
     const noticeOnPhone = await hasAiConsent();
