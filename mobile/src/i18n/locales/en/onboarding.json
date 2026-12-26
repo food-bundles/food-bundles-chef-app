@@ -36,7 +36,8 @@
     "featuresTitle": "What do you want to use?",
     "featuresSubtitle": "Stock and Requisition are on. You can change this later in Settings > Features.",
     "profileNotSaved": "Your choices are saved on this phone but not on the server yet. We keep trying.",
-    "profileRetryHint": "Tries to save your profile on the server now"
+    "profileRetryHint": "Tries to save your profile on the server now",
+    "createProfileTitle": "Create your profile"
   },
   "startGate": {
     "loading": "Loading your kitchen…",

@@ -26,6 +26,7 @@ import i18n from '@/i18n';
 import { restoreLanguage } from '@/i18n/language';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
+import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -134,6 +135,8 @@ function AppShell() {
           />
           {/* The AI notice, shown when an AI feature is tapped before it was accepted. */}
           <AiNoticeHost />
+          {/* "Welcome back, <name>" after a returning chef's sign-in code (device bug B1). */}
+          <SignInGreetingHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>

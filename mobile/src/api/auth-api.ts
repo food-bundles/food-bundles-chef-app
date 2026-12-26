@@ -22,6 +22,11 @@ export interface TokenResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
+  /**
+   * True only on the sign-in that created the account (device bug B1), told after a correct
+   * code so the number's registration is never revealed before it. Older servers omit it.
+   */
+  is_new_account?: boolean;
 }
 
 export interface RefreshBody {

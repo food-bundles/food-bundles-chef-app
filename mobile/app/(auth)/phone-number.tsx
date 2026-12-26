@@ -31,6 +31,8 @@ export default function PhoneNumberScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
+  // The number whose SMS failed: its code may be in the account's email (device bug B1).
+  const [smsFailedFor, setSmsFailedFor] = useState<string | null>(null);
 
   const isValid = isPhonePotentiallyValid(phone, country);
 
@@ -40,6 +42,7 @@ export default function PhoneNumberScreen() {
       return;
     }
     setError(null);
+    setSmsFailedFor(null);
 
     const validation = validateAndFormatPhone(phone, country);
     if (!validation.e164) {
@@ -66,7 +69,10 @@ export default function PhoneNumberScreen() {
           params: { phone: validation.e164, countryIso: country.iso, recent: '1' },
         });
       } else if (err instanceof ApiError && err.errorCode === 'OTP_DELIVERY_FAILED') {
-        setError(t('auth.deliveryFailed'));
+        // Every number gets this same answer (it never reveals an account): a code exists and
+        // went to the account's email if it has one.
+        setSmsFailedFor(validation.e164);
+        setError(t('auth.smsFailedMaybeEmail'));
       } else if (err instanceof ApiError) {
         switch (err.kind) {
           case 'rate_limit':
@@ -128,6 +134,7 @@ export default function PhoneNumberScreen() {
             onChangeText={(v) => {
               setPhone(v);
               setError(null);
+              setSmsFailedFor(null);
             }}
             placeholder={t('auth.phonePlaceholder')}
             placeholderTextColor={authPalette.muted}
@@ -138,6 +145,21 @@ export default function PhoneNumberScreen() {
           />
         </View>
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {smsFailedFor ? (
+          <AppPressable
+            onPress={() =>
+              router.push({
+                pathname: '/(auth)/verify-otp',
+                params: { phone: smsFailedFor, countryIso: country.iso, smsFailed: '1' },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.enterCode')}
+            style={styles.linkBtn}
+          >
+            <Text style={styles.linkText}>{t('auth.enterCode')}</Text>
+          </AppPressable>
+        ) : null}
       </ScrollView>
 
       {/* CTA */}
@@ -260,6 +282,17 @@ const styles = StyleSheet.create({
     color: authPalette.error,
     fontSize: 13,
     marginTop: 10,
+  },
+  linkBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  linkText: {
+    color: colors.action,
+    fontSize: 15,
+    fontWeight: '700',
   },
   cta: {
     paddingHorizontal: 24,
