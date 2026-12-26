@@ -34,7 +34,9 @@
     "connectRestaurantLater": "Ukorera resitora iri kuri Food Bundles? Uzashobora guhuza konti yayo nyuma muri Igenamiterere.",
     "stepFeatures": "Ibikorwa",
     "featuresTitle": "Ni iki ushaka gukoresha?",
-    "featuresSubtitle": "Ububiko n'Ibisabwa birakora. Ushobora kubihindura nyuma muri Igenamiterere > Ibikorwa."
+    "featuresSubtitle": "Ububiko n'Ibisabwa birakora. Ushobora kubihindura nyuma muri Igenamiterere > Ibikorwa.",
+    "profileNotSaved": "Ibyo wahisemo byabitswe kuri iyi telefone ariko ntibiragera kuri seriveri. Turakomeza kugerageza.",
+    "profileRetryHint": "Ugerageza nonaha kubika umwirondoro wawe kuri seriveri"
   },
   "startGate": {
     "loading": "Turimo gufungura igikoni cyawe…",

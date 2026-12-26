@@ -34,7 +34,9 @@
     "connectRestaurantLater": "Vous travaillez pour un restaurant sur Food Bundles ? Vous pourrez connecter son compte plus tard dans les Paramètres.",
     "stepFeatures": "Fonctionnalités",
     "featuresTitle": "Que voulez-vous utiliser ?",
-    "featuresSubtitle": "Stock et Réquisition sont activés. Vous pourrez changer cela plus tard dans Paramètres > Fonctionnalités."
+    "featuresSubtitle": "Stock et Réquisition sont activés. Vous pourrez changer cela plus tard dans Paramètres > Fonctionnalités.",
+    "profileNotSaved": "Vos choix sont enregistrés sur ce téléphone, mais pas encore sur le serveur. Nous réessayons.",
+    "profileRetryHint": "Essaie maintenant d'enregistrer votre profil sur le serveur"
   },
   "startGate": {
     "loading": "Chargement de votre cuisine…",

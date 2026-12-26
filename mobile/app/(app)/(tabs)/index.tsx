@@ -34,6 +34,7 @@ import {
   StockSummaryCard,
 } from '@/features/home/HomeSummaries';
 import { CommandSummaryCard } from '@/features/commands/CommandCard';
+import { ProfileSyncBanner } from '@/features/authentication/ProfileSyncBanner';
 import { CardSkeleton } from '@/components/feedback/LoadingSkeleton';
 import { AppButton } from '@/components/ui/AppButton';
 import { FAB_CLEARANCE, FloatingAIButton } from '@/components/ui/FloatingAIButton';
@@ -127,6 +128,7 @@ export default function HomeScreen() {
           />
         }
       >
+        <ProfileSyncBanner />
         <HomeTabPills
           tabs={enabledTabs}
           selected={tabs.selected}

@@ -34,7 +34,9 @@
     "connectRestaurantLater": "Work for a restaurant on Food Bundles? You can connect its account later in Settings.",
     "stepFeatures": "Features",
     "featuresTitle": "What do you want to use?",
-    "featuresSubtitle": "Stock and Requisition are on. You can change this later in Settings > Features."
+    "featuresSubtitle": "Stock and Requisition are on. You can change this later in Settings > Features.",
+    "profileNotSaved": "Your choices are saved on this phone but not on the server yet. We keep trying.",
+    "profileRetryHint": "Tries to save your profile on the server now"
   },
   "startGate": {
     "loading": "Loading your kitchen…",
