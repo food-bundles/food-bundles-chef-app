@@ -261,6 +261,29 @@ class Settings(BaseSettings):
     PUSH_NOTIFICATIONS_PROVIDER: Literal["mock", "expo"] = "mock"
     EXPO_ACCESS_TOKEN: SecretStr = SecretStr("")
 
+    # ── App versions and server switches (security hardening S2) ──────────────
+    # Served by the public GET /api/v1/app/config. Empty version = no prompt.
+    # Below MIN_APP_VERSION the app shows "Update required" (only builds that have the
+    # check: 1.0.1 and later); below RECOMMENDED_APP_VERSION a dismissible banner.
+    MIN_APP_VERSION: str = ""
+    RECOMMENDED_APP_VERSION: str = ""
+    # Ordering through Food Bundles in the app (checkout, My orders, Food Bundles products).
+    # Off until the owner turns it on after a supervised live order (assumption D2).
+    FB_ORDERING_ENABLED: bool = False
+    ANDROID_STORE_URL: str = "https://play.google.com/store/apps/details?id=com.foodbundles.chefapp"
+    # The App Store link needs the app's numeric id; empty = the app shows no store button.
+    IOS_STORE_URL: str = ""
+
+    @field_validator("MIN_APP_VERSION", "RECOMMENDED_APP_VERSION")
+    @classmethod
+    def check_app_version(cls, v: str) -> str:
+        from app.core.app_version import parse_app_version
+
+        text = v.strip()
+        if text and parse_app_version(text) is None:
+            raise ValueError("an app version is numbers and dots, like 1.0.1")
+        return text
+
     @property
     def is_development(self) -> bool:
         return self.APP_ENV == "development"
