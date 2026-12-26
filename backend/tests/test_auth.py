@@ -104,7 +104,15 @@ async def test_refresh_token(client: AsyncClient, monkeypatch) -> None:
     assert resp.status_code == 200
     new_tokens = resp.json()
     assert "access_token" in new_tokens
-    # Old refresh token is revoked — second use must fail
+    # The phone moves on with the new token...
+    resp_next = await client.post(
+        "/api/v1/auth/token/refresh",
+        json={"refresh_token": new_tokens["refresh_token"]},
+    )
+    assert resp_next.status_code == 200
+    # ...so the old token is a replaced one: using it again must fail (device bug B1). Using it
+    # again while the new token was never used is a lost answer and works: see
+    # test_auth_refresh_rotation.py.
     resp2 = await client.post(
         "/api/v1/auth/token/refresh",
         json={"refresh_token": tokens["refresh_token"]},

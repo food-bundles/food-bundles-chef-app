@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -29,7 +30,12 @@ from app.integrations.email.base import EmailProvider
 from app.integrations.sms.base import SmsProvider
 from app.modules.audit.service import AuditService
 from app.modules.authentication.models import OtpChallenge, RefreshToken
-from app.modules.authentication.repository import OtpRepository, RefreshTokenRepository
+from app.modules.authentication.repository import (
+    OtpRepository,
+    RefreshTokenRepository,
+    chain_id,
+    hash_token_id,
+)
 from app.modules.authentication.schemas import TokenResponse
 from app.modules.chefs.models import Chef
 from app.modules.chefs.repository import ChefRepository
@@ -46,6 +52,11 @@ class OtpDispatch:
 
     expires_in_seconds: int
     channels: list[OtpChannel]
+
+
+def _as_utc(value: datetime) -> datetime:
+    """SQLite (tests) returns naive datetimes; PostgreSQL returns aware ones."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 def _otp_email_text(code: str, expiry_seconds: int) -> str:
@@ -164,16 +175,37 @@ class AuthenticationService:
         return await self._issue_token_pair(chef)
 
     async def refresh_tokens(self, raw_refresh_token: str) -> TokenResponse:
+        """Exchange a refresh token for a new pair (rotation).
+
+        - Unknown, expired or revoked token: 401. A revoked token coming back (replaced or
+          signed out) also revokes its whole family.
+        - Token already exchanged whose successor was never used: the answer that carried the
+          successor was lost (weak network), so the successor is revoked and replaced. The chef
+          is not signed out by a lost answer.
+        - Token already exchanged whose successor was used: someone else holds an old token.
+          The whole family is revoked (both copies stop working) and the call gets 401.
+        """
         payload = decode_token(raw_refresh_token, expected_type=TOKEN_TYPE_REFRESH)
         jti = payload.get("jti")
         if not jti:
             raise UnauthorizedError("Refresh token missing jti.")
 
-        stored = await self._token_repo.get_by_jti(jti)
-        if stored is None:
+        stored = await self._token_repo.find(jti)
+        if stored is None or _as_utc(stored.expires_at) <= datetime.now(UTC):
             raise UnauthorizedError("Refresh token not found or revoked.")
-
-        await self._token_repo.revoke(jti)
+        if stored.revoked:
+            await self._revoke_reused(stored)
+            raise UnauthorizedError("Refresh token not found or revoked.")
+        if stored.rotated_at is not None:
+            successor = (
+                await self._token_repo.get(stored.replaced_by_id)
+                if stored.replaced_by_id is not None
+                else None
+            )
+            if successor is None or successor.revoked or successor.rotated_at is not None:
+                await self._revoke_reused(stored)
+                raise UnauthorizedError("Refresh token not found or revoked.")
+            await self._token_repo.revoke_id(successor.id)
 
         chef = await self._chef_repo.get_by_id(stored.chef_id)
         if chef is None:
@@ -183,32 +215,54 @@ class AuthenticationService:
             AuditEventType.AUTH_TOKEN_REFRESHED,
             actor_id=chef.id,
         )
-        return await self._issue_token_pair(chef)
+        return await self._issue_token_pair(chef, parent=stored)
 
     async def logout(self, raw_refresh_token: str) -> None:
+        """Revoke the token's whole family: every token issued since that sign-in."""
         try:
             payload = decode_token(raw_refresh_token, expected_type=TOKEN_TYPE_REFRESH)
         except UnauthorizedError:
             return  # already invalid; silently ignore
 
         jti = payload.get("jti")
-        if jti:
-            await self._token_repo.revoke(jti)
+        if not jti:
+            return
+        stored = await self._token_repo.find(jti)
+        if stored is None:
+            return
+        await self._token_repo.revoke_chain(stored)
+        await AuditService(self._db).record(AuditEventType.AUTH_LOGOUT, actor_id=stored.chef_id)
 
-    async def _issue_token_pair(self, chef: Chef) -> TokenResponse:
+    async def _revoke_reused(self, stored: RefreshToken) -> None:
+        await self._token_repo.revoke_chain(stored)
+        logger.warning("refresh_token_reused", chef_id=str(stored.chef_id))
+        await AuditService(self._db).record(
+            AuditEventType.AUTH_TOKEN_REUSED,
+            actor_id=stored.chef_id,
+        )
+
+    async def _issue_token_pair(
+        self,
+        chef: Chef,
+        *,
+        parent: RefreshToken | None = None,
+    ) -> TokenResponse:
         chef_id_str = str(chef.id)
         access = create_access_token(chef_id_str)
 
         raw_refresh = create_refresh_token(chef_id_str)
         refresh_payload = decode_token(raw_refresh, expected_type=TOKEN_TYPE_REFRESH)
-        jti = refresh_payload["jti"]
 
-        expires_at = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        token_id = uuid.uuid4()
         stored_token = RefreshToken(
-            jti=jti,
+            id=token_id,
+            jti=hash_token_id(refresh_payload["jti"]),
             chef_id=chef.id,
-            expires_at=expires_at,
+            expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+            family_id=chain_id(parent) if parent is not None else token_id,
         )
         await self._token_repo.create(stored_token)
+        if parent is not None:
+            await self._token_repo.mark_rotated(parent.id, token_id)
 
         return TokenResponse(access_token=access, refresh_token=raw_refresh)

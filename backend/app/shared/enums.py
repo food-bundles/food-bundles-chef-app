@@ -77,6 +77,7 @@ class AuditEventType(StrEnum):
     AUTH_LOGIN = "auth.login"
     AUTH_LOGOUT = "auth.logout"
     AUTH_TOKEN_REFRESHED = "auth.token_refreshed"  # nosec B105 - an audit event name, not a token
+    AUTH_TOKEN_REUSED = "auth.token_reused"  # nosec B105 - an audit event name, not a token
     KITCHEN_CREATED = "kitchen.created"
     KITCHEN_UPDATED = "kitchen.updated"
     KITCHEN_ARCHIVED = "kitchen.archived"

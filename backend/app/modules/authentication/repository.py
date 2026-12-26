@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.authentication.models import OtpChallenge, RefreshToken
@@ -58,6 +59,16 @@ class OtpRepository:
         )
 
 
+def hash_token_id(jti: str) -> str:
+    """SHA-256 (hex) of a refresh token's id: the form stored in the database."""
+    return hashlib.sha256(jti.encode("utf-8")).hexdigest()
+
+
+def chain_id(token: RefreshToken) -> uuid.UUID:
+    """The family a refresh token belongs to (a pre-family token is its own family)."""
+    return token.family_id or token.id
+
+
 class RefreshTokenRepository:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
@@ -67,19 +78,47 @@ class RefreshTokenRepository:
         await self._db.flush()
         return token
 
-    async def get_by_jti(self, jti: str) -> RefreshToken | None:
+    async def find(self, jti: str) -> RefreshToken | None:
+        """The stored row for a refresh token id in any state (revoked, rotated or expired).
+
+        Rows are stored by the SHA-256 of the id. Rows written before that change hold the raw
+        id and have no family; they keep working until they expire, so nobody is signed out by
+        the upgrade.
+        """
         result = await self._db.execute(
-            select(RefreshToken).where(
-                RefreshToken.jti == jti,
-                RefreshToken.revoked.is_(False),
-                RefreshToken.expires_at > datetime.now(UTC),
-            )
+            select(RefreshToken).where(RefreshToken.jti == hash_token_id(jti))
         )
+        stored = result.scalar_one_or_none()
+        if stored is not None:
+            return stored
+        legacy = await self._db.execute(
+            select(RefreshToken).where(RefreshToken.jti == jti, RefreshToken.family_id.is_(None))
+        )
+        return legacy.scalar_one_or_none()
+
+    async def get(self, token_id: uuid.UUID) -> RefreshToken | None:
+        result = await self._db.execute(select(RefreshToken).where(RefreshToken.id == token_id))
         return result.scalar_one_or_none()
 
-    async def revoke(self, jti: str) -> None:
+    async def mark_rotated(self, token_id: uuid.UUID, successor_id: uuid.UUID) -> None:
         await self._db.execute(
-            update(RefreshToken).where(RefreshToken.jti == jti).values(revoked=True)
+            update(RefreshToken)
+            .where(RefreshToken.id == token_id)
+            .values(rotated_at=datetime.now(UTC), replaced_by_id=successor_id)
+        )
+
+    async def revoke_id(self, token_id: uuid.UUID) -> None:
+        await self._db.execute(
+            update(RefreshToken).where(RefreshToken.id == token_id).values(revoked=True)
+        )
+
+    async def revoke_chain(self, token: RefreshToken) -> None:
+        """Revoke every token of the token's family (sign-out, or a replaced token reused)."""
+        family = chain_id(token)
+        await self._db.execute(
+            update(RefreshToken)
+            .where(or_(RefreshToken.family_id == family, RefreshToken.id == family))
+            .values(revoked=True)
         )
 
     async def revoke_all_for_chef(self, chef_id: uuid.UUID) -> None:
