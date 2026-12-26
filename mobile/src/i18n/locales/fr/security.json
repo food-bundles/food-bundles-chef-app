@@ -48,6 +48,17 @@
     "passcodeDisabled": "Non défini",
     "passcodeManagePrompt": "Gérez les réglages de votre code secret",
     "passcodeChange": "Modifier le code secret",
-    "passcodeRemove": "Supprimer le code secret"
+    "passcodeRemove": "Supprimer le code secret",
+    "pinOfferTitle": "Définissez un code PIN pour ouvrir l’application plus vite",
+    "pinOfferBody": "Vous n’aurez pas besoin de code SMS la prochaine fois.",
+    "pinOfferBiometrics": "Vous pourrez aussi l’ouvrir avec votre empreinte ou votre visage.",
+    "pinOfferSet": "Définir un code PIN",
+    "pinOfferSkip": "Passer",
+    "useBiometrics": "Utiliser l’empreinte ou le visage",
+    "biometricPrompt": "Déverrouiller l’application",
+    "usePin": "Utiliser le code PIN",
+    "wrongPinsLeft": "Essais restants avant qu’un code SMS soit nécessaire : {{count}}",
+    "pinSignedOutTitle": "Déconnecté",
+    "pinSignedOutBody": "Trop de codes PIN erronés. Reconnectez-vous avec un code SMS."
   }
 }

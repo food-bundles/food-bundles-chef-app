@@ -48,6 +48,17 @@
     "setUpNow": "Set Up Now",
     "notNow": "Not now",
     "lockWarningTitle": "Lock Warning",
-    "lockWarningMessage": "You have unsaved changes. Lock anyway?"
+    "lockWarningMessage": "You have unsaved changes. Lock anyway?",
+    "pinOfferTitle": "Set a PIN to open the app faster",
+    "pinOfferBody": "You will not need an SMS code next time.",
+    "pinOfferBiometrics": "You can also open the app with your fingerprint or face.",
+    "pinOfferSet": "Set a PIN",
+    "pinOfferSkip": "Skip",
+    "useBiometrics": "Use fingerprint or face",
+    "biometricPrompt": "Unlock the app",
+    "usePin": "Use PIN",
+    "wrongPinsLeft": "Tries left before an SMS code is needed: {{count}}",
+    "pinSignedOutTitle": "Signed out",
+    "pinSignedOutBody": "Too many wrong PINs. Sign in again with an SMS code."
   }
 }

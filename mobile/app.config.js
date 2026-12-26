@@ -88,6 +88,12 @@ module.exports = {
             'Allow Menu_du__Jour to access your location to tag delivery locations.',
         },
       ],
+      [
+        'expo-local-authentication',
+        {
+          faceIDPermission: 'Allow Menu_du__Jour to use Face ID to unlock the app.',
+        },
+      ],
     ],
     experiments: {
       typedRoutes: true,

@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
+import { PinOfferHost } from '@/features/security/PinOfferHost';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
@@ -117,6 +118,8 @@ export default function TabsLayout() {
         ))}
       </Tabs>
       <OfflineBanner bottom={tabBarHeight + 12} />
+      {/* "Set a PIN" once after a sign-in with an SMS code (device bug B1). */}
+      <PinOfferHost />
     </View>
   );
 }

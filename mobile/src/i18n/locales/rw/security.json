@@ -48,6 +48,17 @@
     "passcodeDisabled": "Ntabwo washyizweho",
     "passcodeManagePrompt": "Genzura igenamiterere ry'umubare w'ibanga",
     "passcodeChange": "Hindura umubare w'ibanga",
-    "passcodeRemove": "Kuraho umubare w'ibanga"
+    "passcodeRemove": "Kuraho umubare w'ibanga",
+    "pinOfferTitle": "Shyiraho PIN kugira ngo ufungure porogaramu vuba",
+    "pinOfferBody": "Ubutaha ntuzakenera kode ya SMS.",
+    "pinOfferBiometrics": "Ushobora no kuyifungura ukoresheje igikumwe cyangwa isura yawe.",
+    "pinOfferSet": "Shyiraho PIN",
+    "pinOfferSkip": "Simbuka",
+    "useBiometrics": "Koresha igikumwe cyangwa isura",
+    "biometricPrompt": "Fungura porogaramu",
+    "usePin": "Koresha PIN",
+    "wrongPinsLeft": "Amahirwe asigaye mbere yo gukenera kode ya SMS: {{count}}",
+    "pinSignedOutTitle": "Wasohowe",
+    "pinSignedOutBody": "PIN zitari zo zabaye nyinshi. Ongera winjire ukoresheje kode ya SMS."
   }
 }

@@ -9,12 +9,21 @@ interface PasscodeSuggestionModalProps {
   visible: boolean;
   onSetUp: () => void;
   onDismiss: () => void;
+  /** Texts of the PIN offer after a sign-in (device bug B1); the defaults are the old suggestion. */
+  title?: string;
+  message?: string;
+  setUpLabel?: string;
+  dismissLabel?: string;
 }
 
 export function PasscodeSuggestionModal({
   visible,
   onSetUp,
   onDismiss,
+  title,
+  message,
+  setUpLabel,
+  dismissLabel,
 }: PasscodeSuggestionModalProps) {
   const { t } = useTranslation();
   const tk = useTheme();
@@ -38,12 +47,12 @@ export function PasscodeSuggestionModal({
 
           {/* Title */}
           <Text style={[styles.title, { color: tk.text }]} accessibilityRole="header">
-            {t('security.passcode')}
+            {title ?? t('security.passcode')}
           </Text>
 
           {/* Message */}
           <Text style={[styles.message, { color: tk.textMuted }]}>
-            {t('security.passcodeSetupSuggestion')}
+            {message ?? t('security.passcodeSetupSuggestion')}
           </Text>
 
           {/* Buttons */}
@@ -51,20 +60,22 @@ export function PasscodeSuggestionModal({
             <AppPressable
               onPress={onDismiss}
               accessibilityRole="button"
-              accessibilityLabel={t('security.notNow')}
+              accessibilityLabel={dismissLabel ?? t('security.notNow')}
               style={[styles.button, { backgroundColor: tk.surfaceSunken }]}
             >
-              <Text style={[styles.buttonText, { color: tk.text }]}>{t('security.notNow')}</Text>
+              <Text style={[styles.buttonText, { color: tk.text }]}>
+                {dismissLabel ?? t('security.notNow')}
+              </Text>
             </AppPressable>
 
             <AppPressable
               onPress={onSetUp}
               accessibilityRole="button"
-              accessibilityLabel={t('security.setUpNow')}
+              accessibilityLabel={setUpLabel ?? t('security.setUpNow')}
               style={[styles.button, { backgroundColor: tk.action }]}
             >
               <Text style={[styles.buttonText, { color: tk.onAction }]}>
-                {t('security.setUpNow')}
+                {setUpLabel ?? t('security.setUpNow')}
               </Text>
             </AppPressable>
           </View>
@@ -100,7 +111,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontSize.xl,
-    fontWeight: '700' as const,
+    fontWeight: fontWeight.bold,
     textAlign: 'center',
   },
   message: {
@@ -122,6 +133,6 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: fontSize.base,
-    fontWeight: '600' as const,
+    fontWeight: fontWeight.semibold,
   },
 });

@@ -6,6 +6,7 @@
  * and the TokenProvider adapter methods.
  */
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
+import { useInactivityStore } from '@/store/inactivity-store';
 
 // jest.mock must appear before imports — Jest hoists it to the top at runtime.
 // eslint-disable-next-line import/first
@@ -80,6 +81,7 @@ function resetStore() {
     sessionSource: null,
   });
   useRememberedChef.setState({ chef: null, hasHydrated: false });
+  useInactivityStore.setState({ isLocked: false, lockedFromPath: null });
   jest.clearAllMocks();
 }
 
@@ -372,5 +374,48 @@ describe('a returning chef on this phone (device bug B1)', () => {
     expect(useSessionStore.getState().isAuthenticated).toBe(false);
     expect(mockStore['fb.chef.refresh_token']).toBeUndefined();
     expect(authApi.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('the PIN when the app opens (device bug B1)', () => {
+  beforeEach(resetStore);
+
+  const keepSessionOnPhone = () => {
+    mockStore['fb.chef.access_token'] = validAccessToken();
+    mockStore['fb.chef.refresh_token'] = validRefreshToken();
+  };
+
+  it('a session found on the phone opens behind the PIN when one is set', async () => {
+    keepSessionOnPhone();
+    mockStore[`fb.chef.passcode_hash.${CHEF_ID}`] = 'hash';
+    await useSessionStore.getState().initSession();
+    expect(useSessionStore.getState().isAuthenticated).toBe(true);
+    expect(useInactivityStore.getState().isLocked).toBe(true);
+  });
+
+  it('goes straight in when no PIN is set', async () => {
+    keepSessionOnPhone();
+    await useSessionStore.getState().initSession();
+    expect(useSessionStore.getState().isAuthenticated).toBe(true);
+    expect(useInactivityStore.getState().isLocked).toBe(false);
+  });
+
+  it('a chef who just signed in with an SMS code is not asked for a PIN', async () => {
+    mockStore[`fb.chef.passcode_hash.${CHEF_ID}`] = 'hash';
+    await useSessionStore.getState().signIn({
+      accessToken: validAccessToken(),
+      refreshToken: validRefreshToken(),
+      chef: { id: CHEF_ID, phoneNumber: '+250788000456', name: 'Alice', country: 'RW' },
+    });
+    expect(useInactivityStore.getState().isLocked).toBe(false);
+  });
+
+  it('signing out from the PIN screen leaves the app unlocked', async () => {
+    keepSessionOnPhone();
+    mockStore[`fb.chef.passcode_hash.${CHEF_ID}`] = 'hash';
+    await useSessionStore.getState().initSession();
+    await useSessionStore.getState().signOut();
+    expect(useInactivityStore.getState().isLocked).toBe(false);
+    expect(mockStore[`fb.chef.passcode_hash.${CHEF_ID}`]).toBeUndefined();
   });
 });

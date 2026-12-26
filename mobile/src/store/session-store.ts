@@ -2,12 +2,13 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { logout } from '@/api/auth-api';
 import type { TokenProvider } from '@/api/http-client';
+import { locksAtLaunch } from '@/domain/rules/pin-lock';
 import { clearAllChats } from '@/features/agent/chat-history';
 import { useRememberedChef } from '@/features/authentication/remembered-chef';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { useCommandDraftStore } from '@/store/command-draft-store';
 import { useInactivityStore } from '@/store/inactivity-store';
-import { removePasscode } from '@/store/passcode-store';
+import { hasPasscode, removePasscode } from '@/store/passcode-store';
 
 // ── Secure storage keys ──────────────────────────────────────────────────────
 // Keys must be stable across app versions — never change them without migration.
@@ -139,6 +140,11 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       // the first time a protected screen mounts (Phase 2 feature screens).
       const chefId = payload?.sub ?? decodeJwtPayload(refreshToken)?.sub;
       if (chefId) {
+        // Device bug B1: a session found on the phone opens behind the PIN when one is set
+        // (locked before the session is visible; the splash still covers the app here).
+        if (locksAtLaunch('restored', await hasPasscode(chefId))) {
+          useInactivityStore.getState().lock();
+        }
         set({
           chef: { id: chefId, phoneNumber: '', name: null, country: null },
           isAuthenticated: true,
