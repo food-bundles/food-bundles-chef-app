@@ -1,11 +1,17 @@
-// Dynamic Expo config — reads env vars so the API URL is never hardcoded.
-// EAS injects EXPO_PUBLIC_API_BASE_URL from the build environment at build time.
-// For local dev, set it in your .env file.
+// Dynamic Expo config — reads env vars so no server address is ever hardcoded.
+// EAS builds get the addresses from eas.json (development, preview) or from the EAS production
+// environment (production). For local dev, set them in your .env file (never uploaded to EAS).
+const { assertReleaseConfig } = require('./config/release-env');
+
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
 // Food Bundles backend (orders, catalog). Not EXPO_PUBLIC_, so it is read here at build time
-// and passed through `extra`. EAS build profiles must set it too. Test server:
-// https://server-test.food.rw
+// and passed through `extra`.
 const fbApiBaseUrl = process.env.EXPO_FB_BACKEND_API_BASE_URL ?? '';
+// Shown in the one-time AI privacy notice and in Settings; the link is hidden when empty.
+const privacyPolicyUrl = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? '';
+
+// A production build stops here if any address is missing, not https, or a test or local address.
+assertReleaseConfig(process.env, { apiBaseUrl, fbApiBaseUrl, privacyPolicyUrl });
 
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = {
@@ -111,8 +117,8 @@ module.exports = {
       apiBaseUrl,
       // Injected from EXPO_FB_BACKEND_API_BASE_URL; empty = Food Bundles not configured.
       fbApiBaseUrl,
-      // Shown in the one-time AI privacy notice; the link is hidden when empty.
-      privacyPolicyUrl: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? '',
+      // From EXPO_PUBLIC_PRIVACY_POLICY_URL; empty = link hidden (not allowed in production).
+      privacyPolicyUrl,
     },
     owner: 'devapp12',
   },
