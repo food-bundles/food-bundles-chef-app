@@ -5,6 +5,7 @@ import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import * as ImagePicker from 'expo-image-picker';
+import { canOpenPhotoSource } from '@/features/media/gallery-access';
 import { Camera, Sparkles, X, AlertTriangle, Plus, Check, PackagePlus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -199,10 +200,7 @@ export default function CreateMenuItemScreen() {
   const priceCurrency = analysis?.price?.currency ?? kitchenCurrency;
 
   const pickPhoto = async (fromCamera: boolean) => {
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') {
+    if (!(await canOpenPhotoSource(fromCamera))) {
       Alert.alert(t('createItem.permissionTitle'), t('createItem.permissionBody'));
       return;
     }

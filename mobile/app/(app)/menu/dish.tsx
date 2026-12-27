@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
+import { canOpenPhotoSource } from '@/features/media/gallery-access';
 import { ChevronLeft, Plus, X } from 'lucide-react-native';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { AppTextField } from '@/components/ui/AppTextField';
@@ -155,10 +156,7 @@ export default function DishRecipeScreen() {
 
   const fromPhoto = async (fromCamera: boolean) => {
     if (!kitchen) return;
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (perm.status !== 'granted') return;
+    if (!(await canOpenPhotoSource(fromCamera))) return;
     const picked = fromCamera
       ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
       : await ImagePicker.launchImageLibraryAsync({ quality: 0.8 });

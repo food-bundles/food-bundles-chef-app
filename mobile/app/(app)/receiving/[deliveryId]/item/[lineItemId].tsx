@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { canOpenGallery } from '@/features/media/gallery-access';
 import { Camera, ImageIcon, CheckCircle, XCircle, AlertTriangle, Bot, Pencil, RotateCcw } from 'lucide-react-native';
 import { AppScreen, AppHeader } from '@/components/ui/AppScreen';
 import { AppButton } from '@/components/ui/AppButton';
@@ -97,8 +98,7 @@ export default function LineItemReceiveScreen() {
   };
 
   const handlePickFromGallery = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
+    if (!(await canOpenGallery())) {
       Alert.alert(t('receiving.permissionRequired'), t('receiving.galleryPermissionDesc'));
       return;
     }
