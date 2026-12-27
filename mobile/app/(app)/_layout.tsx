@@ -8,6 +8,7 @@ import { useFeatureRouteGuard } from '@/features/kitchens/useFeatureRouteGuard';
 import { useResumeFbPayment } from '@/features/food-bundles/useResumeFbPayment';
 import { useTheme } from '@/providers/ThemeProvider';
 import { LoadingTimeout } from '@/components/feedback/LoadingTimeout';
+import { useRefreshAfterSync } from '@/hooks/useRefreshAfterSync';
 
 export default function AppLayout() {
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated);
@@ -22,8 +23,13 @@ export default function AppLayout() {
   // Deep links to a feature that is switched off go to the "turn it on in Settings" screen.
   useFeatureRouteGuard();
 
-  // Wait for both hydration and kitchen query to complete before deciding navigation
-  const isLoading = !hydrated || kitchensQuery.isLoading;
+  // Lists refresh after any sync the server applied, not only after a pull (device bug B3).
+  useRefreshAfterSync();
+
+  // Wait for hydration, and for the kitchen list only when this phone has no kitchen yet: the
+  // start gate and onboarding already stored it, so Home opens at once and the list refreshes
+  // in the background (device bug B2).
+  const isLoading = !hydrated || (kitchensQuery.isLoading && !activeKitchen);
 
   // A Food Bundles payment the app was waiting for when it was killed opens again (R5).
   useResumeFbPayment(isAuthenticated && !isLoading && Boolean(activeKitchen));

@@ -10,6 +10,7 @@ import { AppTextField } from '@/components/ui/AppTextField';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { validateProfileData } from '@/domain/rules/onboarding';
 import { OnboardingProgress } from '@/features/authentication/OnboardingProgress';
+import { useSignInGreeting } from '@/features/authentication/sign-in-greeting';
 import { continueOnboarding } from '@/features/authentication/start-gate';
 import { askForPhoto } from '@/features/media/photo-picker';
 import { imageSource, useChefPhoto } from '@/features/media/usePhotos';
@@ -75,6 +76,8 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
+  // Right after the sign-in code that created the account (device bug B1).
+  const newAccount = useSignInGreeting((s) => s.greeting?.kind === 'new-account');
 
   const isValid = validateProfileData({ name: name.trim() || null }).valid;
 
@@ -97,6 +100,7 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
         tin: tin.trim() || null,
       });
       if (chef) updateChef({ ...chef, name: profile.name });
+      if (newAccount) useSignInGreeting.getState().clear();
       // The next missing step: kitchen, language, or Home when both are already saved.
       await continueOnboarding('kitchen');
     } catch (err) {
@@ -133,7 +137,7 @@ function ProfileForm({ initial }: { initial: ProfileInitial }) {
       <View style={styles.heading}>
         <Text style={[styles.eyebrow, { color: tokens.link }]}>{t('onboarding.stepProfile')}</Text>
         <Text style={[styles.title, { color: tokens.text }]} accessibilityRole="header">
-          {t('onboarding.profileTitle')}
+          {t(newAccount ? 'onboarding.createProfileTitle' : 'onboarding.profileTitle')}
         </Text>
         <Text style={[styles.sub, { color: tokens.textMuted }]}>
           {t('onboarding.profileSubtitle')}

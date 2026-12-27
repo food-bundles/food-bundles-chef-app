@@ -25,6 +25,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingUnavailableScreen } from '@/features/food-bundles/FbOrderingUnavailable';
 import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -77,6 +79,14 @@ const PAYMENT_STATUSES = [
 ] as readonly string[];
 
 export default function FbOrderScreen() {
+  const { t } = useTranslation();
+  const ordering = useFbOrderingAvailable();
+  // Off until the chef server's switch is on (security hardening S2.3).
+  if (!ordering) return <FbOrderingUnavailableScreen title={t('fbOrder.titleUnknown')} />;
+  return <FbOrderContent />;
+}
+
+function FbOrderContent() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();

@@ -3,12 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { updateProfile } from '@/api/auth-api';
 import { ApiError } from '@/api/errors';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { FormScreen } from '@/components/ui/FormScreen';
 import { OnboardingProgress } from '@/features/authentication/OnboardingProgress';
-import { continueOnboarding } from '@/features/authentication/start-gate';
+import { finishLanguageStep } from '@/features/authentication/start-gate';
 import {
   currentLanguage,
   LANGUAGE_NAMES,
@@ -20,8 +19,8 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, radius, spacing } from '@/lib/theme';
 
 /**
- * Onboarding step 3: the app language. It is saved on the server (chef.language), so it is
- * asked once and applied on every device the chef signs in on.
+ * Onboarding step 3: the app language. It is saved on the server (chef.language, in the
+ * background), so it is asked once and applied on every device the chef signs in on.
  */
 export default function OnboardingLanguageScreen() {
   const { t } = useTranslation();
@@ -38,18 +37,16 @@ export default function OnboardingLanguageScreen() {
     void setAppLanguage(lang);
   };
 
+  // Device bug B2: the language applies at once and the next screen opens without waiting for
+  // the server; the save runs in the background (a failure shows a banner on Home, never here).
   const handleFinish = async () => {
     if (submitting.current) return;
     submitting.current = true;
     setError(null);
     setLoading(true);
     try {
-      await setAppLanguage(selected);
-      await updateProfile({
-        language: selected,
-        onboarding_completed_at: new Date().toISOString(),
-      });
-      await continueOnboarding('home');
+      await finishLanguageStep(selected);
+      // The screen is being replaced: keep the guard on so a second tap does nothing.
     } catch (err) {
       if (err instanceof ApiError && err.kind === 'transport') {
         setError(t('onboarding.noConnection'));
@@ -58,9 +55,8 @@ export default function OnboardingLanguageScreen() {
       } else {
         setError(t('auth.somethingWrong'));
       }
-    } finally {
-      setLoading(false);
       submitting.current = false;
+      setLoading(false);
     }
   };
 

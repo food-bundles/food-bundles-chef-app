@@ -48,6 +48,47 @@
     "setUpNow": "Set Up Now",
     "notNow": "Not now",
     "lockWarningTitle": "Lock Warning",
-    "lockWarningMessage": "You have unsaved changes. Lock anyway?"
+    "lockWarningMessage": "You have unsaved changes. Lock anyway?",
+    "pinOfferTitle": "Set a PIN to open the app faster",
+    "pinOfferBody": "You will not need an SMS code next time.",
+    "pinOfferBiometrics": "You can also open the app with your fingerprint or face.",
+    "pinOfferSet": "Set a PIN",
+    "pinOfferSkip": "Skip",
+    "useBiometrics": "Use fingerprint or face",
+    "biometricPrompt": "Unlock the app",
+    "usePin": "Use PIN",
+    "wrongPinsLeft": "Tries left before an SMS code is needed: {{count}}",
+    "pinSignedOutTitle": "Signed out",
+    "pinSignedOutBody": "Too many wrong PINs. Sign in again with an SMS code."
+  },
+  "appUpdate": {
+    "bannerText": "A new version of the app is available.",
+    "bannerAction": "Update",
+    "bannerDismiss": "Hide this message",
+    "requiredTitle": "Update required",
+    "requiredBody": "This version of the app is no longer supported. Update it to keep working.",
+    "unsentWaiting_one": "{{count}} change on this phone has not been sent yet.",
+    "unsentWaiting_other": "{{count}} changes on this phone have not been sent yet.",
+    "sendFirst": "Send my unsent changes first",
+    "sentAll": "All your changes were sent. You can update now.",
+    "sendFailed": "Some changes could not be sent. Check your connection and try again.",
+    "storeButton": "Update now",
+    "noStoreLink": "Open the App Store and update the app.",
+    "checkAgain": "Check again"
+  },
+  "signOutFlow": {
+    "sending": "Sending your changes…",
+    "signingOut": "Signing out…",
+    "unsentTitle": "Changes not sent yet",
+    "unsentBody_one": "{{count}} change on this phone has not been sent yet. If you keep it, it stays on this phone, hidden from anyone else, and is sent when you sign in again; it is deleted after 30 days. If you delete it, it cannot be recovered.",
+    "unsentBody_other": "{{count}} changes on this phone have not been sent yet. If you keep them, they stay on this phone, hidden from anyone else, and are sent when you sign in again; they are deleted after 30 days. If you delete them, they cannot be recovered.",
+    "keep_one": "Keep it for me",
+    "keep_other": "Keep them for me",
+    "delete_one": "Delete it",
+    "delete_other": "Delete them",
+    "removeBody": "Everything this account keeps on this phone is deleted: your name and phone number, drafts and saved data. Your account and kitchens on the server are not deleted.",
+    "removeUnsent_one": "{{count}} change that was not sent yet is deleted too and cannot be recovered.",
+    "removeUnsent_other": "{{count}} changes that were not sent yet are deleted too and cannot be recovered.",
+    "removeConfirm": "Remove everything"
   }
 }

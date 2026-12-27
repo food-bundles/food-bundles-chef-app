@@ -159,7 +159,13 @@
     "historyTitle": "History",
     "historyNone": "No changes yet.",
     "historyRow": "{{qty}} {{unit}} · {{date}} {{time}}",
-    "entryType": {"opening": "Opening", "adjustment": "Adjustment", "closing": "Closing", "delivery": "Delivery", "waste": "Waste"},
+    "entryType": {
+      "opening": "Opening",
+      "adjustment": "Adjustment",
+      "closing": "Closing",
+      "delivery": "Delivery",
+      "waste": "Waste"
+    },
     "colItem": "Item",
     "colStart": "Start",
     "colIn": "In",
@@ -191,6 +197,15 @@
     "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
     "request": "Request",
     "requestHint": "Adds {{name}} to tomorrow's requisition and opens it",
-    "requestFailed": "Couldn't open the requisition. Check your connection and try again."
+    "requestFailed": "Couldn't open the requisition. Check your connection and try again.",
+    "waitingToSync": "Waiting to sync",
+    "notAccepted": "Not saved: the server refused it",
+    "pendingRowLabel": "{{name}} in {{unit}}: {{left}} left. {{state}}.",
+    "refusedBody": "The server did not accept this item. It is kept on this phone only.",
+    "removeFromPhone": "Remove from this phone",
+    "removeTitle": "Remove {{name}}?",
+    "removeConfirm": "It was never saved on the server. This cannot be undone.",
+    "removedFromPhone": "{{name}} removed from this phone",
+    "stillRefused": "The server still did not accept {{name}}."
   }
 }

@@ -15,7 +15,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from '@/data/sqlite/database';
 import { useDataHydration } from '@/hooks/useDataHydration';
@@ -24,22 +24,19 @@ import { sessionTokenProvider, useSessionStore } from '@/store/session-store';
 import { initNotificationHandler } from '@/services/notifications';
 import i18n from '@/i18n';
 import { restoreLanguage } from '@/i18n/language';
+import { queryClient } from '@/lib/query-client';
 import { darkTheme } from '@/lib/theme';
 import { AiNoticeHost } from '@/features/ai/AiNoticeHost';
+import { AppUpdateHost } from '@/features/app-update/AppUpdateHost';
+import { PendingSignOutHost } from '@/features/authentication/PendingSignOutHost';
+import { SignOutProgressHost } from '@/features/authentication/SignOutProgressHost';
+import { SignInGreetingHost } from '@/features/authentication/SignInGreetingHost';
+import { useRememberedChef } from '@/features/authentication/remembered-chef';
 
 SplashScreen.preventAutoHideAsync();
 
 setTokenProvider(sessionTokenProvider);
 initNotificationHandler();
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 1000 * 60 * 5,
-    },
-  },
-});
 
 /**
  * Last-resort crash screen. Users see a plain message and a way to try again;
@@ -134,6 +131,14 @@ function AppShell() {
           />
           {/* The AI notice, shown when an AI feature is tapped before it was accepted. */}
           <AiNoticeHost />
+          {/* "Welcome back, <name>" after a returning chef's sign-in code (device bug B1). */}
+          <SignInGreetingHost />
+          {/* Reads the server's app config; "Update required" above everything (S2). */}
+          <AppUpdateHost />
+          {/* Sends a sign-out made offline once the server can be reached (security S3). */}
+          <PendingSignOutHost />
+          {/* "Sending your changes…" / "Signing out…" over every screen (security S4). */}
+          <SignOutProgressHost />
         </InactivityProvider>
       </View>
     </NavigationThemeProvider>
@@ -147,7 +152,11 @@ export default function RootLayout() {
     // Saved choice, else the device language (en/rw/fr), else English.
     const restoreLang = restoreLanguage().catch(() => undefined);
 
-    Promise.all([getDatabase(), initSession(), restoreLang])
+    // The remembered chef is read before the splash hides, so Welcome opens on the right
+    // version ("Welcome back" or "Get started") without a flash (device bug B1).
+    const remembered = useRememberedChef.getState().load();
+
+    Promise.all([getDatabase(), initSession(), restoreLang, remembered])
       .then(() => SplashScreen.hideAsync())
       .catch(() => SplashScreen.hideAsync());
   }, [initSession]);

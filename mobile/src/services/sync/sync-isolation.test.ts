@@ -3,6 +3,7 @@
  * are isolated by kitchenId and cannot be accidentally synced by a different chef.
  */
 import type { QueuedMutation } from '@/data/repositories/mutation-queue-repository';
+import { mutationQueueRepo } from '@/data/service-container';
 import { flushPendingMutations } from './sync-service';
 
 // Mock mutation queue repository
@@ -19,6 +20,7 @@ jest.mock('@/data/service-container', () => ({
       mockMutations.forEach((muts) => all.push(...muts));
       return Promise.resolve(all);
     }),
+    requeueRetryable: jest.fn(() => Promise.resolve(0)),
     markSyncing: jest.fn(() => Promise.resolve()),
     delete: jest.fn(() => Promise.resolve()),
     markFailed: jest.fn(() => Promise.resolve()),
@@ -81,7 +83,6 @@ describe('Sync isolation', () => {
     mockMutations.set('kitchen-1', kitchen1Muts);
     mockMutations.set('kitchen-2', kitchen2Muts);
 
-    const { mutationQueueRepo } = await import('@/data/service-container');
 
     // Sync kitchen1 (ChefA's kitchen)
     await flushPendingMutations('kitchen-1');
@@ -92,6 +93,10 @@ describe('Sync isolation', () => {
     // Verify: listPending was NOT called with kitchen-2 or no argument
     expect(mutationQueueRepo.listPending).not.toHaveBeenCalledWith('kitchen-2');
     expect(mutationQueueRepo.listPending).not.toHaveBeenCalledWith();
+
+    // Verify: only kitchen-1 changes are put back in line for a retry (device bug B3)
+    expect(mutationQueueRepo.requeueRetryable).toHaveBeenCalledWith('kitchen-1', expect.any(String));
+    expect(mutationQueueRepo.requeueRetryable).not.toHaveBeenCalledWith('kitchen-2', expect.any(String));
 
     // Verify: only kitchen-1 mutations were marked as syncing
     const syncingCalls = (mutationQueueRepo.markSyncing as jest.Mock).mock.calls;
@@ -104,8 +109,8 @@ describe('Sync isolation', () => {
     const result = await flushPendingMutations('');
     expect(result.status).toBe('no_kitchen');
 
-    const { mutationQueueRepo } = await import('@/data/service-container');
     expect(mutationQueueRepo.listPending).not.toHaveBeenCalled();
+    expect(mutationQueueRepo.requeueRetryable).not.toHaveBeenCalled();
   });
 
   it('returns nothing_to_sync when no mutations exist for kitchen', async () => {
@@ -159,7 +164,6 @@ describe('Cross-chef isolation scenario', () => {
     mockMutations.set('kitchen-1', chefAMuts);
     mockMutations.set('kitchen-2', chefBMuts);
 
-    const { mutationQueueRepo } = await import('@/data/service-container');
 
     // ChefB signs in, their active kitchen is kitchen-2
     // Sync service is called with kitchen-2

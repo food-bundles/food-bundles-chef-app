@@ -4,6 +4,7 @@
  * All errors that cross the API boundary are one of these classes.
  * Callers switch on `instanceof` or `error.kind` — never on HTTP status codes.
  */
+import { reportServerStatus } from './app-version-gate';
 
 /** Discriminator union so callers can switch without instanceof */
 export type ApiErrorKind =
@@ -44,8 +45,12 @@ export class ApiError extends Error {
   }
 }
 
-/** Maps a fetch Response to a typed ApiError. */
+/**
+ * Maps a fetch Response to a typed ApiError. A 426 (this app version is no longer accepted)
+ * is reported to the version gate first, which shows "Update required" (security hardening S2.4).
+ */
 export async function responseToApiError(response: Response): Promise<ApiError> {
+  reportServerStatus(response.status);
   let body: Record<string, unknown> = {};
   try {
     body = (await response.json()) as Record<string, unknown>;

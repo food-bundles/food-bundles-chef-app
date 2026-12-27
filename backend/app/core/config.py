@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     SECRET_KEY: SecretStr
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    # How long one worker trusts "this sign-in is still active" before asking the database
+    # again (security hardening S3). 0 = ask on every request.
+    SESSION_CHECK_CACHE_SECONDS: int = Field(default=30, ge=0, le=300)
 
     # Database
     # Secret: the URLs carry the database password. Read with .get_secret_value().
@@ -260,6 +263,34 @@ class Settings(BaseSettings):
     # Push notifications
     PUSH_NOTIFICATIONS_PROVIDER: Literal["mock", "expo"] = "mock"
     EXPO_ACCESS_TOKEN: SecretStr = SecretStr("")
+
+    # ── App versions and server switches (security hardening S2) ──────────────
+    # Served by the public GET /api/v1/app/config. Empty version = no prompt.
+    # Below MIN_APP_VERSION the app shows "Update required" (only builds that have the
+    # check: 1.0.1 and later); below RECOMMENDED_APP_VERSION a dismissible banner.
+    MIN_APP_VERSION: str = ""
+    RECOMMENDED_APP_VERSION: str = ""
+    # Ordering through Food Bundles in the app (checkout, My orders, Food Bundles products).
+    # Off until the owner turns it on after a supervised live order (assumption D2).
+    FB_ORDERING_ENABLED: bool = False
+    ANDROID_STORE_URL: str = "https://play.google.com/store/apps/details?id=com.foodbundles.chefapp"
+    # The App Store link needs the app's numeric id; empty = the app shows no store button.
+    IOS_STORE_URL: str = ""
+    # Server-side gate (S2.4): answer 426 Upgrade Required to app versions below this one
+    # (empty = off). Requests without a version header (app 1.0.0 sends none) are refused only
+    # when BLOCK_UNVERSIONED_CLIENTS is true. /health and /api/v1/app/config are never refused.
+    MIN_APP_VERSION_HARD: str = ""
+    BLOCK_UNVERSIONED_CLIENTS: bool = False
+
+    @field_validator("MIN_APP_VERSION", "RECOMMENDED_APP_VERSION", "MIN_APP_VERSION_HARD")
+    @classmethod
+    def check_app_version(cls, v: str) -> str:
+        from app.core.app_version import parse_app_version
+
+        text = v.strip()
+        if text and parse_app_version(text) is None:
+            raise ValueError("an app version is numbers and dots, like 1.0.1")
+        return text
 
     @property
     def is_development(self) -> bool:

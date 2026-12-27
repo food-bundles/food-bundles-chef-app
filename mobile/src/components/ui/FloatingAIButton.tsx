@@ -15,10 +15,11 @@ const FAB_SIZE = 56;
 const FAB_GAP = 16;
 
 /**
- * Space a scrolling screen leaves at its end so the button never covers its last items
- * (round 3, R6: the quick actions and the history on Home).
+ * Height of the button's top edge above the bottom of the screen it floats over (default offset).
+ * Scrolling screens end past it (`scrollEndPadding`) so it never covers their last items (round 3,
+ * R6 and device bug B4: the quick actions and the history on Home).
  */
-export const FAB_CLEARANCE = FAB_SIZE + FAB_GAP * 2;
+export const FAB_TOP = FAB_GAP + FAB_SIZE;
 
 /** The one AI entry point: bottom-right, 16 pt above the tab bar. Long press = voice. */
 export function FloatingAIButton({ bottomOffset = FAB_GAP }: FloatingAIButtonProps) {

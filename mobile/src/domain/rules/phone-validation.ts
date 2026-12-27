@@ -118,3 +118,30 @@ export function isPhonePotentiallyValid(input: string, country: Country): boolea
 
   return localPart.length >= rule.minLength;
 }
+
+/**
+ * Split a saved E.164 number into its country and local part, to prefill the sign-in screen for
+ * a returning chef (device bug B1). The longest matching dial code wins (+1684 before +1); when
+ * several countries share it (+1, +7) the first in the list is used, which gives the same E.164
+ * number back.
+ *
+ * @returns null when no country matches or nothing is left after the dial code.
+ */
+export function splitE164(
+  e164: string,
+  countries: readonly Country[],
+): { country: Country; national: string } | null {
+  const digits = e164.replace(/\D/g, '');
+  let best: Country | null = null;
+  let bestLength = 0;
+  for (const country of countries) {
+    const code = country.dialCode.replace(/\D/g, '');
+    if (code.length > bestLength && digits.startsWith(code)) {
+      best = country;
+      bestLength = code.length;
+    }
+  }
+  if (!best) return null;
+  const national = digits.slice(bestLength);
+  return national.length > 0 ? { country: best, national } : null;
+}

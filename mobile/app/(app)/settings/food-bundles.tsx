@@ -28,6 +28,11 @@ import { AppTextField } from '@/components/ui/AppTextField';
 import { FormScreen } from '@/components/ui/FormScreen';
 import type { FormAction } from '@/components/ui/FormActionButton';
 import { fbCanPlaceOrders } from '@/features/food-bundles/fb-connect';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import {
+  FbOrderingNotice,
+  FbOrderingUnavailableScreen,
+} from '@/features/food-bundles/FbOrderingUnavailable';
 import { useFbSessionStore } from '@/features/food-bundles/fb-session';
 import { useFbConnect } from '@/features/food-bundles/useFbConnect';
 import {
@@ -58,6 +63,9 @@ export default function FoodBundlesConnectScreen() {
   const chef = useSessionStore((s) => s.chef);
   const kitchenName = useKitchenStore((s) => s.activeKitchen?.name) ?? '';
   const connect = useFbConnect();
+  // While ordering is off (security hardening S2.3) nothing is set up and no Food Bundles
+  // password is typed; an existing connection can still be disconnected.
+  const ordering = useFbOrderingAvailable();
 
   // Typed text wins; until the chef types, "sign in again" shows the remembered identifier.
   const [typedIdentifier, setIdentifier] = useState<string | null>(null);
@@ -126,6 +134,8 @@ export default function FoodBundlesConnectScreen() {
     );
   };
 
+  if (!ordering && (!link || mode)) return <FbOrderingUnavailableScreen title={title} />;
+
   if (!link && !mode) {
     return (
       <AppScreen>
@@ -180,14 +190,22 @@ export default function FoodBundlesConnectScreen() {
                 : t('foodBundles.connect.connectedRestaurant')}
             </Text>
           </AppCard>
-          <Text style={{ color: canOrder ? tk.textMuted : tk.danger, fontSize: fontSize.sm }}>
-            {canOrder ? t('foodBundles.connect.canOrder') : t('foodBundles.connect.cannotOrder')}
-          </Text>
-          <AppButton
-            label={t('req.myOrders')}
-            variant="secondary"
-            onPress={() => router.push('/(app)/food-bundles/orders')}
-          />
+          {ordering ? (
+            <>
+              <Text style={{ color: canOrder ? tk.textMuted : tk.danger, fontSize: fontSize.sm }}>
+                {canOrder
+                  ? t('foodBundles.connect.canOrder')
+                  : t('foodBundles.connect.cannotOrder')}
+              </Text>
+              <AppButton
+                label={t('req.myOrders')}
+                variant="secondary"
+                onPress={() => router.push('/(app)/food-bundles/orders')}
+              />
+            </>
+          ) : (
+            <FbOrderingNotice />
+          )}
         </FormScreen>
       </AppScreen>
     );

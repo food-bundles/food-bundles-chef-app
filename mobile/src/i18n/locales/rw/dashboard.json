@@ -284,7 +284,12 @@
     "batchRecorded_other": "Komande {{count}} zanditswe",
     "nextCommand": "+ Komande ikurikira",
     "backToCommands": "Subira kuri komande",
-    "clearFilter": "Kuraho akayunguruzo"
+    "clearFilter": "Kuraho akayunguruzo",
+    "fromStock": "BIVA MU BUBIKO",
+    "addFromStock": "+ Ongeraho ibiri mu bubiko",
+    "pickFromStock": "Hitamo mu bubiko",
+    "stockLeft": "Hasigaye: {{qty}} {{unit}}",
+    "addItemToStart": "Ongeraho ikintu utangire"
   },
   "reports": {
     "totalCommands": "Komande zose",

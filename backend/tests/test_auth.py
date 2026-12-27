@@ -85,6 +85,20 @@ async def _authenticate(client: AsyncClient, monkeypatch, phone: str) -> dict:
     return resp.json()
 
 
+async def test_verify_says_whether_the_account_is_new(client: AsyncClient, monkeypatch) -> None:
+    """Device bug B1: told only after a correct code (never before, on the code request)."""
+    monkeypatch.setattr("app.core.config.settings.OTP_RESEND_COOLDOWN_SECONDS", 0)
+    first = await _authenticate(client, monkeypatch, "+250780000013")
+    assert first["is_new_account"] is True
+    again = await _authenticate(client, monkeypatch, "+250780000013")
+    assert again["is_new_account"] is False
+    refreshed = await client.post(
+        "/api/v1/auth/token/refresh", json={"refresh_token": again["refresh_token"]}
+    )
+    assert refreshed.status_code == 200
+    assert refreshed.json()["is_new_account"] is False
+
+
 async def test_get_me_authenticated(client: AsyncClient, monkeypatch) -> None:
     tokens = await _authenticate(client, monkeypatch, "+250780000005")
     resp = await client.get(
@@ -104,7 +118,15 @@ async def test_refresh_token(client: AsyncClient, monkeypatch) -> None:
     assert resp.status_code == 200
     new_tokens = resp.json()
     assert "access_token" in new_tokens
-    # Old refresh token is revoked — second use must fail
+    # The phone moves on with the new token...
+    resp_next = await client.post(
+        "/api/v1/auth/token/refresh",
+        json={"refresh_token": new_tokens["refresh_token"]},
+    )
+    assert resp_next.status_code == 200
+    # ...so the old token is a replaced one: using it again must fail (device bug B1). Using it
+    # again while the new token was never used is a lost answer and works: see
+    # test_auth_refresh_rotation.py.
     resp2 = await client.post(
         "/api/v1/auth/token/refresh",
         json={"refresh_token": tokens["refresh_token"]},

@@ -6,6 +6,8 @@
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingUnavailableScreen } from '@/features/food-bundles/FbOrderingUnavailable';
 import { ChevronRight } from 'lucide-react-native';
 import type { FbOrder } from '@/api/fb-client';
 import { fbErrorMessageKey } from '@/api/fb-client';
@@ -32,6 +34,14 @@ const PAYMENT_STATUSES = [
 ];
 
 export default function FbOrdersScreen() {
+  const { t } = useTranslation();
+  const ordering = useFbOrderingAvailable();
+  // Off until the chef server's switch is on (security hardening S2.3).
+  if (!ordering) return <FbOrderingUnavailableScreen title={t('fbOrders.title')} />;
+  return <FbOrdersContent />;
+}
+
+function FbOrdersContent() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
   const link = useFbSessionStore((s) => s.link);

@@ -53,6 +53,7 @@
     "emailLabel": "Imeri (si ngombwa)",
     "emailHelp": "Kode zo kwinjira zoherezwa no hano, kugira ngo winjire igihe SMS itageze.",
     "emailInvalid": "Andika imeri nyayo, nka chef@example.com",
-    "emailTaken": "Iyi meri isanzwe ikoreshwa n'indi konti."
+    "emailTaken": "Iyi meri isanzwe ikoreshwa n'indi konti.",
+    "signOutChoiceMsg": "Kwinjira ubutaha bizasaba kode ya SMS. “Sohoka” isiga izina ryawe kuri iyi telefone; “Kura iyi konti kuri iyi telefone” irikuraho na ryo."
   }
 }

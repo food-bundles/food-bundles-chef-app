@@ -506,5 +506,8 @@
     "cancelTitle": "Uhagarike iyi rekizisiyo?",
     "cancelBody": "Ntizongera kuzuza mbere Kwakira kw'ejo.",
     "cancelBodyFb": "Ibi biyihagarika muri iyi porogaramu gusa. Kugira ngo uhagarike komande ya Food Bundles, yifungure cyangwa uvugane na Food Bundles."
+  },
+  "fbOrdering": {
+    "unavailable": "Gutumiza binyuze kuri Food Bundles ntibirashoboka."
   }
 }

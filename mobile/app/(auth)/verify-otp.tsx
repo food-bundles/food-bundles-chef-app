@@ -13,6 +13,7 @@ import {
   type OtpChannel,
 } from '@/domain/rules/otp-resend';
 import { ApiError } from '@/api/errors';
+import { greetingFor, useSignInGreeting } from '@/features/authentication/sign-in-greeting';
 import { useSessionStore } from '@/store/session-store';
 import { authPalette, colors } from '@/lib/theme';
 import * as SecureStore from 'expo-secure-store';
@@ -36,17 +37,23 @@ export default function VerifyOtpScreen() {
     countryIso,
     channels: channelsParam,
     recent,
+    smsFailed: smsFailedParam,
   } = useLocalSearchParams<{
     phone: string;
     countryIso?: string;
     channels?: string;
     recent?: string;
+    /** "1": the SMS could not be sent; an account with an email got the code there. */
+    smsFailed?: string;
   }>();
   const signIn = useSessionStore((s) => s.signIn);
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [channels, setChannels] = useState<OtpChannel[]>(() => parseOtpChannels(channelsParam));
+  // The server answers the same for every number when the SMS fails (device bug B1): the code
+  // went to the account's email if it has one, so the chef can still enter it here.
+  const [smsFailed, setSmsFailed] = useState(() => smsFailedParam === '1');
   // The code was just sent (or less than a minute ago): Resend waits for the cooldown.
   const [sentAt, setSentAt] = useState<number>(() => nowMs());
   const [secondsLeft, setSecondsLeft] = useState(() => resendSecondsLeft(sentAt, sentAt));
@@ -72,6 +79,7 @@ export default function VerifyOtpScreen() {
     try {
       const sent = await requestOtp({ phone_number: phone });
       setChannels(parseOtpChannels(sent.channels));
+      setSmsFailed(false);
       setSentAt(nowMs());
       setOtp('');
       setNotice(t('auth.newCodeSent'));
@@ -80,7 +88,10 @@ export default function VerifyOtpScreen() {
         setSentAt(nowMs());
         setError(t('auth.resendWait'));
       } else if (err instanceof ApiError && err.errorCode === 'OTP_DELIVERY_FAILED') {
-        setError(t('auth.deliveryFailed'));
+        // A new code exists (emailed if the account has an email); the usual wait applies.
+        setSmsFailed(true);
+        setSentAt(nowMs());
+        setOtp('');
       } else if (err instanceof ApiError && err.kind === 'transport') {
         setError(t('auth.noConnectionCheck'));
       } else {
@@ -100,15 +111,17 @@ export default function VerifyOtpScreen() {
     setLoading(true);
     try {
       const tokens = await verifyOtp({ phone_number: phone ?? '', code: otp });
+      // A server that sends no refresh token still signs the chef in (security hardening S9).
+      const refreshToken = tokens.refresh_token ?? null;
       await signIn({
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken,
         chef: { id: '', phoneNumber: phone ?? '', name: null, country: null },
       });
       const profile = await getMe();
       await signIn({
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken,
         chef: {
           id: profile.id,
           phoneNumber: profile.phone_number,
@@ -116,6 +129,8 @@ export default function VerifyOtpScreen() {
           country: profile.country,
         },
       });
+      // "Create your profile" (new account) or "Welcome back, <name>" on the next screen.
+      useSignInGreeting.getState().show(greetingFor(tokens.is_new_account, profile.name));
       void tryRegisterPushToken();
 
       // Save country to profile if provided
@@ -184,7 +199,11 @@ export default function VerifyOtpScreen() {
         <Text style={styles.eyebrow}>{t('auth.verify')}</Text>
         <Text style={styles.heading}>{t('auth.enterCode')}</Text>
         <Text style={styles.sub}>
-          {t(otpSentKey(channels))} <Text style={styles.subPhone}>{phone}</Text>
+          {t(smsFailed ? 'auth.smsFailedSentTo' : otpSentKey(channels))}{' '}
+          <Text style={styles.subPhone}>{phone}</Text>
+          {/* The server also sends a copy to the account's saved email (it never says whether
+              there is one: that would reveal the account). */}
+          {!smsFailed && !channels.includes('email') ? `\n${t('auth.emailCopyNote')}` : null}
         </Text>
 
         {/* OTP input */}

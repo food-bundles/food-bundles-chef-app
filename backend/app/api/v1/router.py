@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.modules.ai.ops_router import router as ai_ops_router
 from app.modules.ai.router import router as ai_router
+from app.modules.app_config.router import router as app_config_router
 from app.modules.authentication.router import router as auth_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.commands.router import router as commands_router
@@ -21,6 +22,7 @@ from app.modules.sales.router import router as sales_router
 from app.modules.synchronization.router import router as sync_router
 
 router = APIRouter(prefix="/v1")
+router.include_router(app_config_router)
 router.include_router(auth_router)
 router.include_router(catalog_router)
 router.include_router(kitchens_router)

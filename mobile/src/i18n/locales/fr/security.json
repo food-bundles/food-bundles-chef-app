@@ -48,6 +48,47 @@
     "passcodeDisabled": "Non défini",
     "passcodeManagePrompt": "Gérez les réglages de votre code secret",
     "passcodeChange": "Modifier le code secret",
-    "passcodeRemove": "Supprimer le code secret"
+    "passcodeRemove": "Supprimer le code secret",
+    "pinOfferTitle": "Définissez un code PIN pour ouvrir l’application plus vite",
+    "pinOfferBody": "Vous n’aurez pas besoin de code SMS la prochaine fois.",
+    "pinOfferBiometrics": "Vous pourrez aussi l’ouvrir avec votre empreinte ou votre visage.",
+    "pinOfferSet": "Définir un code PIN",
+    "pinOfferSkip": "Passer",
+    "useBiometrics": "Utiliser l’empreinte ou le visage",
+    "biometricPrompt": "Déverrouiller l’application",
+    "usePin": "Utiliser le code PIN",
+    "wrongPinsLeft": "Essais restants avant qu’un code SMS soit nécessaire : {{count}}",
+    "pinSignedOutTitle": "Déconnecté",
+    "pinSignedOutBody": "Trop de codes PIN erronés. Reconnectez-vous avec un code SMS."
+  },
+  "appUpdate": {
+    "bannerText": "Une nouvelle version de l'application est disponible.",
+    "bannerAction": "Mettre à jour",
+    "bannerDismiss": "Masquer ce message",
+    "requiredTitle": "Mise à jour requise",
+    "requiredBody": "Cette version de l'application n'est plus prise en charge. Mettez-la à jour pour continuer.",
+    "unsentWaiting_one": "{{count}} modification sur ce téléphone n'a pas encore été envoyée.",
+    "unsentWaiting_other": "{{count}} modifications sur ce téléphone n'ont pas encore été envoyées.",
+    "sendFirst": "Envoyer d'abord mes modifications",
+    "sentAll": "Toutes vos modifications ont été envoyées. Vous pouvez mettre à jour.",
+    "sendFailed": "Certaines modifications n'ont pas pu être envoyées. Vérifiez votre connexion et réessayez.",
+    "storeButton": "Mettre à jour",
+    "noStoreLink": "Ouvrez l'App Store et mettez l'application à jour.",
+    "checkAgain": "Vérifier à nouveau"
+  },
+  "signOutFlow": {
+    "sending": "Envoi de vos modifications…",
+    "signingOut": "Déconnexion…",
+    "unsentTitle": "Modifications non envoyées",
+    "unsentBody_one": "{{count}} modification sur ce téléphone n'a pas encore été envoyée. Si vous la gardez, elle reste sur ce téléphone, cachée aux autres personnes, et elle est envoyée à votre prochaine connexion ; elle est supprimée au bout de 30 jours. Si vous la supprimez, elle ne pourra pas être récupérée.",
+    "unsentBody_other": "{{count}} modifications sur ce téléphone n'ont pas encore été envoyées. Si vous les gardez, elles restent sur ce téléphone, cachées aux autres personnes, et elles sont envoyées à votre prochaine connexion ; elles sont supprimées au bout de 30 jours. Si vous les supprimez, elles ne pourront pas être récupérées.",
+    "keep_one": "La garder pour moi",
+    "keep_other": "Les garder pour moi",
+    "delete_one": "La supprimer",
+    "delete_other": "Les supprimer",
+    "removeBody": "Tout ce que ce compte garde sur ce téléphone est supprimé : votre nom et votre numéro, les brouillons et les données enregistrées. Votre compte et vos cuisines sur le serveur ne sont pas supprimés.",
+    "removeUnsent_one": "{{count}} modification pas encore envoyée est aussi supprimée et ne pourra pas être récupérée.",
+    "removeUnsent_other": "{{count}} modifications pas encore envoyées sont aussi supprimées et ne pourront pas être récupérées.",
+    "removeConfirm": "Tout supprimer"
   }
 }

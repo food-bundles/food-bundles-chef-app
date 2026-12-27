@@ -12,16 +12,27 @@ export interface SnackbarProps {
   onAction?: () => void;
   onDismiss: () => void;
   duration?: number;
+  /** Where it appears (default bottom). Top keeps the tab bar and footer buttons free. */
+  position?: 'top' | 'bottom';
 }
 
 /**
  * Short confirmation at the bottom of the screen with an optional action (Undo).
  * Inverse surface (dark in both themes) so it stands out from the page.
  */
-export function Snackbar({ visible, message, actionLabel, onAction, onDismiss, duration = 4000 }: SnackbarProps) {
+export function Snackbar({
+  visible,
+  message,
+  actionLabel,
+  onAction,
+  onDismiss,
+  duration = 4000,
+  position = 'bottom',
+}: SnackbarProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const [translateY] = useState(() => new Animated.Value(100));
+  const hiddenY = position === 'top' ? -100 : 100;
+  const [translateY] = useState(() => new Animated.Value(hiddenY));
   const [opacity] = useState(() => new Animated.Value(0));
   // Latest callback without restarting the timer when the parent re-renders.
   const onDismissRef = useRef(onDismiss);
@@ -32,7 +43,11 @@ export function Snackbar({ visible, message, actionLabel, onAction, onDismiss, d
   useEffect(() => {
     if (!visible) {
       Animated.parallel([
-        Animated.timing(translateY, { toValue: 100, duration: reduceMotion ? 0 : 200, useNativeDriver: true }),
+        Animated.timing(translateY, {
+          toValue: hiddenY,
+          duration: reduceMotion ? 0 : 200,
+          useNativeDriver: true,
+        }),
         Animated.timing(opacity, { toValue: 0, duration: reduceMotion ? 0 : 200, useNativeDriver: true }),
       ]).start();
       return;
@@ -45,16 +60,18 @@ export function Snackbar({ visible, message, actionLabel, onAction, onDismiss, d
     ]).start();
     const timer = setTimeout(() => onDismissRef.current(), duration);
     return () => clearTimeout(timer);
-  }, [visible, duration, reduceMotion, translateY, opacity]);
+  }, [visible, duration, reduceMotion, translateY, opacity, hiddenY]);
 
   if (!visible) return null;
 
+  const placement =
+    position === 'top'
+      ? { top: insets.top + spacing.sm }
+      : { bottom: Math.max(insets.bottom + 16, 24) };
+
   return (
     <Animated.View
-      style={[
-        styles.container,
-        { bottom: Math.max(insets.bottom + 16, 24), transform: [{ translateY }], opacity },
-      ]}
+      style={[styles.container, { ...placement, transform: [{ translateY }], opacity }]}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
     >

@@ -159,7 +159,13 @@
     "historyTitle": "Historique",
     "historyNone": "Aucun changement pour l'instant.",
     "historyRow": "{{qty}} {{unit}} · {{date}} {{time}}",
-    "entryType": {"opening": "Ouverture", "adjustment": "Ajustement", "closing": "Clôture", "delivery": "Livraison", "waste": "Perte"},
+    "entryType": {
+      "opening": "Ouverture",
+      "adjustment": "Ajustement",
+      "closing": "Clôture",
+      "delivery": "Livraison",
+      "waste": "Perte"
+    },
     "colItem": "Article",
     "colStart": "Début",
     "colIn": "Entré",
@@ -191,6 +197,15 @@
     "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
     "request": "Demander",
     "requestHint": "Ajoute {{name}} à la réquisition de demain et l'ouvre",
-    "requestFailed": "Impossible d'ouvrir la réquisition. Vérifiez votre connexion et réessayez."
+    "requestFailed": "Impossible d'ouvrir la réquisition. Vérifiez votre connexion et réessayez.",
+    "waitingToSync": "En attente d'envoi",
+    "notAccepted": "Non enregistré : refusé par le serveur",
+    "pendingRowLabel": "{{name}} en {{unit}} : {{left}} restant. {{state}}.",
+    "refusedBody": "Le serveur n'a pas accepté cet article. Il est gardé sur ce téléphone seulement.",
+    "removeFromPhone": "Retirer de ce téléphone",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeConfirm": "Il n'a jamais été enregistré sur le serveur. Cette action est définitive.",
+    "removedFromPhone": "{{name}} retiré de ce téléphone",
+    "stillRefused": "Le serveur n'a toujours pas accepté {{name}}."
   }
 }

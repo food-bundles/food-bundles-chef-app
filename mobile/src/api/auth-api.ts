@@ -20,8 +20,17 @@ export interface OtpVerifyBody {
 
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
+  /**
+   * Every chef server so far sends it; one that leaves it out still signs the chef in, and the
+   * session then ends when the access token expires (security hardening S9).
+   */
+  refresh_token?: string;
   token_type: string;
+  /**
+   * True only on the sign-in that created the account (device bug B1), told after a correct
+   * code so the number's registration is never revealed before it. Older servers omit it.
+   */
+  is_new_account?: boolean;
 }
 
 export interface RefreshBody {
@@ -116,13 +125,16 @@ export function refreshToken(body: RefreshBody): Promise<TokenResponse> {
 }
 
 /**
- * Invalidate the given refresh token. Best-effort — always clears local session.
+ * End the sign-in of the given refresh token on the server: its refresh and access tokens
+ * stop working at once (security hardening S3). The caller clears the phone either way.
+ * @param signal Aborts the call (the sign-out button does not wait long for a slow network).
  */
-export function logout(body: RefreshBody): Promise<void> {
+export function logout(body: RefreshBody, signal?: AbortSignal): Promise<void> {
   return request<void>('/auth/logout', {
     method: 'POST',
     body,
     skipRefresh: true,
+    signal,
   });
 }
 

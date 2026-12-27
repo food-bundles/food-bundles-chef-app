@@ -9,6 +9,8 @@
  * XMLHttpRequest is used because its progress events expose the body as it arrives on both
  * iOS and Android (React Native's fetch does not stream response bodies).
  */
+import { appClientHeaders } from '@/lib/app-client';
+import { reportServerStatus } from './app-version-gate';
 import { API_BASE_URL } from './config';
 import { getAccessToken } from './http-client';
 import { agentTurnHasImage, type AgentRequest, type AgentResponse } from './agent-api';
@@ -132,12 +134,16 @@ export async function streamAgentTurn(
     xhr.setRequestHeader('Accept', 'text/event-stream');
     xhr.setRequestHeader('X-Request-ID', opts.requestId);
     xhr.setRequestHeader('Accept-Language', opts.language);
+    for (const [name, value] of Object.entries(appClientHeaders())) {
+      xhr.setRequestHeader(name, value);
+    }
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.onprogress = () => {
       if (xhr.status === 200) handle(parser.feed(xhr.responseText));
     };
     xhr.onload = () => {
+      reportServerStatus(xhr.status);
       if (xhr.status === 404) return finish(() => reject(new StreamUnsupportedError()));
       if (xhr.status === 401 || xhr.status === 403) return finish(() => reject(new AiError('auth', { requestId: opts.requestId })));
       if (xhr.status === 429) return finish(() => reject(new AiError('rate_limited', { requestId: opts.requestId })));

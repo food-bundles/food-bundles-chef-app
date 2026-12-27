@@ -6,6 +6,7 @@
  * `backend/app/modules/kitchens/router.py`). JPEG/PNG/WebP up to 1 MB; the photo is resized and
  * re-encoded on the phone first (`prepareImageForAi`), which also drops GPS metadata.
  */
+import { appClientHeaders } from '@/lib/app-client';
 import type { ChefProfile } from './auth-api';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 import { responseToApiError, throwToApiError } from './errors';
@@ -22,7 +23,7 @@ async function putImage<T>(path: string, fileUri: string): Promise<T> {
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'PUT',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: { ...appClientHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: form,
       signal: controller.signal,
     });

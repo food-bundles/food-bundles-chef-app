@@ -3,6 +3,8 @@
  * "Can make N"); tap to select, then − / +, which stops at "can make". Out-of-stock dishes
  * are disabled. The number is automatic (#050). Footer: Dine-in / To go, table, "Recorded by",
  * and Save with the summary. Works offline (queued; the server confirms the number).
+ * Besides dishes, a command can take items straight from stock ("From stock", device bug B3)
+ * and "Other item" lines (round 3); any mix of the three works, including none of the dishes.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -25,8 +27,12 @@ import { SelectableChip } from '@/components/ui/SelectableChip';
 import { useTheme } from '@/providers/ThemeProvider';
 import { fontSize, fontWeight, MIN_TOUCH_SIZE, radius, spacing } from '@/lib/theme';
 import { formatAmount, formatMoney } from '@/lib/money';
+import { formatQuantity } from '@/lib/format';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useShowPrices } from '@/features/kitchens/useShowPrices';
+import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
+import { useStockToday } from '@/features/inventory/useStockToday';
 import { useSessionStore } from '@/store/session-store';
 import { useCommandDraftStore } from '@/store/command-draft-store';
 import { newRequestId } from '@/features/ai/ai-client';
@@ -48,6 +54,15 @@ import {
   type OtherItemDraft,
   type StaffRole,
 } from '@/domain/rules/commands';
+import {
+  addStockLine,
+  setStockLineQty,
+  stockItemLines,
+  stockItemsAsPicked,
+  stockLineMax,
+  type StockLineDraft,
+  type StockPickable,
+} from '@/domain/rules/command-stock-lines';
 import type { CommandDto, DishTodayDto, StaffDto } from '@/api/commands-api';
 
 const CATEGORIES = ['main', 'side', 'drink', 'dessert'] as const;
@@ -76,6 +91,21 @@ export default function NewCommandScreen() {
   const [qty, setQty] = useState<Record<string, number>>({});
   // "Other item" lines: a command can be recorded with no menu (round 3, R3).
   const [others, setOthers] = useState<OtherItemDraft[]>([]);
+  // "From stock" lines: items sold as they are (a soda), taken out of stock like a dish (B3).
+  const [fromStock, setFromStock] = useState<StockLineDraft[]>([]);
+  const [pickStock, setPickStock] = useState(false);
+  // Only offered while Stock is on in Settings > Features (the same flags source as the tabs).
+  const flags = useFeatureFlags(kitchen?.id).data ?? DEFAULT_KITCHEN_FEATURES;
+  const stockOn = isFeatureVisible(flags, 'stock');
+  const stockToday = useStockToday();
+  const stockItems: StockPickable[] = stockOn
+    ? (stockToday.data?.rows ?? []).map((r) => ({
+        ingredientId: r.ingredient_id,
+        name: r.name,
+        unit: r.unit,
+        left: r.left,
+      }))
+    : [];
   const [type, setType] = useState<CommandType>('dine_in');
   const [table, setTable] = useState('');
   const me: Recorder = { staffId: null, name: chef?.name ?? t('commands.chef'), role: 'chef' };
@@ -93,6 +123,7 @@ export default function NewCommandScreen() {
     if (draft) {
       setQty(draft.qty);
       setOthers(draft.others ?? []);
+      setFromStock(draft.fromStock ?? []);
       setType(draft.type);
       setTable(draft.table);
       setRecorder(draft.recorder);
@@ -103,7 +134,8 @@ export default function NewCommandScreen() {
   useEffect(() => {
     if (!kitchen || !today.data?.service_date) return;
     // Skip saving on initial mount or when nothing is selected
-    const hasSelections = Object.values(qty).some((q) => q > 0) || others.length > 0;
+    const hasSelections =
+      Object.values(qty).some((q) => q > 0) || others.length > 0 || fromStock.length > 0;
     if (!hasSelections) return;
 
     saveDraft({
@@ -111,12 +143,13 @@ export default function NewCommandScreen() {
       serviceDate: today.data.service_date,
       qty,
       others,
+      fromStock,
       type,
       table,
       recorder,
       createdAt: Date.now(),
     });
-  }, [qty, others, type, table, recorder, kitchen, today.data?.service_date, saveDraft]);
+  }, [qty, others, fromStock, type, table, recorder, kitchen, today.data?.service_date, saveDraft]);
 
   const dishes = useMemo(() => (today.data?.dishes ?? []).filter((d) => d.is_active), [today.data]);
   const shown = dishes.filter((d) => cat === 'all' || d.category === cat);
@@ -131,7 +164,12 @@ export default function NewCommandScreen() {
     }));
   // The price field shows only with Settings > Features > Selling prices on (round 3).
   const otherLines = otherItemLines(others, showPrices);
-  const summary = commandSummary([...picked, ...otherItemsAsPicked(otherLines)]);
+  const stockLines = stockItemLines(fromStock, showPrices);
+  const summary = commandSummary([
+    ...picked,
+    ...stockItemsAsPicked(fromStock, showPrices),
+    ...otherItemsAsPicked(otherLines),
+  ]);
   const currency = dishes[0]?.currency ?? kitchen?.currency ?? '';
   const number = today.data?.next_number ?? 1;
 
@@ -147,6 +185,19 @@ export default function NewCommandScreen() {
     setOthers((prev) => prev.map((o) => (o.key === key ? { ...o, ...patch } : o)));
   const removeOther = (key: string) => setOthers((prev) => prev.filter((o) => o.key !== key));
 
+  const stockMax = (line: StockLineDraft) => {
+    const item = stockItems.find((s) => s.ingredientId === line.ingredientId);
+    return item ? stockLineMax(item.left) : line.qty;
+  };
+  const changeStockQty = (line: StockLineDraft, next: number) =>
+    setFromStock((prev) => setStockLineQty(prev, line.ingredientId, next, stockMax(line)));
+  const changeStockPrice = (ingredientId: string, price: string) =>
+    setFromStock((prev) =>
+      prev.map((l) => (l.ingredientId === ingredientId ? { ...l, price } : l)),
+    );
+  const removeStockLine = (ingredientId: string) =>
+    setFromStock((prev) => prev.filter((l) => l.ingredientId !== ingredientId));
+
   const save = async () => {
     if (!kitchen || summary.portions === 0 || saving) return;
     setSaving(true);
@@ -159,6 +210,7 @@ export default function NewCommandScreen() {
       staff_id: recorder.staffId,
       lines: [
         ...picked.map((p) => ({ menu_item_id: p.menuItemId, qty: p.qty })),
+        ...stockLines,
         ...otherLines,
       ],
     };
@@ -183,6 +235,16 @@ export default function NewCommandScreen() {
           qty: p.qty,
           accepted_qty: null,
           unit_price: p.price === null ? null : String(p.price),
+          unit_price_currency: currency,
+        })),
+        ...stockLines.map((l, i) => ({
+          id: `${id}-s${i}`,
+          menu_item_id: null,
+          ingredient_id: l.ingredient_id,
+          dish_name: fromStock.find((d) => d.ingredientId === l.ingredient_id)?.name ?? '',
+          qty: l.qty,
+          accepted_qty: null,
+          unit_price: l.unit_price,
           unit_price_currency: currency,
         })),
         ...otherLines.map((o, i) => ({
@@ -217,7 +279,8 @@ export default function NewCommandScreen() {
 
   const handleBack = () => {
     // Clear draft when explicitly backing out or cancelling
-    const hasSelections = Object.values(qty).some((q) => q > 0) || others.length > 0;
+    const hasSelections =
+      Object.values(qty).some((q) => q > 0) || others.length > 0 || fromStock.length > 0;
     if (!hasSelections) {
       clearDraft();
     }
@@ -226,7 +289,7 @@ export default function NewCommandScreen() {
 
   const saveLabel =
     summary.portions === 0
-      ? t('commands.pickDishes')
+      ? t(dishes.length > 0 ? 'commands.pickDishes' : 'commands.addItemToStart')
       : [
           t('commands.save'),
           summary.label || t('commands.portions', { count: summary.portions }),
@@ -374,6 +437,96 @@ export default function NewCommandScreen() {
           })}
         </View>
 
+        {stockItems.length > 0 || fromStock.length > 0 ? (
+          <View style={styles.others}>
+            <Text style={[styles.othersTitle, { color: tk.textMuted }]} accessibilityRole="header">
+              {t('commands.fromStock')}
+            </Text>
+            {fromStock.map((line) => {
+              const item = stockItems.find((s) => s.ingredientId === line.ingredientId);
+              const atMax = line.qty >= stockMax(line);
+              return (
+                <View
+                  key={line.ingredientId}
+                  style={[
+                    styles.otherRow,
+                    { backgroundColor: tk.surfaceRaised, borderColor: tk.border },
+                  ]}
+                >
+                  <View>
+                    <Text style={[styles.pickName, { color: tk.text }]}>{line.name}</Text>
+                    {item ? (
+                      <Text style={[styles.sub, { color: tk.textMuted }]}>
+                        {t('commands.stockLeft', {
+                          qty: formatQuantity(item.left, i18n.language),
+                          unit: line.unit,
+                        })}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={styles.otherControls}>
+                    <View style={styles.stepper}>
+                      <AppPressable
+                        onPress={() => changeStockQty(line, line.qty - 1)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('commands.less', { name: line.name })}
+                        style={[styles.stepBtn, { backgroundColor: tk.surfaceSunken }]}
+                      >
+                        <Minus size={20} color={tk.text} />
+                      </AppPressable>
+                      <Text style={[styles.stepQty, { color: tk.text }]}>{line.qty}</Text>
+                      <AppPressable
+                        onPress={() => changeStockQty(line, line.qty + 1)}
+                        disabled={atMax}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('commands.more', { name: line.name })}
+                        style={[
+                          styles.stepBtn,
+                          { backgroundColor: tk.primary },
+                          atMax && styles.out,
+                        ]}
+                      >
+                        <Plus size={20} color={tk.onPrimary} />
+                      </AppPressable>
+                    </View>
+                    {showPrices ? (
+                      <TextInput
+                        value={line.price}
+                        onChangeText={(v) =>
+                          changeStockPrice(
+                            line.ingredientId,
+                            v.replace(/[^0-9.,]/g, '').slice(0, 15),
+                          )
+                        }
+                        placeholder={t('commands.otherItemPrice', { currency })}
+                        placeholderTextColor={tk.placeholder}
+                        keyboardType="decimal-pad"
+                        accessibilityLabel={t('commands.otherItemPrice', { currency })}
+                        style={[styles.otherPrice, { color: tk.text, borderColor: tk.border }]}
+                      />
+                    ) : null}
+                    <AppPressable
+                      onPress={() => removeStockLine(line.ingredientId)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('commands.removeOtherItem', { name: line.name })}
+                      style={styles.iconBtn}
+                    >
+                      <X size={20} color={tk.textMuted} />
+                    </AppPressable>
+                  </View>
+                </View>
+              );
+            })}
+            {stockItems.length > 0 ? (
+              <AppButton
+                label={t('commands.addFromStock')}
+                variant="secondary"
+                onPress={() => setPickStock(true)}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={styles.others}>
           <Text style={[styles.othersTitle, { color: tk.textMuted }]} accessibilityRole="header">
             {t('commands.otherItems')}
@@ -509,6 +662,15 @@ export default function NewCommandScreen() {
         />
       </View>
 
+      <StockPicker
+        visible={pickStock}
+        items={stockItems}
+        onPick={(item) => {
+          setFromStock((prev) => addStockLine(prev, item));
+          setPickStock(false);
+        }}
+        onClose={() => setPickStock(false)}
+      />
       <RecorderPicker
         visible={pickRecorder}
         me={me}
@@ -520,6 +682,66 @@ export default function NewCommandScreen() {
         onClose={() => setPickRecorder(false)}
       />
     </View>
+  );
+}
+
+/** "Add from stock": today's stock items with what is left; nothing left = disabled. */
+function StockPicker({
+  visible,
+  items,
+  onPick,
+  onClose,
+}: {
+  visible: boolean;
+  items: readonly StockPickable[];
+  onPick: (item: StockPickable) => void;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const tk = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: tk.overlay }]}
+        onPress={onClose}
+        accessibilityLabel={t('common.close')}
+      />
+      <View style={[styles.sheet, { backgroundColor: tk.surfaceRaised }]}>
+        <Text style={[styles.title, { color: tk.text }]} accessibilityRole="header">
+          {t('commands.pickFromStock')}
+        </Text>
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.ingredientId}
+          renderItem={({ item }) => {
+            const out = stockLineMax(item.left) < 1;
+            const left = t('commands.stockLeft', {
+              qty: formatQuantity(item.left, i18n.language),
+              unit: item.unit,
+            });
+            return (
+              <AppPressable
+                onPress={() => onPick(item)}
+                disabled={out}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: out }}
+                accessibilityLabel={`${item.name}, ${out ? t('commands.outOfStock') : left}`}
+                style={({ pressed }) => [
+                  styles.pickRow,
+                  { borderBottomColor: tk.border },
+                  (pressed || out) && styles.out,
+                ]}
+              >
+                <Text style={[styles.pickName, { color: tk.text }]}>{item.name}</Text>
+                <Text style={[styles.sub, { color: out ? tk.danger : tk.textMuted }]}>
+                  {out ? t('commands.outOfStock') : left}
+                </Text>
+              </AppPressable>
+            );
+          }}
+        />
+      </View>
+    </Modal>
   );
 }
 

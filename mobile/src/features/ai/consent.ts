@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import { updateProfile } from '@/api/auth-api';
+import { saveProfileInBackground } from '@/features/authentication/profile-sync';
 
 const CONSENT_KEY = 'fb.chef.ai_consent_v1';
 const DISMISSED_KEY = 'fb.chef.ai_notice_dismissed_v1';
@@ -41,9 +41,9 @@ async function storeAccepted(): Promise<void> {
  */
 export async function acceptAiNotice(): Promise<void> {
   await storeAccepted();
-  await updateProfile({ ai_disclosure_accepted_at: new Date().toISOString() }).catch(() => {
-    // Offline: the start gate copies the phone's record to the server later.
-  });
+  // Sent in the background and kept on the phone until the server has it (device bug B2): the
+  // chef never waits for the network here.
+  saveProfileInBackground({ ai_disclosure_accepted_at: new Date().toISOString() });
 }
 
 /**

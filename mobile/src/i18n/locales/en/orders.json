@@ -506,5 +506,8 @@
     "cancelTitle": "Cancel this requisition?",
     "cancelBody": "It will no longer pre-fill tomorrow's Receive.",
     "cancelBodyFb": "This only cancels it in this app. To cancel the Food Bundles order, open it or contact Food Bundles."
+  },
+  "fbOrdering": {
+    "unavailable": "Ordering through Food Bundles is not available yet."
   }
 }

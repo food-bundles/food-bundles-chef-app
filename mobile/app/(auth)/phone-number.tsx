@@ -8,8 +8,8 @@ import {
   Pressable,
 } from 'react-native';
 import { AppPressable } from '@/components/ui/AppPressable';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronDown } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -19,11 +19,20 @@ import { ApiError } from '@/api/errors';
 import { authPalette, colors } from '@/lib/theme';
 import { CountryPicker } from '@/components/ui/CountryPicker';
 import { COUNTRIES, type Country } from '@/data/countries';
-import { validateAndFormatPhone, isPhonePotentiallyValid } from '@/domain/rules/phone-validation';
+import {
+  validateAndFormatPhone,
+  isPhonePotentiallyValid,
+  splitE164,
+} from '@/domain/rules/phone-validation';
+import { rememberedPhone } from '@/features/authentication/remembered-chef';
 
 export default function PhoneNumberScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  // Device bug B1: "signin" comes from "I already have an account", "Use a different number" and
+  // Welcome's Continue; "signup" from "Get started". "prefill": the remembered number fills the field.
+  const { mode, prefill } = useLocalSearchParams<{ mode?: string; prefill?: string }>();
+  const signInMode = mode === 'signin';
   const [country, setCountry] = useState<Country>(
     COUNTRIES[0] ?? COUNTRIES.find((c) => c.iso === 'RW')!,
   );
@@ -31,6 +40,22 @@ export default function PhoneNumberScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
+  // The number whose SMS failed: its code may be in the account's email (device bug B1).
+  const [smsFailedFor, setSmsFailedFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prefill !== '1') return;
+    let active = true;
+    void rememberedPhone().then((saved) => {
+      const split = saved ? splitE164(saved, COUNTRIES) : null;
+      if (!active || !split) return;
+      setCountry(split.country);
+      setPhone(split.national);
+    });
+    return () => {
+      active = false;
+    };
+  }, [prefill]);
 
   const isValid = isPhonePotentiallyValid(phone, country);
 
@@ -40,6 +65,7 @@ export default function PhoneNumberScreen() {
       return;
     }
     setError(null);
+    setSmsFailedFor(null);
 
     const validation = validateAndFormatPhone(phone, country);
     if (!validation.e164) {
@@ -66,7 +92,10 @@ export default function PhoneNumberScreen() {
           params: { phone: validation.e164, countryIso: country.iso, recent: '1' },
         });
       } else if (err instanceof ApiError && err.errorCode === 'OTP_DELIVERY_FAILED') {
-        setError(t('auth.deliveryFailed'));
+        // Every number gets this same answer (it never reveals an account): a code exists and
+        // went to the account's email if it has one.
+        setSmsFailedFor(validation.e164);
+        setError(t('auth.smsFailedMaybeEmail'));
       } else if (err instanceof ApiError) {
         switch (err.kind) {
           case 'rate_limit':
@@ -104,10 +133,16 @@ export default function PhoneNumberScreen() {
           <ChevronLeft size={22} color={authPalette.placeholder} strokeWidth={2} />
         </AppPressable>
 
-        {/* Heading */}
-        <Text style={styles.eyebrow}>{t('auth.signIn')}</Text>
-        <Text style={styles.heading}>{t('auth.enterPhone')}</Text>
-        <Text style={styles.sub}>{t('auth.smsSub')}</Text>
+        {/* Heading: titled "Sign in" for a chef who already has an account (device bug B1) */}
+        {signInMode ? null : (
+          <Text style={styles.eyebrow}>
+            {t(mode === 'signup' ? 'auth.getStartedLabel' : 'auth.signIn')}
+          </Text>
+        )}
+        <Text style={styles.heading} accessibilityRole="header">
+          {t(signInMode ? 'auth.signIn' : 'auth.enterPhone')}
+        </Text>
+        <Text style={styles.sub}>{t(signInMode ? 'auth.signInSub' : 'auth.smsSub')}</Text>
 
         {/* Country + Phone Input */}
         <Text style={styles.label}>{t('auth.phoneLabel')}</Text>
@@ -128,6 +163,7 @@ export default function PhoneNumberScreen() {
             onChangeText={(v) => {
               setPhone(v);
               setError(null);
+              setSmsFailedFor(null);
             }}
             placeholder={t('auth.phonePlaceholder')}
             placeholderTextColor={authPalette.muted}
@@ -138,6 +174,21 @@ export default function PhoneNumberScreen() {
           />
         </View>
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {smsFailedFor ? (
+          <AppPressable
+            onPress={() =>
+              router.push({
+                pathname: '/(auth)/verify-otp',
+                params: { phone: smsFailedFor, countryIso: country.iso, smsFailed: '1' },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.enterCode')}
+            style={styles.linkBtn}
+          >
+            <Text style={styles.linkText}>{t('auth.enterCode')}</Text>
+          </AppPressable>
+        ) : null}
       </ScrollView>
 
       {/* CTA */}
@@ -260,6 +311,17 @@ const styles = StyleSheet.create({
     color: authPalette.error,
     fontSize: 13,
     marginTop: 10,
+  },
+  linkBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  linkText: {
+    color: colors.action,
+    fontSize: 15,
+    fontWeight: '700',
   },
   cta: {
     paddingHorizontal: 24,

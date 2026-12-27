@@ -20,9 +20,10 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, error_content
 from app.core.logging import configure_logging
 from app.core.middleware import (
+    AppVersionMiddleware,
     IdempotencyMiddleware,
     RequestIdMiddleware,
     SecurityHeadersMiddleware,
@@ -79,6 +80,9 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(SlowAPIMiddleware)
 # Inside RequestId so replays still carry a request id and are logged.
 app.add_middleware(IdempotencyMiddleware)
+# Inside RequestId: a 426 for an app version the server no longer accepts (security hardening
+# S2.4) still carries a request id and is logged with the version labels.
+app.add_middleware(AppVersionMiddleware)
 app.add_middleware(RequestIdMiddleware)
 # When CORS_ORIGINS=["*"], allow_credentials must be False (browser spec).
 # For specific origins, credentials (Authorization header) are allowed.
@@ -112,17 +116,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         message=exc.message,
         path=request.url.path,
     )
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "error": {
-                "code": exc.error_code,
-                "message": exc.message,
-                "details": None,
-                "request_id": request_id,
-            }
-        },
-    )
+    return JSONResponse(status_code=exc.status_code, content=error_content(exc, request_id))
 
 
 @app.exception_handler(RequestValidationError)

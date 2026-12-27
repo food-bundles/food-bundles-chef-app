@@ -1,15 +1,22 @@
 import { useEffect, useCallback, useState, type ReactNode } from 'react';
 import { View, StyleSheet, AppState, type AppStateStatus } from 'react-native';
-import { router, usePathname, useRootNavigationState } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useSessionStore } from '@/store/session-store';
 import { useInactivityStore } from '@/store/inactivity-store';
 import { hasPasscode } from '@/store/passcode-store';
 import { PasscodeSuggestionModal } from '@/components/security/PasscodeSuggestionModal';
+import { UnlockPanel } from '@/features/security/UnlockPanel';
 
 interface InactivityProviderProps {
   children: ReactNode;
 }
 
+/**
+ * Keeps the app behind the PIN when one is set: after 30 minutes in the background, and at
+ * launch when a session was found on the phone (the session store locks it, device bug B1).
+ * The PIN screen covers the current screen, which stays as it was and shows again once
+ * unlocked (before, the app moved to an unlock route and back).
+ */
 export function InactivityProvider({ children }: InactivityProviderProps) {
   const chef = useSessionStore((s) => s.chef);
   const isAuthenticated = useSessionStore((s) => s.isAuthenticated);
@@ -20,15 +27,13 @@ export function InactivityProvider({ children }: InactivityProviderProps) {
   const loadLastActivity = useInactivityStore((s) => s.loadLastActivity);
   const markSuggestionShown = useInactivityStore((s) => s.markSuggestionShown);
   const unlock = useInactivityStore((s) => s.unlock);
-  const dismissSuggestion = useInactivityStore((s) => s.dismissSuggestion);
   const pathname = usePathname();
-  const navigationState = useRootNavigationState();
   const [showingSuggestion, setShowingSuggestion] = useState(false);
 
   // Load last activity on mount
   useEffect(() => {
     void loadLastActivity();
-  }, []);
+  }, [loadLastActivity]);
 
   // Check lock status when app comes to foreground
   useEffect(() => {
@@ -49,36 +54,13 @@ export function InactivityProvider({ children }: InactivityProviderProps) {
     );
 
     return () => subscription.remove();
-  }, [chef?.id, isAuthenticated, pathname]);
+  }, [chef?.id, isAuthenticated, pathname, checkLockStatus, recordActivity]);
 
-  // Redirect to unlock screen if locked
-  useEffect(() => {
-    if (!navigationState?.key) return; // Wait for navigation to be ready
-
-    if (isLocked && isAuthenticated && pathname !== '/unlock') {
-      router.replace('/(app)/unlock');
-    } else if (!isLocked && pathname === '/unlock') {
-      // After unlock, restore previous path or go to tabs
-      const restoredPath = unlock();
-      if (restoredPath && restoredPath !== '/unlock') {
-        router.replace(restoredPath as any);
-      } else {
-        router.replace('/(app)/(tabs)');
-      }
-
-      // Show passcode suggestion after unlock if needed
-      if (shouldShowSuggestion && !showingSuggestion) {
-        setShowingSuggestion(true);
-      }
-    }
-  }, [
-    isLocked,
-    isAuthenticated,
-    pathname,
-    navigationState?.key,
-    shouldShowSuggestion,
-    showingSuggestion,
-  ]);
+  const handleUnlocked = useCallback(() => {
+    unlock();
+    // Show passcode suggestion after unlock if needed
+    if (shouldShowSuggestion) setShowingSuggestion(true);
+  }, [unlock, shouldShowSuggestion]);
 
   // Record activity on touch (non-blocking)
   const handleTouchStart = useCallback(() => {
@@ -101,6 +83,11 @@ export function InactivityProvider({ children }: InactivityProviderProps) {
   return (
     <View style={styles.root} onTouchStart={handleTouchStart}>
       {children}
+      {isLocked && isAuthenticated ? (
+        <View style={StyleSheet.absoluteFill}>
+          <UnlockPanel onUnlocked={handleUnlocked} />
+        </View>
+      ) : null}
       <PasscodeSuggestionModal
         visible={showingSuggestion}
         onSetUp={handleSetUpPasscode}

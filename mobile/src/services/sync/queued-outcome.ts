@@ -2,10 +2,10 @@
  * What happened to one queued change after a flush (round 3: Add stock item and Adjust go
  * through the durable offline queue, like counts).
  */
-import type { QueuedMutation } from '@/data/repositories/mutation-queue-repository';
+import { NETWORK_ERROR, type QueuedMutation } from '@/data/repositories/mutation-queue-repository';
 
 /** Marker the sync service stores when the server could not be reached. */
-export const NETWORK_ERROR = 'network_error';
+export { NETWORK_ERROR };
 
 export type QueuedOutcome = 'synced' | 'queued' | 'failed';
 

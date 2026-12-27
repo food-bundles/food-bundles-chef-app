@@ -48,6 +48,47 @@
     "passcodeDisabled": "Ntabwo washyizweho",
     "passcodeManagePrompt": "Genzura igenamiterere ry'umubare w'ibanga",
     "passcodeChange": "Hindura umubare w'ibanga",
-    "passcodeRemove": "Kuraho umubare w'ibanga"
+    "passcodeRemove": "Kuraho umubare w'ibanga",
+    "pinOfferTitle": "Shyiraho PIN kugira ngo ufungure porogaramu vuba",
+    "pinOfferBody": "Ubutaha ntuzakenera kode ya SMS.",
+    "pinOfferBiometrics": "Ushobora no kuyifungura ukoresheje igikumwe cyangwa isura yawe.",
+    "pinOfferSet": "Shyiraho PIN",
+    "pinOfferSkip": "Simbuka",
+    "useBiometrics": "Koresha igikumwe cyangwa isura",
+    "biometricPrompt": "Fungura porogaramu",
+    "usePin": "Koresha PIN",
+    "wrongPinsLeft": "Amahirwe asigaye mbere yo gukenera kode ya SMS: {{count}}",
+    "pinSignedOutTitle": "Wasohowe",
+    "pinSignedOutBody": "PIN zitari zo zabaye nyinshi. Ongera winjire ukoresheje kode ya SMS."
+  },
+  "appUpdate": {
+    "bannerText": "Verisiyo nshya ya porogaramu irahari.",
+    "bannerAction": "Vugurura",
+    "bannerDismiss": "Hisha ubu butumwa",
+    "requiredTitle": "Ugomba kuvugurura porogaramu",
+    "requiredBody": "Iyi verisiyo ya porogaramu ntigikoreshwa. Yivugurure kugira ngo ukomeze gukora.",
+    "unsentWaiting_one": "Impinduka {{count}} kuri iyi telefoni ntiroherezwa.",
+    "unsentWaiting_other": "Impinduka {{count}} kuri iyi telefoni ntiziroherezwa.",
+    "sendFirst": "Banza wohereze impinduka zanjye",
+    "sentAll": "Impinduka zawe zose zoherejwe. Ushobora kuvugurura ubu.",
+    "sendFailed": "Impinduka zimwe ntizoherejwe. Reba interineti yawe wongere ugerageze.",
+    "storeButton": "Vugurura ubu",
+    "noStoreLink": "Fungura App Store uvugurure porogaramu.",
+    "checkAgain": "Ongera urebe"
+  },
+  "signOutFlow": {
+    "sending": "Turimo kohereza impinduka zawe…",
+    "signingOut": "Turimo gusohoka…",
+    "unsentTitle": "Impinduka zitaroherezwa",
+    "unsentBody_one": "Impinduka {{count}} kuri iyi telefone ntiroherezwa. Uyigumanye, iguma kuri iyi telefone, ntawundi uyibona, ikoherezwa niwongera kwinjira; isibwa nyuma y'iminsi 30. Uyisibye, ntishobora kugarurwa.",
+    "unsentBody_other": "Impinduka {{count}} kuri iyi telefone ntiziroherezwa. Uzigumanye, ziguma kuri iyi telefone, ntawundi uzibona, zikoherezwa niwongera kwinjira; zisibwa nyuma y'iminsi 30. Uzisibye, ntizishobora kugarurwa.",
+    "keep_one": "Yimbikire",
+    "keep_other": "Zimbikire",
+    "delete_one": "Yisibe",
+    "delete_other": "Zisibe",
+    "removeBody": "Ibyo iyi konti ibitse kuri iyi telefone byose birasibwa: izina ryawe na nimero ya telefone, ibyo utarangije n'amakuru yabitswe. Konti yawe n'ibikoni byawe kuri seriveri ntibisibwa.",
+    "removeUnsent_one": "Impinduka {{count}} itaroherezwa na yo irasibwa kandi ntishobora kugarurwa.",
+    "removeUnsent_other": "Impinduka {{count}} zitaroherezwa na zo zirasibwa kandi ntizishobora kugarurwa.",
+    "removeConfirm": "Siba byose"
   }
 }

@@ -15,6 +15,18 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+def error_content(exc: AppError, request_id: str) -> dict[str, dict[str, str | None]]:
+    """The JSON body of an error answer, the same whether the error was raised or returned."""
+    return {
+        "error": {
+            "code": exc.error_code,
+            "message": exc.message,
+            "details": None,
+            "request_id": request_id,
+        }
+    }
+
+
 class NotFoundError(AppError):
     status_code = HTTPStatus.NOT_FOUND
     error_code = "NOT_FOUND"
@@ -256,6 +268,14 @@ class AiImageInvalidError(AppError):
     status_code = HTTPStatus.REQUEST_ENTITY_TOO_LARGE
     error_code = "AI_IMAGE_INVALID"
     message = "The image is missing, too large or not a supported format."
+
+
+class UpgradeRequiredError(AppError):
+    """Security hardening S2.4: the server no longer accepts this app version (HTTP 426)."""
+
+    status_code = HTTPStatus.UPGRADE_REQUIRED
+    error_code = "UPGRADE_REQUIRED"
+    message = "This version of the app is no longer supported. Update the app to continue."
 
 
 class AiStreamInterruptedError(AppError):

@@ -159,7 +159,13 @@
     "historyTitle": "Amateka",
     "historyNone": "Nta mpinduka ziraba.",
     "historyRow": "{{qty}} {{unit}} · {{date}} {{time}}",
-    "entryType": {"opening": "Gufungura", "adjustment": "Guhindura", "closing": "Gufunga", "delivery": "Ibyagejejwe", "waste": "Ibyangiritse"},
+    "entryType": {
+      "opening": "Gufungura",
+      "adjustment": "Guhindura",
+      "closing": "Gufunga",
+      "delivery": "Ibyagejejwe",
+      "waste": "Ibyangiritse"
+    },
     "colItem": "Ikintu",
     "colStart": "Gutangira",
     "colIn": "Byinjiye",
@@ -191,6 +197,15 @@
     "usedByRow": "Amasahani {{portions}} · {{qty}} {{unit}}",
     "request": "Saba",
     "requestHint": "Yongera {{name}} ku rutonde rw'ejo kandi irarufungura",
-    "requestFailed": "Ntibyashobotse gufungura urutonde. Reba interineti wongere ugerageze."
+    "requestFailed": "Ntibyashobotse gufungura urutonde. Reba interineti wongere ugerageze.",
+    "waitingToSync": "Bitegereje koherezwa",
+    "notAccepted": "Ntibyabitswe: seriveri yabyanze",
+    "pendingRowLabel": "{{name}} muri {{unit}}: hasigaye {{left}}. {{state}}.",
+    "refusedBody": "Seriveri ntiyemeye iki kintu. Kibitswe kuri iyi telefone gusa.",
+    "removeFromPhone": "Kuramo kuri iyi telefone",
+    "removeTitle": "Gukuraho {{name}}?",
+    "removeConfirm": "Ntikigeze kibikwa kuri seriveri. Ntibishobora gusubizwaho.",
+    "removedFromPhone": "{{name}} cyakuwe kuri iyi telefone",
+    "stillRefused": "Seriveri iracyanze {{name}}."
   }
 }

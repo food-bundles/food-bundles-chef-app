@@ -15,6 +15,8 @@ import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
+import { FbOrderingUnavailableScreen } from '@/features/food-bundles/FbOrderingUnavailable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FbError, fbErrorMessageKey, fbRegister, fbResendOtp } from '@/api/fb-client';
 import { getMe } from '@/api/auth-api';
@@ -55,6 +57,14 @@ function errorKey(error: unknown): string {
 }
 
 export default function FbRegisterScreen() {
+  const { t } = useTranslation();
+  const ordering = useFbOrderingAvailable();
+  // Off until the chef server's switch is on (security hardening S2.3).
+  if (!ordering) return <FbOrderingUnavailableScreen title={t('fbRegister.title')} />;
+  return <FbRegisterContent />;
+}
+
+function FbRegisterContent() {
   const { t } = useTranslation();
   const tk = useTheme();
   const insets = useSafeAreaInsets();

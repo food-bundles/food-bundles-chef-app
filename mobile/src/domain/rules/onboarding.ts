@@ -107,6 +107,32 @@ export function planStart(facts: OnboardingFacts, mode: StartMode): StartPlan {
   };
 }
 
+/** What the phone already knows when the chef answers the language step (no server call). */
+export interface LanguageStepFacts {
+  /** The name saved on the profile step, as the phone has it. */
+  name: string | null;
+  /** Kitchens on this phone that are not archived. */
+  activeKitchenCount: number;
+  /** The AI notice was accepted (on this phone, or on the server and copied to this phone). */
+  aiNoticeAccepted: boolean;
+  /** The chef chose "Not now" on the AI notice on this phone. */
+  aiNoticeDismissed: boolean;
+}
+
+/**
+ * Where the language step (the last onboarding step) goes, decided on the phone (device bug B2).
+ *
+ * The profile and kitchen steps were saved before the language screen opened, so the phone
+ * already knows the answer: the AI notice once, then Home. Asking the server again only made
+ * the chef wait on the language screen. Returns null when the phone does not know enough (no
+ * name or no active kitchen on this phone): the caller then asks the server, as before.
+ */
+export function routeAfterLanguageStep(facts: LanguageStepFacts): 'ai-notice' | 'home' | null {
+  const profileComplete = (facts.name ?? '').trim().length > 0;
+  if (!profileComplete || facts.activeKitchenCount <= 0) return null;
+  return facts.aiNoticeAccepted || facts.aiNoticeDismissed ? 'home' : 'ai-notice';
+}
+
 /** The same start rule for a cached state (offline start): name + kitchen opens Home. */
 export function startRouteForCached(state: OnboardingState): StartRoute {
   if (state.profileComplete && state.kitchenComplete) return 'home';
