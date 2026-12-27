@@ -111,15 +111,17 @@ export default function VerifyOtpScreen() {
     setLoading(true);
     try {
       const tokens = await verifyOtp({ phone_number: phone ?? '', code: otp });
+      // A server that sends no refresh token still signs the chef in (security hardening S9).
+      const refreshToken = tokens.refresh_token ?? null;
       await signIn({
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken,
         chef: { id: '', phoneNumber: phone ?? '', name: null, country: null },
       });
       const profile = await getMe();
       await signIn({
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
+        refreshToken,
         chef: {
           id: profile.id,
           phoneNumber: profile.phone_number,

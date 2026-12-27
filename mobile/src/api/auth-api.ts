@@ -20,7 +20,11 @@ export interface OtpVerifyBody {
 
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
+  /**
+   * Every chef server so far sends it; one that leaves it out still signs the chef in, and the
+   * session then ends when the access token expires (security hardening S9).
+   */
+  refresh_token?: string;
   token_type: string;
   /**
    * True only on the sign-in that created the account (device bug B1), told after a correct

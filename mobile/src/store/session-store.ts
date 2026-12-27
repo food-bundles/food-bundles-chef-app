@@ -93,9 +93,15 @@ interface SessionState {
 
   /**
    * Called after successful OTP verification + /auth/me fetch.
-   * Persists tokens to SecureStore and sets the authenticated state.
+   * Persists tokens to SecureStore and sets the authenticated state. `refreshToken` is null when
+   * the server sent none (security hardening S9): the session then ends, once, when the access
+   * token expires.
    */
-  signIn(params: { accessToken: string; refreshToken: string; chef: ChefSession }): Promise<void>;
+  signIn(params: {
+    accessToken: string;
+    refreshToken: string | null;
+    chef: ChefSession;
+  }): Promise<void>;
 
   /** Update the in-memory chef profile without touching tokens. */
   updateChef(chef: ChefSession): void;
@@ -134,18 +140,20 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         SecureStore.getItemAsync(KEY_REFRESH_TOKEN),
       ]);
 
-      if (!accessToken || !refreshToken) {
+      if (!accessToken) {
         set({ isRestoring: false });
         return;
       }
 
       const payload = decodeJwtPayload(accessToken);
+      // No refresh token: a server that sent none (security hardening S9); the session lasts
+      // as long as the access token.
+      const refreshPayload = refreshToken ? decodeJwtPayload(refreshToken) : null;
       if (!payload || isTokenExpired(payload)) {
         // Access token expired — http-client will refresh transparently on first call.
         // We still restore the session with chef id from the token so screens render.
-        const refreshPayload = decodeJwtPayload(refreshToken);
         if (!refreshPayload || isTokenExpired(refreshPayload)) {
-          // Both tokens expired — require re-login.
+          // Both tokens expired (or nothing to refresh with) — require re-login.
           await clearTokens();
           set({ isRestoring: false });
           return;
@@ -154,7 +162,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
 
       // Restore minimal session from token — http-client will call GET /auth/me
       // the first time a protected screen mounts (Phase 2 feature screens).
-      const chefId = payload?.sub ?? decodeJwtPayload(refreshToken)?.sub;
+      const chefId = payload?.sub ?? refreshPayload?.sub;
       if (chefId) {
         // Device bug B1: a session found on the phone opens behind the PIN when one is set
         // (locked before the session is visible; the splash still covers the app here).
@@ -179,7 +187,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   async signIn({ accessToken, refreshToken, chef }) {
     await Promise.all([
       SecureStore.setItemAsync(KEY_ACCESS_TOKEN, accessToken),
-      SecureStore.setItemAsync(KEY_REFRESH_TOKEN, refreshToken),
+      // No refresh token from the server (S9): none from an earlier sign-in may stay either.
+      refreshToken
+        ? SecureStore.setItemAsync(KEY_REFRESH_TOKEN, refreshToken)
+        : SecureStore.deleteItemAsync(KEY_REFRESH_TOKEN),
     ]);
     // Security hardening S4: the queue shows and sends this chef's changes only, and the
     // changes they kept at their last sign-out come back.

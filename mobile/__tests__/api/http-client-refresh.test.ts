@@ -160,3 +160,20 @@ describe('signing out only when the server refuses the session', () => {
     expect(authFailures).toBe(1);
   });
 });
+
+describe('a chef server that sends no new refresh token (security hardening S9)', () => {
+  it('keeps the current refresh token and goes on with the new access token', async () => {
+    server.refresh = async () => json(200, { access_token: 'new-access', token_type: 'bearer' });
+    await expect(request('/auth/me')).resolves.toEqual({ path: '/auth/me' });
+    expect(tokens).toEqual({ access: 'new-access', refresh: 'refresh-1' });
+    expect(authFailures).toBe(0);
+  });
+
+  it('with no refresh token at all, two calls answered 401 sign out once', async () => {
+    tokens = { access: 'old-access', refresh: null };
+    const results = await Promise.allSettled([request('/auth/me'), request('/kitchens')]);
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    expect(server.refreshCalls).toBe(0);
+    expect(authFailures).toBe(1);
+  });
+});

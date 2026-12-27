@@ -120,7 +120,7 @@ async function runRefresh(provider: TokenProvider): Promise<RefreshOutcome> {
     await provider.onAuthFailure();
     return { kind: 'rejected' };
   }
-  let refreshed: { access_token: string; refresh_token: string };
+  let refreshed: RefreshAnswer;
   try {
     refreshed = await refreshAccessToken(refreshToken);
   } catch (err) {
@@ -132,7 +132,11 @@ async function runRefresh(provider: TokenProvider): Promise<RefreshOutcome> {
     return { kind: 'unavailable', error };
   }
   try {
-    await provider.onTokensRefreshed(refreshed.access_token, refreshed.refresh_token);
+    // A server that sends no new refresh token keeps the current one (security hardening S9).
+    await provider.onTokensRefreshed(
+      refreshed.access_token,
+      refreshed.refresh_token ?? refreshToken,
+    );
   } catch {
     // Not saved on the phone: the next refresh sends the previous token, which the server
     // accepts once more while the new one was never used. This call goes on with the new one.
@@ -218,8 +222,14 @@ async function executeRequest(
   }
 }
 
+/** The refresh answer; `refresh_token` may be missing from a server that does not rotate it. */
+interface RefreshAnswer {
+  access_token: string;
+  refresh_token?: string;
+}
+
 /** Inline token refresh — avoids circular import with auth-api.ts */
-async function refreshAccessToken(refreshToken: string): Promise<{ access_token: string; refresh_token: string }> {
+async function refreshAccessToken(refreshToken: string): Promise<RefreshAnswer> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -234,7 +244,7 @@ async function refreshAccessToken(refreshToken: string): Promise<{ access_token:
       signal: controller.signal,
     });
     if (!response.ok) throw await responseToApiError(response);
-    return (await response.json()) as { access_token: string; refresh_token: string };
+    return (await response.json()) as RefreshAnswer;
   } catch (err) {
     throw err instanceof ApiError ? err : throwToApiError(err);
   } finally {

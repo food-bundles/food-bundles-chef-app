@@ -446,3 +446,42 @@ describe('the PIN when the app opens (device bug B1)', () => {
     expect(mockStore[`fb.chef.passcode_hash.${CHEF_ID}`]).toBeUndefined();
   });
 });
+
+describe('a chef server that sends no refresh token (security hardening S9)', () => {
+  beforeEach(resetStore);
+
+  it('still signs in, and drops a refresh token left from an earlier sign-in', async () => {
+    mockStore['fb.chef.refresh_token'] = validRefreshToken({ sub: 'someone-before' });
+    await useSessionStore.getState().signIn({
+      accessToken: validAccessToken(),
+      refreshToken: null,
+      chef: { id: CHEF_ID, phoneNumber: '+250788000001', name: 'Alice', country: null },
+    });
+
+    expect(useSessionStore.getState().isAuthenticated).toBe(true);
+    expect(mockStore['fb.chef.access_token']).toBeDefined();
+    expect(mockStore['fb.chef.refresh_token']).toBeUndefined();
+  });
+
+  it('restores that session at launch while the access token is valid', async () => {
+    mockStore['fb.chef.access_token'] = validAccessToken();
+
+    await useSessionStore.getState().initSession();
+
+    const state = useSessionStore.getState();
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.chef?.id).toBe(CHEF_ID);
+    expect(state.isRestoring).toBe(false);
+  });
+
+  it('asks for a new sign-in once that access token has expired, and clears it', async () => {
+    mockStore['fb.chef.access_token'] = expiredAccessToken();
+
+    await useSessionStore.getState().initSession();
+
+    const state = useSessionStore.getState();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.isRestoring).toBe(false);
+    expect(mockStore['fb.chef.access_token']).toBeUndefined();
+  });
+});
