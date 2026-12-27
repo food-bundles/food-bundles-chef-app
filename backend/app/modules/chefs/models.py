@@ -40,6 +40,16 @@ class Chef(Base):
     )
     expo_push_token: Mapped[str | None] = mapped_column(String(300), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Account deletion (security hardening S6): asked with a fresh SMS code; every sign-in ends
+    # at once. Signing in again before deletion_due_at cancels it; after it, a daily job removes
+    # the personal data and sets deleted_at.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deletion_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

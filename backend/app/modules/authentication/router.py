@@ -12,8 +12,12 @@ from app.core.exceptions import EmailTakenError, OtpDeliveryError, error_content
 from app.integrations.email.factory import get_email_provider
 from app.integrations.sms.factory import get_sms_provider
 from app.integrations.storage.service import StorageService, get_storage_service
+from app.modules.authentication.account_deletion import AccountDeletionService
 from app.modules.authentication.dependencies import get_current_chef
 from app.modules.authentication.schemas import (
+    AccountDeletionCodeResponse,
+    AccountDeletionConfirm,
+    AccountDeletionResponse,
     OtpRequestResponse,
     OtpRequestSchema,
     OtpVerifySchema,
@@ -203,6 +207,38 @@ async def register_push_token(
     repo = ChefRepository(db)
     await repo.update(current_chef)
     return {"message": "Push token registered."}
+
+
+@router.post("/me/deletion/code", response_model=AccountDeletionCodeResponse)
+async def send_account_deletion_code(
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+) -> AccountDeletionCodeResponse:
+    """Send a code by SMS to the account's own number to confirm its deletion (S6).
+
+    A sign-in code cannot be used for this, and this code cannot sign in.
+    """
+    expires = await AccountDeletionService(db, get_sms_provider()).send_code(current_chef)
+    return AccountDeletionCodeResponse(message="Code sent.", expires_in_seconds=expires)
+
+
+@router.post("/me/deletion", response_model=AccountDeletionResponse)
+async def confirm_account_deletion(
+    body: AccountDeletionConfirm,
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+) -> AccountDeletionResponse:
+    """Delete the account after a grace period (S6, assumption D4).
+
+    Every sign-in of the account ends now. Signing in again with a code before
+    ``deletion_due_at`` cancels the deletion; after it the personal data is removed.
+    """
+    scheduled = await AccountDeletionService(db, get_sms_provider()).confirm(
+        current_chef, body.code
+    )
+    return AccountDeletionResponse(
+        deletion_due_at=scheduled.deletion_due_at, grace_days=scheduled.grace_days
+    )
 
 
 @router.get("/me/locale-defaults", response_model=LocaleDefaultsResponse | None)

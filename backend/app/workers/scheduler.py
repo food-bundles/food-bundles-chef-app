@@ -11,6 +11,7 @@ Cron jobs (UTC):
     refresh_catalog          — hourly, pulls latest products from Food Bundles API
     send_low_stock_reminders — hourly; each kitchen at 07:00 in its own time zone
     refresh_exchange_rates   — at startup, 01:15 and 13:15; the only writer of exchange_rates
+    purge_deleted_accounts   — daily at 02:30; personal data of accounts past their deletion date
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from arq import cron
 from arq.connections import RedisSettings
 
 from app.core.config import settings
+from app.workers.tasks.account_deletion import purge_deleted_accounts
 from app.workers.tasks.catalog_refresh import refresh_catalog
 from app.workers.tasks.daily_reminders import send_low_stock_reminders
 from app.workers.tasks.exchange_rates import refresh_exchange_rates
@@ -58,6 +60,8 @@ class WorkerSettings:
         # Exchange rates: twice a day, so one failed run is retried the same day
         # (also once at startup, so a fresh deploy has rates and passes check_worker).
         cron(refresh_exchange_rates, hour={1, 13}, minute=15, run_at_startup=True),
+        # Account deletion (S6): accounts whose grace period is over lose their personal data.
+        cron(purge_deleted_accounts, hour=2, minute=30),
     ]
 
     # Heartbeat key read by `arq ... --check` (the container health check), every 60 s.

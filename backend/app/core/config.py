@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     OTP_MAX_ATTEMPTS: int = 5
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
 
+    # Account deletion (security hardening S6): days between the request and the removal of the
+    # personal data. Signing in again within them cancels the deletion.
+    ACCOUNT_DELETION_GRACE_DAYS: int = Field(default=30, ge=1, le=365)
+
     # SMS
     SMS_API_KEY: SecretStr = SecretStr("")
     SMS_SENDER_ID: str = "FoodBundles"
