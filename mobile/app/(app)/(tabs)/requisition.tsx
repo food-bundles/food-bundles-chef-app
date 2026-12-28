@@ -17,7 +17,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { FileText, Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react-native';
+import { FileText, Minus, Plus, RotateCcw, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -33,7 +33,9 @@ import { useCatalog } from '@/features/purchasing/useCatalog';
 import { AddIngredientSheet } from '@/features/menu/AddIngredientSheet';
 import { RequisitionLineExtras } from '@/features/purchasing/RequisitionLineExtras';
 import {
+  addFbProductToDraft,
   draftFromSuggestion,
+  fbProductLine,
   useRequisitionDraft,
   useSuggestedRequisition,
   type DraftReqLine,
@@ -47,6 +49,7 @@ import { FB_CURRENCY, FbProductSheet } from '@/features/food-bundles/FbProductSh
 import { openFbSignIn } from '@/features/food-bundles/FbSetupChoices';
 import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
 import { FbOrderingNotice } from '@/features/food-bundles/FbOrderingUnavailable';
+import { FbProductStrip } from '@/features/food-bundles/FbProductCards';
 import { ReportSummaryCard } from '@/features/reports/ReportSummaryCard';
 import { useShareRequisitionPdf } from '@/features/purchasing/requisition-share';
 
@@ -199,6 +202,15 @@ export default function RequisitionScreen() {
                         {t('req.priceAtConfirmation')}
                       </Text>
                     )}
+                    {/* Remove the line in one tap (UI feedback, 28 Dec: manage items). */}
+                    <AppPressable
+                      onPress={() => remove(l.key)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('req.removeNamed', { name: l.name })}
+                      style={styles.removeBtn}
+                    >
+                      <Trash2 size={18} color={tk.danger} />
+                    </AppPressable>
                   </View>
                   <View style={styles.lineBottom}>
                     <Text style={[styles.reason, { color: tk.textMuted }]} numberOfLines={2}>
@@ -250,6 +262,10 @@ export default function RequisitionScreen() {
           <Plus size={20} color={tk.link} />
           <Text style={[styles.addText, { color: tk.link }]}>{t('req.addItem')}</Text>
         </AppPressable>
+        {/* Food Bundles products with photos as suggestions (UI feedback, 28 Dec). */}
+        {fbOrdering ? (
+          <FbProductStrip onSeeAll={() => router.navigate('/(app)/(tabs)/products')} />
+        ) : null}
         {suggestion.data ? (
           <AppPressable
             onPress={() => setResetOpen(true)}
@@ -364,25 +380,7 @@ export default function RequisitionScreen() {
       <FbProductSheet
         visible={fbOrdering && fbSheetOpen}
         takenProductIds={kept.map((l) => l.fbProductId).filter((v): v is string => Boolean(v))}
-        onAdd={(p) =>
-          add({
-            key: `fb:${p.productId}`,
-            ingredientId: null,
-            catalogProductId: null,
-            fbProductId: p.productId,
-            name: p.name,
-            unit: p.unit,
-            qty: 1,
-            pricePerUnit: p.pricePerUnit,
-            currency: p.pricePerUnit !== null ? FB_CURRENCY : null,
-            imageUrl: p.imageUrl,
-            packSize: 1,
-            left: null,
-            need: null,
-            fbPrice: p.pricePerUnit !== null,
-            custom: false,
-          })
-        }
+        onAdd={(p) => addFbProductToDraft(fbProductLine({ ...p, currency: FB_CURRENCY }))}
         onCustom={() => setSheetOpen(true)}
         onClose={() => setFbSheetOpen(false)}
       />
@@ -424,6 +422,13 @@ export default function RequisitionScreen() {
 }
 
 const styles = StyleSheet.create({
+  removeBtn: {
+    width: MIN_TOUCH_SIZE,
+    height: MIN_TOUCH_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -spacing.sm,
+  },
   root: { flex: 1 },
   pressed: { opacity: 0.75 },
   header: { padding: spacing.md, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth },

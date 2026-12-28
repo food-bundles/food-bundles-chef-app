@@ -63,7 +63,8 @@
     "home": "Home",
     "receive": "Receive",
     "commands": "Commands",
-    "requisition": "Requisition"
+    "requisition": "Requisition",
+    "products": "Products"
   },
   "media": {
     "removePhoto": "Remove photo",

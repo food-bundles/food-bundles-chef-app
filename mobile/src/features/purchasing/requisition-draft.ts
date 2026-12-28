@@ -60,7 +60,14 @@ export const useRequisitionDraft = create<DraftState>()(
       lines: [],
       saved: null,
       setSaved: (saved) => set({ saved }),
-      init: (key, lines) => set((s) => (s.key === key ? s : { key, lines, saved: null })),
+      // Food Bundles products added before the draft was set up (Products tab) are kept.
+      init: (key, lines) =>
+        set((s) => {
+          if (s.key === key) return s;
+          const early = s.key === '' ? s.lines.filter((l) => isFbProductLine(l)) : [];
+          const keys = new Set(lines.map((l) => l.key));
+          return { key, lines: [...lines, ...early.filter((l) => !keys.has(l.key))], saved: null };
+        }),
       setQty: (lineKey, qty) =>
         set((s) => ({ lines: s.lines.map((l) => (l.key === lineKey ? { ...l, qty } : l)) })),
       add: (line) => set((s) => ({ lines: [...s.lines, line] })),
@@ -81,6 +88,50 @@ export const useRequisitionDraft = create<DraftState>()(
     },
   ),
 );
+
+/** A line picked from the Food Bundles products. */
+export function isFbProductLine(line: DraftReqLine): boolean {
+  return Boolean(line.fbProductId) || line.key.startsWith('fb:');
+}
+
+/** The draft line for a Food Bundles product (1 unit, its price for this account). */
+export function fbProductLine(p: {
+  productId: string;
+  name: string;
+  unit: string;
+  pricePerUnit: number | null;
+  imageUrl: string | null;
+  currency: string;
+}): DraftReqLine {
+  return {
+    key: `fb:${p.productId}`,
+    ingredientId: null,
+    catalogProductId: null,
+    fbProductId: p.productId,
+    name: p.name,
+    unit: p.unit,
+    qty: 1,
+    pricePerUnit: p.pricePerUnit,
+    currency: p.pricePerUnit !== null ? p.currency : null,
+    imageUrl: p.imageUrl,
+    packSize: 1,
+    left: null,
+    need: null,
+    fbPrice: p.pricePerUnit !== null,
+    custom: false,
+  };
+}
+
+/**
+ * Add a Food Bundles product to the draft, or one more unit when it is already there (Products
+ * tab and the suggestions on the requisition).
+ */
+export function addFbProductToDraft(line: DraftReqLine): void {
+  const state = useRequisitionDraft.getState();
+  const existing = state.lines.find((l) => l.key === line.key);
+  if (existing) state.setQty(line.key, existing.qty + 1);
+  else state.add(line);
+}
 
 // The chef signed out: the next person never sees this draft (security hardening S4).
 registerAccountReset(() => useRequisitionDraft.getState().clear());

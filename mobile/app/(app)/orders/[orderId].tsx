@@ -88,30 +88,31 @@ export default function RequisitionDetailScreen() {
       const photos = await embedPdfImages(
         order.lines.map((l) => images.get(l.catalog_product_id) ?? null),
       );
-      const html = buildRequisitionHtml({
-        reference: null,
-        createdAt: order.created_at,
-        deliveryDate: order.delivery_date,
-        notes: null,
-        kitchenName: kitchen?.name ?? '',
-        lang: i18n.language,
-        lines: order.lines.map((l, i) => ({
-          product_name: l.product_name,
-          unit: l.unit,
-          quantity_ordered: l.quantity_ordered,
-          unit_price: l.unit_price,
-          currency: currencyOf(l),
-          image: photos[i] ?? null,
-        })),
-        labels: requisitionPdfLabels(
-          t,
-          i18n.language,
-          order.lines.length,
-          unpriced,
-          t(requisitionStatusKey(order.status)),
-        ),
-      });
-      await sharePdf(html, forDay, t);
+      const build = (withImages: boolean) =>
+        buildRequisitionHtml({
+          reference: null,
+          createdAt: order.created_at,
+          deliveryDate: order.delivery_date,
+          notes: null,
+          kitchenName: kitchen?.name ?? '',
+          lang: i18n.language,
+          lines: order.lines.map((l, i) => ({
+            product_name: l.product_name,
+            unit: l.unit,
+            quantity_ordered: l.quantity_ordered,
+            unit_price: l.unit_price,
+            currency: currencyOf(l),
+            image: withImages ? (photos[i] ?? null) : null,
+          })),
+          labels: requisitionPdfLabels(
+            t,
+            i18n.language,
+            order.lines.length,
+            unpriced,
+            t(requisitionStatusKey(order.status)),
+          ),
+        });
+      await sharePdf(build(true), forDay, t, build(false));
     } finally {
       sharingRef.current = false;
       setSharing(false);

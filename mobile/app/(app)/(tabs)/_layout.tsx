@@ -6,6 +6,7 @@ import {
   Box,
   FileText,
   House,
+  ShoppingBasket,
   ShoppingCart,
   Truck,
   UtensilsCrossed,
@@ -16,8 +17,9 @@ import { PinOfferHost } from '@/features/security/PinOfferHost';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useKitchenStore } from '@/store/kitchen-store';
 import { useFeatureFlags } from '@/features/kitchens/useFeatureFlags';
+import { useFbOrderingAvailable } from '@/features/food-bundles/fb-availability';
 import { DEFAULT_KITCHEN_FEATURES, isFeatureVisible } from '@/domain/rules/visible-features';
-import { fontSize, fontWeight } from '@/lib/theme';
+import { fontSize, fontWeight, radius } from '@/lib/theme';
 
 const ICON_SIZE = 24;
 
@@ -32,6 +34,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const activeKitchen = useKitchenStore((s) => s.activeKitchen);
   const { data: features } = useFeatureFlags(activeKitchen?.id);
+  const fbOrdering = useFbOrderingAvailable();
 
   const androidExtra = 4;
   const barHeight = 64;
@@ -45,7 +48,16 @@ export default function TabsLayout() {
   // (hidden from the bar, its route still guarded). Round 3: Stock and Requisition were never
   // declared hidden, and expo-router shows any undeclared route file as a tab, so switching
   // them off did nothing.
-  const tabs: { name: string; labelKey: string; Icon: LucideIcon; visible: boolean }[] = [
+  // Products (UI feedback, 28 Dec): Food Bundles products for quick ordering, in the middle of
+  // the bar, shown with the requisition while ordering through Food Bundles is available.
+  const requisitionVisible = isFeatureVisible(effectiveFeatures, 'requisition');
+  const tabs: {
+    name: string;
+    labelKey: string;
+    Icon: LucideIcon;
+    visible: boolean;
+    featured?: boolean;
+  }[] = [
     { name: 'index', labelKey: 'tabs.home', Icon: House, visible: true },
     {
       name: 'receive',
@@ -60,6 +72,13 @@ export default function TabsLayout() {
       visible: isFeatureVisible(effectiveFeatures, 'commands'),
     },
     {
+      name: 'products',
+      labelKey: 'tabs.products',
+      Icon: ShoppingBasket,
+      visible: fbOrdering && requisitionVisible,
+      featured: true,
+    },
+    {
       name: 'stock',
       labelKey: 'tabs.stock',
       Icon: Box,
@@ -69,7 +88,7 @@ export default function TabsLayout() {
       name: 'requisition',
       labelKey: 'tabs.requisition',
       Icon: ShoppingCart,
-      visible: isFeatureVisible(effectiveFeatures, 'requisition'),
+      visible: requisitionVisible,
     },
     {
       name: 'menu',
@@ -99,7 +118,7 @@ export default function TabsLayout() {
           tabBarLabelStyle: { fontSize: fontSize.xs + 1, fontWeight: fontWeight.semibold },
         }}
       >
-        {tabs.map(({ name, labelKey, Icon, visible }) => (
+        {tabs.map(({ name, labelKey, Icon, visible, featured }) => (
           <Tabs.Screen
             key={name}
             name={name}
@@ -108,9 +127,28 @@ export default function TabsLayout() {
                 ? {
                     title: t(labelKey),
                     tabBarAccessibilityLabel: t(labelKey),
-                    tabBarIcon: ({ color }) => (
-                      <Icon size={ICON_SIZE} color={color} strokeWidth={1.75} />
-                    ),
+                    tabBarIcon: ({ color, focused }) =>
+                      featured ? (
+                        <View
+                          style={{
+                            width: ICON_SIZE + 16,
+                            height: ICON_SIZE + 16,
+                            marginTop: -8,
+                            borderRadius: radius.full,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: focused ? tokens.primary : tokens.primaryTint,
+                          }}
+                        >
+                          <Icon
+                            size={ICON_SIZE}
+                            color={focused ? tokens.onPrimary : tokens.onPrimaryTint}
+                            strokeWidth={2}
+                          />
+                        </View>
+                      ) : (
+                        <Icon size={ICON_SIZE} color={color} strokeWidth={1.75} />
+                      ),
                   }
                 : { href: null }
             }
