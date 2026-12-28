@@ -7,8 +7,8 @@ import { isFoodBundlesConfigured } from '@/api/config';
 import { useFbOrderingSwitch } from '@/store/app-config-store';
 
 /**
- * On only when the build has a Food Bundles address AND the chef server's switch
- * (`fb_ordering_enabled`, off until the owner's supervised live order) is on.
+ * On when the build has a Food Bundles address and the chef server has not turned the switch
+ * (`fb_ordering_enabled`) off.
  */
 export function fbOrderingAvailable(configured: boolean, serverSwitch: boolean): boolean {
   return configured && serverSwitch;

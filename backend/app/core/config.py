@@ -275,8 +275,8 @@ class Settings(BaseSettings):
     MIN_APP_VERSION: str = ""
     RECOMMENDED_APP_VERSION: str = ""
     # Ordering through Food Bundles in the app (checkout, My orders, Food Bundles products).
-    # Off until the owner turns it on after a supervised live order (assumption D2).
-    FB_ORDERING_ENABLED: bool = False
+    # On by default (owner decision, 28 Dec, replaces assumption D2); false hides it at once.
+    FB_ORDERING_ENABLED: bool = True
     ANDROID_STORE_URL: str = "https://play.google.com/store/apps/details?id=com.foodbundles.chefapp"
     # The App Store link needs the app's numeric id; empty = the app shows no store button.
     IOS_STORE_URL: str = ""

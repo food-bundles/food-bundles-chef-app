@@ -4,7 +4,8 @@ import { request } from './http-client';
 
 /**
  * GET /app/config on the chef server (security hardening S2): public, no sign-in. Every field
- * is optional here so an older or newer server never breaks the app; a missing switch is off.
+ * is optional here so an older or newer server never breaks the app. Ordering through Food
+ * Bundles is on unless the server says `fb_ordering_enabled: false` (owner decision, 28 Dec).
  */
 const appConfigSchema = z.object({
   min_app_version: z.string().nullable().optional(),
@@ -18,7 +19,7 @@ const appConfigSchema = z.object({
 export interface AppConfig {
   minAppVersion: string | null;
   recommendedAppVersion: string | null;
-  /** Ordering through Food Bundles (off unless the server says it is on). */
+  /** Ordering through Food Bundles (on unless the server turns it off). */
   fbOrderingEnabled: boolean;
   androidStoreUrl: string | null;
   iosStoreUrl: string | null;
@@ -32,7 +33,7 @@ export function toAppConfig(raw: unknown): AppConfig | null {
   return {
     minAppVersion: data.min_app_version ?? null,
     recommendedAppVersion: data.recommended_app_version ?? null,
-    fbOrderingEnabled: data.fb_ordering_enabled === true,
+    fbOrderingEnabled: data.fb_ordering_enabled !== false,
     androidStoreUrl: data.android_store_url ?? null,
     iosStoreUrl: data.ios_store_url ?? null,
   };
