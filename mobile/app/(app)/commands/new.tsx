@@ -14,9 +14,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -490,7 +490,7 @@ export default function NewCommandScreen() {
                       </AppPressable>
                     </View>
                     {showPrices ? (
-                      <TextInput
+                      <PlainTextInput
                         value={line.price}
                         onChangeText={(v) =>
                           changeStockPrice(
@@ -536,7 +536,7 @@ export default function NewCommandScreen() {
               key={o.key}
               style={[styles.otherRow, { backgroundColor: tk.surfaceRaised, borderColor: tk.border }]}
             >
-              <TextInput
+              <PlainTextInput
                 value={o.name}
                 onChangeText={(v) => changeOther(o.key, { name: v.slice(0, 200) })}
                 placeholder={t('commands.otherItemName')}
@@ -565,7 +565,7 @@ export default function NewCommandScreen() {
                   </AppPressable>
                 </View>
                 {showPrices ? (
-                  <TextInput
+                  <PlainTextInput
                     value={o.price}
                     onChangeText={(v) => changeOther(o.key, { price: v.replace(/[^0-9.,]/g, '').slice(0, 15) })}
                     placeholder={t('commands.otherItemPrice', { currency })}
@@ -628,7 +628,7 @@ export default function NewCommandScreen() {
               <Text style={[styles.tableLabel, { color: tk.textMuted }]}>
                 {t('commands.table')}
               </Text>
-              <TextInput
+              <PlainTextInput
                 value={table}
                 onChangeText={(v) => setTable(v.replace(/[^0-9A-Za-z]/g, '').slice(0, 4))}
                 keyboardType="number-pad"

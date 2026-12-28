@@ -4,14 +4,12 @@
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import i18n from '@/i18n';
+import { canOpenPhotoSource } from './gallery-access';
 
 /** Open the camera or the gallery; returns the picked file URI, or null (cancelled/denied). */
 export async function pickPhoto(fromCamera: boolean): Promise<string | null> {
   const t = i18n.t.bind(i18n);
-  const perm = fromCamera
-    ? await ImagePicker.requestCameraPermissionsAsync()
-    : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (perm.status !== 'granted') {
+  if (!(await canOpenPhotoSource(fromCamera))) {
     Alert.alert(t('kitchens.photoPermissionTitle'), t('kitchens.photoPermissionBody'));
     return null;
   }

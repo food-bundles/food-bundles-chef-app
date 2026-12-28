@@ -4,6 +4,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Pencil } from 'lucide-react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -78,10 +79,12 @@ export interface NewCommandCardProps {
   command: CommandDto;
   onAccept: () => void;
   onDecline: () => void;
+  /** Opens the sheet to correct the command. */
+  onEdit: () => void;
 }
 
 /** A New command waiting for the chef. Short of stock: Accept disabled, Decline is primary. */
-export function NewCommandCard({ command, onAccept, onDecline }: NewCommandCardProps) {
+export function NewCommandCard({ command, onAccept, onDecline, onEdit }: NewCommandCardProps) {
   const { t, i18n } = useTranslation();
   const showPrices = useShowPrices();
   const tk = useTheme();
@@ -93,6 +96,14 @@ export function NewCommandCard({ command, onAccept, onDecline }: NewCommandCardP
         <TypeTag command={command} />
         <View style={styles.flex} />
         <ByLine command={command} />
+        <AppPressable
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={t('commands.editLabel', { no: formatCommandNo(command.number) })}
+          style={({ pressed }) => [styles.editBtn, { borderColor: tk.border }, pressed && styles.pressed]}
+        >
+          <Pencil size={18} color={tk.link} />
+        </AppPressable>
       </View>
       {command.lines.map((l) => {
         const amount = showPrices ? lineAmount(l) : null;
@@ -122,8 +133,19 @@ export function NewCommandCard({ command, onAccept, onDecline }: NewCommandCardP
   );
 }
 
-/** One compact Cooking line with Served (Dine-in) or Handed (To go). */
-export function CookingRow({ command, onDone }: { command: CommandDto; onDone: () => void }) {
+/**
+ * One compact Cooking line with Served (Dine-in) or Handed (To go). `onEdit` (UI feedback,
+ * 28 Dec: manage commands) opens the sheet to correct or cancel it.
+ */
+export function CookingRow({
+  command,
+  onDone,
+  onEdit,
+}: {
+  command: CommandDto;
+  onDone: () => void;
+  onEdit?: () => void;
+}) {
   const { t } = useTranslation();
   const tk = useTheme();
   const dine = command.type === 'dine_in';
@@ -142,6 +164,16 @@ export function CookingRow({ command, onDone }: { command: CommandDto; onDone: (
         </Text>
         <Text style={[styles.by, { color: tk.textMuted }]}>{t('commands.by', { name: command.recorded_by_name })}</Text>
       </View>
+      {onEdit ? (
+        <AppPressable
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={t('commands.editLabel', { no: formatCommandNo(command.number) })}
+          style={({ pressed }) => [styles.editBtn, { borderColor: tk.border }, pressed && styles.pressed]}
+        >
+          <Pencil size={18} color={tk.link} />
+        </AppPressable>
+      ) : null}
       <AppPressable
         onPress={onDone}
         accessibilityRole="button"
@@ -218,6 +250,14 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_SIZE + 16,
     paddingVertical: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  editBtn: {
+    width: MIN_TOUCH_SIZE,
+    height: MIN_TOUCH_SIZE,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   doneBtn: { minHeight: MIN_TOUCH_SIZE, paddingHorizontal: spacing.md, borderRadius: radius.lg, justifyContent: 'center' },
   doneText: { fontSize: fontSize.base, fontWeight: fontWeight.bold },

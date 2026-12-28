@@ -19,11 +19,11 @@ describe('toAppConfig', () => {
     });
   });
 
-  it('treats missing fields as not set and ordering as off', () => {
+  it('treats missing fields as not set and ordering as on (only false turns it off)', () => {
     expect(toAppConfig({})).toEqual({
       minAppVersion: null,
       recommendedAppVersion: null,
-      fbOrderingEnabled: false,
+      fbOrderingEnabled: true,
       androidStoreUrl: null,
       iosStoreUrl: null,
     });

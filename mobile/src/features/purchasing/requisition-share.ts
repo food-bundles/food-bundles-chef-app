@@ -38,6 +38,29 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+/**
+ * Longest wait for saving the requisition before the PDF is made anyway (UI feedback, 28 Dec:
+ * "Preparing the PDF…" stayed on screen while a slow server answered). The save carries on.
+ */
+export const PDF_SAVE_WAIT_MS = 8000;
+
+/** Resolves to the promise's value, or rejects once `ms` have passed. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error('save failed'));
+      },
+    );
+  });
+}
+
 export interface SaveOptions {
   deliveryDate: string | null;
   notes: string | null;
@@ -126,7 +149,8 @@ export function requisitionPdfLabels(
     priceAtConfirmation: t('req.priceAtConfirmation'),
     unpricedNote: unpriced > 0 ? t('reqPdf.unpricedNote', { count: unpriced }) : null,
     status,
-    footer: t('reqPdf.footer', { date: formatDayShort(today, lang) }),
+    // The date only: no "Made with Food Bundles Chef" note (UI feedback, 28 Dec).
+    footer: formatDayShort(today, lang),
   };
 }
 
@@ -163,7 +187,10 @@ export function useShareRequisitionPdf() {
       const forDate = suggestion.data?.for_date ?? null;
       let outcome: ShareOutcome = 'saved';
       try {
-        await save('whatsapp', { deliveryDate: forDate, notes: t('reqPdf.savedNote') });
+        await withTimeout(
+          save('whatsapp', { deliveryDate: forDate, notes: t('reqPdf.savedNote') }),
+          PDF_SAVE_WAIT_MS,
+        );
       } catch {
         // Offline or the server refused: the PDF is still shared; the chef is told it was
         // not saved and can share again once online.
@@ -176,29 +203,32 @@ export function useShareRequisitionPdf() {
       );
       const images = await embedPdfImages(lineImageUrls(lines, catalogImages));
       const unpriced = lines.filter((l) => l.pricePerUnit === null).length;
-      const html = buildRequisitionHtml({
-        reference: null,
-        createdAt: nowIso(),
-        deliveryDate: forDate,
-        notes: null,
-        kitchenName: kitchen.name,
-        lang: i18n.language,
-        lines: lines.map((l, i) => ({
-          product_name: l.note ? `${l.name} (${l.note})` : l.name,
-          unit: l.unit,
-          quantity_ordered: String(l.qty),
-          unit_price: l.pricePerUnit !== null ? String(l.pricePerUnit) : '',
-          currency: l.currency ?? kitchen.currency,
-          image: images[i] ?? null,
-        })),
-        labels: requisitionPdfLabels(t, i18n.language, lines.length, unpriced, ''),
-      });
+      const createdAt = nowIso();
+      const build = (withImages: boolean) =>
+        buildRequisitionHtml({
+          reference: null,
+          createdAt,
+          deliveryDate: forDate,
+          notes: null,
+          kitchenName: kitchen.name,
+          lang: i18n.language,
+          lines: lines.map((l, i) => ({
+            product_name: l.note ? `${l.name} (${l.note})` : l.name,
+            unit: l.unit,
+            quantity_ordered: String(l.qty),
+            unit_price: l.pricePerUnit !== null ? String(l.pricePerUnit) : '',
+            currency: l.currency ?? kitchen.currency,
+            image: withImages ? (images[i] ?? null) : null,
+          })),
+          labels: requisitionPdfLabels(t, i18n.language, lines.length, unpriced, ''),
+        });
       await sharePdf(
-        html,
+        build(true),
         forDate
           ? t('reqPdf.dialogTitle', { date: formatDayShort(forDate, i18n.language) })
           : t('reqPdf.title'),
         t,
+        build(false),
       );
       return outcome;
     } finally {

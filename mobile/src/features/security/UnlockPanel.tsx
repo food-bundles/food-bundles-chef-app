@@ -226,6 +226,7 @@ export function UnlockPanel({ onUnlocked }: UnlockPanelProps) {
           accessibilityLabel={t('security.passcodeLabel')}
           style={[
             styles.input,
+            passcode ? null : styles.inputEmpty,
             error ? styles.inputError : null,
             lockoutRemaining > 0 ? styles.inputDisabled : null,
           ]}
@@ -339,6 +340,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: authPalette.inputBorder,
     letterSpacing: 8,
+  },
+  // The placeholder takes the input's font: keep it small and normally spaced until digits come.
+  inputEmpty: {
+    fontSize: 16,
+    fontWeight: '500',
+    letterSpacing: 0,
   },
   inputError: {
     borderColor: authPalette.error,

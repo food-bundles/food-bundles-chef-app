@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -20,6 +21,23 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     # True only on the sign-in that created the account (verify); always false on refresh.
     is_new_account: bool = False
+    # True when this sign-in cancelled a pending account deletion (security hardening S6).
+    deletion_cancelled: bool = False
+
+
+class AccountDeletionCodeResponse(BaseModel):
+    message: str
+    expires_in_seconds: int
+
+
+class AccountDeletionConfirm(BaseModel):
+    code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class AccountDeletionResponse(BaseModel):
+    # When the personal data will be removed; signing in before then cancels the deletion.
+    deletion_due_at: datetime
+    grace_days: int
 
 
 class RefreshRequest(BaseModel):

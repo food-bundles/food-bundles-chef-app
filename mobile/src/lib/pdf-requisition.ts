@@ -42,7 +42,7 @@ export interface RequisitionPdfLabels {
   unpricedNote: string | null;
   /** Translated status, e.g. "Confirmed"; empty hides the chip. */
   status: string;
-  /** Footer, e.g. "Made with Food Bundles Chef · 17 Dec 2026". */
+  /** Footer, e.g. the date "Thu 17 Dec"; empty hides it. */
   footer: string;
 }
 
@@ -75,7 +75,7 @@ const DEFAULT_LABELS: RequisitionPdfLabels = {
   priceAtConfirmation: 'Price at confirmation',
   unpricedNote: null,
   status: '',
-  footer: 'Food Bundles Chef',
+  footer: '',
 };
 
 /** True when `src` may be put in an <img>: an image data URI or an https URL. */
@@ -264,7 +264,7 @@ export function buildRequisitionHtml(data: RequisitionPdfData): string {
   }
 
   <div class="footer">
-    <div class="left">${escapeHtml(L.footer)}</div>
+    <div class="left">${L.footer ? escapeHtml(L.footer) : ''}</div>
     <div class="right">food.rw</div>
   </div>
 </body>

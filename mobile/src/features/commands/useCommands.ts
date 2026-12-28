@@ -24,6 +24,7 @@ import {
 } from '@/api/commands-api';
 import type { CommandStatus } from '@/domain/rules/commands';
 import { UNDO_SECONDS } from '@/features/receiving/receive-queue';
+import { registerAccountReset } from '@/lib/account-reset';
 import { mergeOverlay } from './command-list';
 
 export const commandKeys = {
@@ -61,6 +62,10 @@ export const useCommandOverlay = create<OverlayState>()((set) => ({
       return { created: s.created.filter((c) => !byId.has(c.id)), status };
     }),
 }));
+
+// The chef signed out: their pending commands are not shown to the next person (the queued
+// changes themselves are kept or deleted by the sign-out, security hardening S4).
+registerAccountReset(() => useCommandOverlay.setState({ created: [], status: {} }));
 
 /** Today's commands, counters and dishes (ordered today, can make), with local changes. */
 export function useCommandsToday() {

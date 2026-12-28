@@ -41,5 +41,10 @@ async def get_current_chef(
     chef = result.scalar_one_or_none()
     if chef is None:
         raise UnauthorizedError("Chef account not found or deactivated.")
+    # Security hardening S6: once deletion is asked, no token of the account works (tokens
+    # issued before session ids existed carry no `sid`, so the check above misses them).
+    # Signing in again with a code cancels the deletion and gives new tokens.
+    if chef.deletion_due_at is not None:
+        raise UnauthorizedError("This account is being deleted. Sign in again to keep it.")
 
     return chef

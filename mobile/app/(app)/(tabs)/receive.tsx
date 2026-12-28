@@ -7,15 +7,16 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -327,7 +328,7 @@ export default function ReceiveScreen() {
                           })}
                         </Text>
                       </View>
-                      <TextInput
+                      <PlainTextInput
                         ref={(r) => {
                           refs.current[line.orderLineId] = r;
                         }}
@@ -484,7 +485,7 @@ export default function ReceiveScreen() {
                         : t('dish.noPrice')}
                     </Text>
                   </View>
-                  <TextInput
+                  <PlainTextInput
                     ref={(r) => {
                       refs.current[e.draft.key] = r;
                     }}

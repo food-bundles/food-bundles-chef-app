@@ -9,9 +9,9 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 
 
-def test_code_defaults_keep_ordering_off_and_prompts_empty() -> None:
+def test_code_defaults_turn_ordering_on_and_prompts_empty() -> None:
     fields = Settings.model_fields
-    assert fields["FB_ORDERING_ENABLED"].default is False
+    assert fields["FB_ORDERING_ENABLED"].default is True
     assert fields["MIN_APP_VERSION"].default == ""
     assert fields["RECOMMENDED_APP_VERSION"].default == ""
     assert fields["IOS_STORE_URL"].default == ""

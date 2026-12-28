@@ -29,6 +29,7 @@ from app.core.security import (
 from app.integrations.email.base import EmailProvider
 from app.integrations.sms.base import SmsProvider
 from app.modules.audit.service import AuditService
+from app.modules.authentication.account_deletion import cancel_pending_deletion
 from app.modules.authentication.models import OtpChallenge, RefreshToken
 from app.modules.authentication.repository import (
     OtpRepository,
@@ -179,6 +180,9 @@ class AuthenticationService:
         ``is_new_account`` in the answer is true when this sign-in created the account: the app
         then says "Create your profile" instead of "Welcome back". It is only told after a correct
         code, so it reveals nothing about other people's numbers.
+
+        Signing in while the account's deletion is pending cancels it (``deletion_cancelled``,
+        security hardening S6).
         """
         challenge = await self._otp_repo.get_latest_for_phone(phone_number)
         if challenge is None:
@@ -204,12 +208,16 @@ class AuthenticationService:
             self._db.add(chef)
             await self._db.flush()
 
+        deletion_cancelled = await cancel_pending_deletion(self._db, chef)
+
         await AuditService(self._db).record(
             AuditEventType.AUTH_LOGIN,
             actor_id=chef.id,
             details={"phone_suffix": phone_number[-4:]},
         )
-        return await self._issue_token_pair(chef, is_new_account=is_new_account)
+        pair = await self._issue_token_pair(chef, is_new_account=is_new_account)
+        pair.deletion_cancelled = deletion_cancelled
+        return pair
 
     async def refresh_tokens(self, raw_refresh_token: str) -> TokenResponse:
         """Exchange a refresh token for a new pair (rotation).

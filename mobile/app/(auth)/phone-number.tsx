@@ -1,12 +1,12 @@
 import {
   View,
   Text,
-  TextInput,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   Pressable,
 } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -157,7 +157,7 @@ export default function PhoneNumberScreen() {
             <Text style={styles.countryCode}>{country.dialCode}</Text>
             <ChevronDown size={18} color={authPalette.muted} />
           </Pressable>
-          <TextInput
+          <PlainTextInput
             keyboardAppearance="dark"
             value={phone}
             onChangeText={(v) => {

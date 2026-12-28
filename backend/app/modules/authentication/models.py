@@ -14,6 +14,10 @@ if TYPE_CHECKING:
     from app.modules.chefs.models import Chef
 
 
+OTP_PURPOSE_SIGN_IN = "sign_in"
+OTP_PURPOSE_DELETE_ACCOUNT = "delete_account"
+
+
 class OtpChallenge(Base):
     __tablename__ = "otp_challenges"
 
@@ -28,6 +32,11 @@ class OtpChallenge(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # What the code is for: a sign-in code cannot delete an account and a deletion code cannot
+    # sign in (security hardening S6).
+    purpose: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=OTP_PURPOSE_SIGN_IN, server_default=OTP_PURPOSE_SIGN_IN
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

@@ -41,14 +41,30 @@ module.exports = {
       // This file replaces app.json entirely, so the keyboard mode must live here.
       softwareKeyboardLayoutMode: 'resize',
       usesCleartextTraffic: true,
+      // Each permission has a feature behind it: camera (delivery and dish photos), microphone
+      // (voice input to the assistant), location (delivery map, only while it is open).
       permissions: [
         'android.permission.CAMERA',
         'android.permission.RECORD_AUDIO',
         'android.permission.MODIFY_AUDIO_SETTINGS',
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.ACCESS_COARSE_LOCATION',
+      ],
+      // Removed from the final manifest even when a library or the template adds them. The gallery
+      // uses the system photo picker, which needs no storage permission; nothing draws over other
+      // apps; nothing runs in the background. WRITE_EXTERNAL_STORAGE is kept for Android 9 and
+      // older only (camera photos there), see plugins/withAndroidPermissionLimits.js.
+      blockedPermissions: [
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_AUDIO',
+        'android.permission.ACCESS_BACKGROUND_LOCATION',
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_LOCATION',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+        'android.permission.FOREGROUND_SERVICE_MICROPHONE',
       ],
     },
     plugins: [
@@ -57,7 +73,8 @@ module.exports = {
       [
         'expo-camera',
         {
-          cameraPermission: 'Allow Menu_du__Jour to access your camera to photograph deliveries.',
+          cameraPermission:
+            'Allow Menu_du__Jour to use the camera to photograph deliveries, dishes, menus and your kitchen.',
         },
       ],
       [
@@ -74,11 +91,14 @@ module.exports = {
       [
         'expo-image-picker',
         {
-          photosPermission: 'Allow Menu_du__Jour to access your photos to set a kitchen photo.',
-          cameraPermission: 'Allow Menu_du__Jour to take a kitchen photo.',
+          photosPermission:
+            'Allow Menu_du__Jour to use your photos to add pictures of deliveries, dishes, menus and your kitchen.',
+          cameraPermission:
+            'Allow Menu_du__Jour to use the camera to photograph deliveries, dishes, menus and your kitchen.',
         },
       ],
       './plugins/withExpoModulesProguard',
+      './plugins/withAndroidPermissionLimits',
       'expo-sharing',
       'expo-web-browser',
       [
@@ -86,16 +106,24 @@ module.exports = {
         {
           microphonePermission:
             'Allow Menu_du__Jour to use the microphone so you can talk to the kitchen assistant instead of typing.',
+          // Voice input records only while the screen is open; no audio plays in the background.
+          enableBackgroundPlayback: false,
+          enableBackgroundRecording: false,
         },
       ],
       'expo-localization',
       [
         'expo-location',
         {
-          locationAlwaysAndWhenInUsePermission:
-            'Allow Menu_du__Jour to access your location to tag delivery locations and track routes.',
+          // Only "while using the app": the delivery map reads the location while it is open.
+          locationAlwaysAndWhenInUsePermission: false,
+          locationAlwaysPermission: false,
           locationWhenInUsePermission:
-            'Allow Menu_du__Jour to access your location to tag delivery locations.',
+            'Allow Menu_du__Jour to access your location to show the delivery on the map.',
+          motionUsagePermission: false,
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+          isAndroidForegroundServiceEnabled: false,
         },
       ],
       [

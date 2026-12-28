@@ -69,6 +69,8 @@ export default function FeaturesScreen() {
         options={{
           title: t('settings.features.title', 'Features'),
           headerShown: true,
+          // The back button named the route ("settings/index"); name the screen instead.
+          headerBackTitle: t('settings.title'),
           headerStyle: { backgroundColor: tokens.surfaceRaised },
           headerTintColor: tokens.text,
         }}

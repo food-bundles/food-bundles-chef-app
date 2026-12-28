@@ -63,7 +63,8 @@
     "home": "Accueil",
     "receive": "Réception",
     "commands": "Commandes",
-    "requisition": "Réquisition"
+    "requisition": "Réquisition",
+    "products": "Produits"
   },
   "media": {
     "removePhoto": "Supprimer la photo",

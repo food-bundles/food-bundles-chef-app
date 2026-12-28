@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.authentication.models import OtpChallenge, RefreshToken
+from app.modules.authentication.models import OTP_PURPOSE_SIGN_IN, OtpChallenge, RefreshToken
 
 
 class OtpRepository:
@@ -19,11 +19,15 @@ class OtpRepository:
         await self._db.flush()
         return challenge
 
-    async def get_latest_for_phone(self, phone_number: str) -> OtpChallenge | None:
+    async def get_latest_for_phone(
+        self, phone_number: str, purpose: str = OTP_PURPOSE_SIGN_IN
+    ) -> OtpChallenge | None:
+        """The newest unused, unexpired code of this purpose sent to the number."""
         result = await self._db.execute(
             select(OtpChallenge)
             .where(
                 OtpChallenge.phone_number == phone_number,
+                OtpChallenge.purpose == purpose,
                 OtpChallenge.verified.is_(False),
                 OtpChallenge.expires_at > datetime.now(UTC),
             )

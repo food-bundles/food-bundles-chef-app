@@ -193,6 +193,7 @@
     },
     "saveCount": "Bika ibyabazwe",
     "usedByTitle": "{{name}} cyakoreshejwe uyu munsi",
+    "editItem": "Hindura cyangwa usibe ikintu",
     "usedByNone": "Nta biryo byagikoresheje uyu munsi.",
     "usedByRow": "Amasahani {{portions}} · {{qty}} {{unit}}",
     "request": "Saba",

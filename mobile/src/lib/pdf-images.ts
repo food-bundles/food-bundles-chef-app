@@ -10,7 +10,12 @@
 /** Longest wait for one photo. */
 export const PDF_IMAGE_TIMEOUT_MS = 6000;
 /** Biggest photo embedded (bytes); bigger ones are left out to keep the PDF small. */
-export const PDF_IMAGE_MAX_BYTES = 800_000;
+export const PDF_IMAGE_MAX_BYTES = 300_000;
+/**
+ * Most photo bytes embedded in one PDF (UI feedback, 28 Dec): a requisition with many large
+ * Food Bundles photos made the print engine fail. Photos past the budget show the initial.
+ */
+export const PDF_IMAGES_TOTAL_BYTES = 2_000_000;
 /** Photos downloaded at the same time. */
 const CONCURRENCY = 4;
 
@@ -57,10 +62,19 @@ export async function embedPdfImages(
 ): Promise<(string | null)[]> {
   const unique = [...new Set(urls.filter(isDownloadableImageUrl))];
   const found = new Map<string, string | null>();
-  for (let i = 0; i < unique.length; i += CONCURRENCY) {
+  let budget = PDF_IMAGES_TOTAL_BYTES;
+  for (let i = 0; i < unique.length && budget > 0; i += CONCURRENCY) {
     const batch = unique.slice(i, i + CONCURRENCY);
     const results = await Promise.all(batch.map(fetchAsDataUri));
-    batch.forEach((url, j) => found.set(url, results[j] ?? null));
+    batch.forEach((url, j) => {
+      const uri = results[j] ?? null;
+      if (uri !== null && uri.length <= budget) {
+        budget -= uri.length;
+        found.set(url, uri);
+      } else {
+        found.set(url, null);
+      }
+    });
   }
   return urls.map((u) => (isDownloadableImageUrl(u) ? (found.get(u) ?? null) : null));
 }

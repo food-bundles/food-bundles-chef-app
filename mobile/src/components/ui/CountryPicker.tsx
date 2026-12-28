@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
-import { View, Text, TextInput, Modal, FlatList, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Modal, FlatList, StyleSheet } from 'react-native';
+import { AppPressable } from '@/components/ui/AppPressable';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { X, Search } from 'lucide-react-native';
@@ -43,7 +45,7 @@ export function CountryPicker({ visible, selectedCountry, onSelect, onClose }: P
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>{t('auth.selectCountry')}</Text>
-          <Pressable
+          <AppPressable
             onPress={() => {
               setQuery('');
               onClose();
@@ -53,13 +55,13 @@ export function CountryPicker({ visible, selectedCountry, onSelect, onClose }: P
             style={styles.close}
           >
             <X size={24} color={colors.white} />
-          </Pressable>
+          </AppPressable>
         </View>
 
         {/* Search */}
         <View style={styles.searchContainer}>
           <Search size={18} color={authPalette.muted} style={styles.searchIcon} />
-          <TextInput
+          <PlainTextInput
             value={query}
             onChangeText={setQuery}
             placeholder={t('auth.searchCountry')}
@@ -75,7 +77,7 @@ export function CountryPicker({ visible, selectedCountry, onSelect, onClose }: P
           data={filtered}
           keyExtractor={(item) => item.iso}
           renderItem={({ item }) => (
-            <Pressable
+            <AppPressable
               onPress={() => handleSelect(item)}
               accessibilityRole="button"
               accessibilityLabel={`${item.name} ${item.dialCode}`}
@@ -90,7 +92,7 @@ export function CountryPicker({ visible, selectedCountry, onSelect, onClose }: P
                 <Text style={styles.countryName}>{item.name}</Text>
                 <Text style={styles.dialCode}>{item.dialCode}</Text>
               </View>
-            </Pressable>
+            </AppPressable>
           )}
           ListEmptyComponent={
             <View style={styles.empty}>

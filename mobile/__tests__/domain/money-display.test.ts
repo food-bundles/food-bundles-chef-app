@@ -93,6 +93,15 @@ describe('requisition PDF', () => {
     expect(html).toMatch(/RWF\s7,500/);
   });
 
+  it('prints no "Made with Food Bundles Chef" note (UI feedback, 28 Dec)', () => {
+    const html = buildRequisitionHtml({
+      createdAt: '2026-11-19T08:00:00Z',
+      kitchenName: 'Chez Test',
+      lines: [{ product_name: 'Rice', unit: 'kg', quantity_ordered: '1', unit_price: '', currency: 'RWF' }],
+    });
+    expect(html).not.toContain('Food Bundles Chef');
+  });
+
   it('never puts an unsafe image source or raw HTML in the page', () => {
     const html = buildRequisitionHtml({
       createdAt: '2026-11-19T08:00:00Z',

@@ -29,6 +29,7 @@ from app.modules.commands.schemas import (
     CommandCreateRequest,
     CommandResponse,
     CommandsTodayResponse,
+    CommandUpdateRequest,
     DeclineRequest,
     DishToday,
     MissingResponse,
@@ -327,6 +328,55 @@ class CommandService:
         await self._db.flush()
         return _response(command, None)
 
+    async def update(
+        self, kitchen: Kitchen, chef: Chef, command_id: uuid.UUID, data: CommandUpdateRequest
+    ) -> CommandResponse:
+        """Correct an open command; stock already taken moves by the difference only."""
+        command = await self._command(kitchen, command_id)
+        if command.status not in (rules.NEW, rules.COOKING):
+            raise ConflictError(f"A {command.status} command cannot be changed.")
+
+        if data.number is not None and data.number != command.number:
+            taken = await self._db.execute(
+                select(Command.id).where(
+                    Command.kitchen_id == kitchen.id,
+                    Command.service_date == command.service_date,
+                    Command.number == data.number,
+                )
+            )
+            if taken.first() is not None:
+                raise ConflictError(f"Command #{data.number:03d} already exists today.")
+            command.number = data.number
+
+        if data.type is not None:
+            command.type = data.type
+        if "table_no" in data.model_fields_set:
+            command.table_no = (data.table_no or "").strip() or None
+        if command.type != rules.DINE_IN:
+            command.table_no = None
+
+        if data.lines:
+            by_id = {line.id: line for line in command.lines}
+            if any(line_id not in by_id for line_id in data.lines):
+                raise NotFoundError("Line not found in this command.")
+            if all(data.lines.get(line.id, line.qty) == 0 for line in command.lines):
+                raise ValidationError("Keep at least one item, or cancel the command.")
+            before = await self._stock_use(command)
+            for line_id, qty in data.lines.items():
+                line = by_id[line_id]
+                if qty == 0:
+                    command.lines.remove(line)
+                    continue
+                line.qty = qty
+                if line.accepted_qty is not None:
+                    line.accepted_qty = qty
+            if command.stock_deducted:
+                after = await self._stock_use(command)
+                change = {i: after[i] - before[i] for i in before.keys() | after.keys()}
+                await self._write_stock(kitchen, chef, command, change)
+        await self._db.flush()
+        return _response(command, None)
+
     # ── helpers ────────────────────────────────────────────────────────────────
 
     async def _after_accept(self, kitchen: Kitchen, chef: Chef, command: Command) -> None:
@@ -340,6 +390,12 @@ class CommandService:
 
     async def _move_stock(self, kitchen: Kitchen, chef: Chef, command: Command, sign: int) -> None:
         """sign -1: take the accepted portions' recipes out; +1: put them back."""
+        use = await self._stock_use(command)
+        await self._write_stock(kitchen, chef, command, {i: -sign * q for i, q in use.items()})
+        command.stock_deducted = sign < 0
+
+    async def _stock_use(self, command: Command) -> dict[uuid.UUID, Decimal]:
+        """What the command's accepted portions take out of stock, per ingredient."""
         use: dict[uuid.UUID, Decimal] = defaultdict(lambda: _ZERO)
         for line in command.lines:
             portions = Decimal(line.accepted_qty if line.accepted_qty is not None else line.qty)
@@ -350,21 +406,28 @@ class CommandService:
                 continue  # "Other item" lines have no recipe
             for need in await self._recipe(line.menu_item_id):
                 use[uuid.UUID(need.ingredient_id)] += need.qty_per_portion * portions
-        for ingredient_id, qty in use.items():
+        return use
+
+    async def _write_stock(
+        self, kitchen: Kitchen, chef: Chef, command: Command, used: dict[uuid.UUID, Decimal]
+    ) -> None:
+        """Write the new stock levels: a positive amount leaves stock, a negative one returns."""
+        for ingredient_id, qty in used.items():
+            if qty == 0:
+                continue
             current = await self._inventory.current_stock(kitchen.id, ingredient_id)
-            new = max(current + sign * qty, _ZERO)
+            new = max(current - qty, _ZERO)
             self._db.add(
                 InventoryEntry(
                     kitchen_id=kitchen.id,
                     ingredient_id=ingredient_id,
                     quantity=new,
-                    entry_type=COMMAND_USE if sign < 0 else COMMAND_RETURN,
+                    entry_type=COMMAND_USE if qty > 0 else COMMAND_RETURN,
                     notes=f"Command #{command.number:03d} ({command.id})",
                     recorded_by=chef.id,
                 )
             )
             await self._db.flush()
-        command.stock_deducted = sign < 0
 
     def _check(
         self,

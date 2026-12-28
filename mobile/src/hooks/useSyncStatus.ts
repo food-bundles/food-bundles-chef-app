@@ -88,19 +88,24 @@ export function useSyncStatus(): SyncStatus {
     }
   }, [kitchenId, refresh]);
 
-  // Load counts on mount and whenever the kitchen changes.
+  // Load counts on mount and whenever the kitchen changes. Changes already waiting (kept at a
+  // sign-out and resumed at this sign-in, or left from an earlier session) are sent at once
+  // instead of after a minute (UI feedback, 28 Dec: commands showed zero after signing in).
   useEffect(() => {
     if (!kitchenId) return;
     let active = true;
     readCounts(kitchenId)
       .then((next) => {
-        if (active) setCounts(next);
+        if (!active) return;
+        setCounts(next);
+        if (next.pending > 0) void sync();
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [kitchenId]);
+    // `sync` changes with the kitchen only, so this still runs once per kitchen.
+  }, [kitchenId, sync]);
 
   // Auto-flush when app comes to foreground
   useEffect(() => {

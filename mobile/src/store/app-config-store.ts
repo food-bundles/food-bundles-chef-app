@@ -107,7 +107,10 @@ export const useAppConfigStore = create<AppConfigState>()(
 // A 426 to any chef server request shows "Update required" (security hardening S2.4).
 setUpgradeRequiredHandler(() => useAppConfigStore.getState().markRefusedByServer());
 
-/** Whether the chef server has turned ordering through Food Bundles on (off until it says so). */
+/**
+ * Whether ordering through Food Bundles is on. On unless the chef server turned it off: no config
+ * yet, or an older server without GET /app/config, keeps ordering available (owner, 28 Dec).
+ */
 export function useFbOrderingSwitch(): boolean {
-  return useAppConfigStore((s) => s.config?.fbOrderingEnabled === true);
+  return useAppConfigStore((s) => s.config?.fbOrderingEnabled !== false);
 }

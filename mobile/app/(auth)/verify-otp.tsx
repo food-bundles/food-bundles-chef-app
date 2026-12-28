@@ -1,4 +1,5 @@
-import { View, Text, TextInput, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -207,7 +208,7 @@ export default function VerifyOtpScreen() {
         </Text>
 
         {/* OTP input */}
-        <TextInput
+        <PlainTextInput
           keyboardAppearance="dark"
           value={otp}
           onChangeText={(v) => {
