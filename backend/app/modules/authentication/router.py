@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.exceptions import EmailTakenError, OtpDeliveryError, error_content
+from app.core.rate_limit import AUTH_LIMIT, OTP_REQUEST_LIMIT, OTP_VERIFY_LIMIT, limit_by_ip
 from app.integrations.email.factory import get_email_provider
 from app.integrations.sms.factory import get_sms_provider
 from app.integrations.storage.service import StorageService, get_storage_service
@@ -60,7 +61,12 @@ def _get_service(
     )
 
 
-@router.post("/otp/request", response_model=OtpRequestResponse, status_code=200)
+@router.post(
+    "/otp/request",
+    response_model=OtpRequestResponse,
+    status_code=200,
+    dependencies=[Depends(limit_by_ip(OTP_REQUEST_LIMIT))],
+)
 async def request_otp(
     body: OtpRequestSchema,
     request: Request,
@@ -89,7 +95,12 @@ async def request_otp(
     )
 
 
-@router.post("/otp/verify", response_model=TokenResponse, status_code=200)
+@router.post(
+    "/otp/verify",
+    response_model=TokenResponse,
+    status_code=200,
+    dependencies=[Depends(limit_by_ip(OTP_VERIFY_LIMIT))],
+)
 async def verify_otp(
     body: OtpVerifySchema,
     service: AuthenticationService = Depends(_get_service),
@@ -97,7 +108,12 @@ async def verify_otp(
     return await service.verify_otp_and_authenticate(body.phone_number, body.code)
 
 
-@router.post("/token/refresh", response_model=TokenResponse, status_code=200)
+@router.post(
+    "/token/refresh",
+    response_model=TokenResponse,
+    status_code=200,
+    dependencies=[Depends(limit_by_ip(AUTH_LIMIT))],
+)
 async def refresh_token(
     body: RefreshRequest,
     service: AuthenticationService = Depends(_get_service),

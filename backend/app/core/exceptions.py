@@ -50,6 +50,12 @@ class KitchenAccessDeniedError(ForbiddenError):
     message = "You do not have permission to access this kitchen."
 
 
+class TooManyRequestsError(AppError):
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    error_code = "TOO_MANY_REQUESTS"
+    message = "Too many attempts. Wait a few minutes, then try again."
+
+
 class ConflictError(AppError):
     status_code = HTTPStatus.CONFLICT
     error_code = "CONFLICT"
@@ -163,6 +169,12 @@ class OtpError(AppError):
 class OtpExpiredError(OtpError):
     error_code = "OTP_EXPIRED"
     message = "The OTP has expired."
+
+
+class OtpTooManyCodesError(OtpError):
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    error_code = "OTP_TOO_MANY_CODES"
+    message = "Too many codes were sent to this number. Wait 15 minutes, then try again."
 
 
 class OtpMaxAttemptsError(OtpError):

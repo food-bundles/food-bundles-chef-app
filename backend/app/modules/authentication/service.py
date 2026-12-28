@@ -15,6 +15,7 @@ from app.core.exceptions import (
     OtpExpiredError,
     OtpMaxAttemptsError,
     OtpResendCooldownError,
+    OtpTooManyCodesError,
     UnauthorizedError,
 )
 from app.core.security import (
@@ -74,6 +75,13 @@ def _as_utc(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
+async def check_otp_quota(repo: OtpRepository, phone_number: str) -> None:
+    """At most OTP_MAX_PER_PHONE codes to one number in the window (SMS cost, code guessing)."""
+    since = datetime.now(UTC) - timedelta(minutes=settings.OTP_PHONE_WINDOW_MINUTES)
+    if await repo.count_since(phone_number, since) >= settings.OTP_MAX_PER_PHONE:
+        raise OtpTooManyCodesError()
+
+
 def _otp_email_text(code: str, expiry_seconds: int) -> str:
     minutes = max(1, expiry_seconds // 60)
     return (
@@ -123,6 +131,7 @@ class AuthenticationService:
             )
             if datetime.now(UTC) < cooldown_boundary:
                 raise OtpResendCooldownError()
+        await check_otp_quota(self._otp_repo, phone_number)
 
         code = generate_otp()
         hashed = hash_password(code)
@@ -188,13 +197,12 @@ class AuthenticationService:
         if challenge is None:
             raise OtpExpiredError()
 
-        if challenge.attempts >= settings.OTP_MAX_ATTEMPTS:
+        used = challenge.attempts
+        if not await self._otp_repo.use_attempt(challenge.id, settings.OTP_MAX_ATTEMPTS):
             raise OtpMaxAttemptsError()
 
-        await self._otp_repo.increment_attempts(challenge.id)
-
         if not verify_password(code, challenge.hashed_code):
-            remaining = settings.OTP_MAX_ATTEMPTS - (challenge.attempts + 1)
+            remaining = settings.OTP_MAX_ATTEMPTS - (used + 1)
             if remaining <= 0:
                 raise OtpMaxAttemptsError()
             raise OtpExpiredError(f"Invalid code. {remaining} attempt(s) remaining.")
@@ -289,6 +297,8 @@ class AuthenticationService:
             AuditEventType.AUTH_TOKEN_REUSED,
             actor_id=stored.chef_id,
         )
+        # The caller answers with an error, which rolls the request back: save this first
+        await self._db.commit()
 
     async def _issue_token_pair(
         self,

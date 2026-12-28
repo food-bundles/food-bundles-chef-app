@@ -42,6 +42,7 @@ import pytest
 import pytest_asyncio
 from app.core.config import settings
 from app.core.database import Base, get_db
+from app.core.rate_limit import limiter
 from app.integrations.sms.base import SmsProvider
 from app.integrations.sms.mock_provider import MockSmsProvider
 from app.main import app
@@ -128,6 +129,12 @@ def network_guard(monkeypatch: pytest.MonkeyPatch) -> Iterator[NetworkGuard]:
             + ", ".join(guard.attempts)
             + ". Mock the transport or the provider."
         )
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    """Every test calls from the same address: start each one with unused limits."""
+    limiter.reset()
 
 
 @pytest.fixture(autouse=True)

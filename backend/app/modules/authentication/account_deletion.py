@@ -29,6 +29,7 @@ from app.core.exceptions import (
     OtpExpiredError,
     OtpMaxAttemptsError,
     OtpResendCooldownError,
+    OtpTooManyCodesError,
 )
 from app.core.security import generate_otp, hash_password, verify_password
 from app.integrations.sms.base import SmsProvider
@@ -90,6 +91,9 @@ class AccountDeletionService:
             )
             if datetime.now(UTC) < boundary:
                 raise OtpResendCooldownError()
+        since = datetime.now(UTC) - timedelta(minutes=settings.OTP_PHONE_WINDOW_MINUTES)
+        if await self._otp_repo.count_since(phone, since) >= settings.OTP_MAX_PER_PHONE:
+            raise OtpTooManyCodesError()
 
         code = generate_otp()
         await self._otp_repo.create(
@@ -105,6 +109,8 @@ class AccountDeletionService:
             await self._sms.send_otp(phone, code)
         except AppError as exc:
             # The provider logged the cause (without the phone number or the code).
+            # Keep the challenge although the answer is an error, so the cooldown still applies
+            await self._db.commit()
             raise OtpDeliveryError() from exc
         await AuditService(self._db).record(
             AuditEventType.ACCOUNT_DELETION_CODE_SENT, actor_id=chef.id
@@ -123,11 +129,11 @@ class AccountDeletionService:
         )
         if challenge is None:
             raise OtpExpiredError()
-        if challenge.attempts >= settings.OTP_MAX_ATTEMPTS:
+        used = challenge.attempts
+        if not await self._otp_repo.use_attempt(challenge.id, settings.OTP_MAX_ATTEMPTS):
             raise OtpMaxAttemptsError()
-        await self._otp_repo.increment_attempts(challenge.id)
         if not verify_password(code, challenge.hashed_code):
-            remaining = settings.OTP_MAX_ATTEMPTS - (challenge.attempts + 1)
+            remaining = settings.OTP_MAX_ATTEMPTS - (used + 1)
             if remaining <= 0:
                 raise OtpMaxAttemptsError()
             raise OtpExpiredError(f"Invalid code. {remaining} attempt(s) remaining.")

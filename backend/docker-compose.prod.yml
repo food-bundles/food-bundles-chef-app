@@ -7,6 +7,9 @@
 # ${NAME:?} so a missing one stops `up` with an error instead of starting with a default.
 
 x-app-env: &app-env
+  # The reverse proxy reaches the container from a private Docker address. Without this every
+  # visitor has the same IP and shares one rate limit.
+  - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
   # Core
   - APP_ENV
   - APP_NAME
@@ -23,6 +26,8 @@ x-app-env: &app-env
   - OTP_EXPIRY_SECONDS
   - OTP_MAX_ATTEMPTS
   - OTP_RESEND_COOLDOWN_SECONDS
+  - OTP_MAX_PER_PHONE
+  - OTP_PHONE_WINDOW_MINUTES
   - SMS_API_KEY
   - SMS_SENDER_ID
   # AI: Meta (fallback)

@@ -4,7 +4,7 @@ import hashlib
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.authentication.models import OTP_PURPOSE_SIGN_IN, OtpChallenge, RefreshToken
@@ -46,12 +46,30 @@ class OtpRepository:
         )
         return result.scalar_one_or_none()
 
-    async def increment_attempts(self, challenge_id: uuid.UUID) -> None:
-        await self._db.execute(
-            update(OtpChallenge)
-            .where(OtpChallenge.id == challenge_id)
-            .values(attempts=OtpChallenge.attempts + 1)
+    async def count_since(self, phone_number: str, since: datetime) -> int:
+        """How many codes (of any purpose) were sent to the number since this time."""
+        result = await self._db.execute(
+            select(func.count())
+            .select_from(OtpChallenge)
+            .where(OtpChallenge.phone_number == phone_number, OtpChallenge.created_at > since)
         )
+        return result.scalar_one()
+
+    async def use_attempt(self, challenge_id: uuid.UUID, max_attempts: int) -> bool:
+        """Count one guess, saved at once; False when no guesses are left.
+
+        Committed here on purpose: a wrong code is answered with an error, and an error rolls
+        the request back, which would forget the guess. One UPDATE, so guesses sent at the same
+        moment can't share a count.
+        """
+        result = await self._db.execute(
+            update(OtpChallenge)
+            .where(OtpChallenge.id == challenge_id, OtpChallenge.attempts < max_attempts)
+            .values(attempts=OtpChallenge.attempts + 1)
+            .execution_options(synchronize_session=False)
+        )
+        await self._db.commit()
+        return result.rowcount == 1  # type: ignore[attr-defined, no-any-return]
 
     async def mark_verified(self, challenge_id: uuid.UUID) -> None:
         await self._db.execute(
