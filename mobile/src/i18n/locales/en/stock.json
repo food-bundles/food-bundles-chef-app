@@ -193,6 +193,7 @@
     },
     "saveCount": "Save count",
     "usedByTitle": "{{name}} used today",
+    "editItem": "Edit or delete item",
     "usedByNone": "No dish has used it today.",
     "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
     "request": "Request",

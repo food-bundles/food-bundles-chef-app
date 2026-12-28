@@ -5,7 +5,8 @@
  * requisition (this is "End service" for Home).
  */
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -403,7 +404,7 @@ function CountSheet({
         {t('stockDay.expected', { qty: formatQuantity(row.left, i18n.language), unit: row.unit })}
       </Text>
       <View style={styles.countRow}>
-        <TextInput
+        <PlainTextInput
           value={text}
           onChangeText={(v) => setText(v.replace(/[^0-9.,]/g, ''))}
           keyboardType="decimal-pad"
@@ -481,6 +482,16 @@ function UsedBySheet({
         ingredientId={row.ingredient_id}
         unit={row.unit}
         onAdjusted={onAdjusted}
+      />
+      {/* Manage the item: rename, unit, or delete (UI feedback, 28 Dec). */}
+      <AppButton
+        label={t('stockDay.editItem')}
+        variant="secondary"
+        size="lg"
+        onPress={() => {
+          onClose();
+          router.push({ pathname: '/(app)/ingredients/[id]', params: { id: row.ingredient_id } });
+        }}
       />
       </ScrollView>
     </SheetFrame>

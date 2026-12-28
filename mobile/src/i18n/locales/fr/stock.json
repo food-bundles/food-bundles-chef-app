@@ -193,6 +193,7 @@
     },
     "saveCount": "Enregistrer le comptage",
     "usedByTitle": "{{name}} utilisé aujourd'hui",
+    "editItem": "Modifier ou supprimer l'article",
     "usedByNone": "Aucun plat ne l'a utilisé aujourd'hui.",
     "usedByRow": "{{portions}} portions · {{qty}} {{unit}}",
     "request": "Demander",

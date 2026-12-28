@@ -116,6 +116,8 @@ export default function IngredientDetailScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.catalog.ingredient(chefId, kitchenId, id ?? '') });
     void qc.invalidateQueries({ queryKey: queryKeys.catalog.ingredients(chefId, kitchenId) });
     void qc.invalidateQueries({ queryKey: queryKeys.inventory.stock(chefId, kitchenId) });
+    // Today's stock table (opened from there since 28 Dec) shows the new name or drops the item.
+    void qc.invalidateQueries({ queryKey: ['inventory'] });
   };
 
   async function handleAdjust(change: 'add' | 'remove') {
