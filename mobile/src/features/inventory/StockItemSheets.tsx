@@ -5,7 +5,8 @@
  * phone and sent later (the phone chooses the new item's id; the server skips replays).
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AppButton } from '@/components/ui/AppButton';
@@ -98,7 +99,7 @@ export function AddStockItemSheet({
             {t('stockDay.addItemTitle')}
           </Text>
           <Text style={[styles.label, { color: tk.textMuted }]}>{t('stockDay.itemName')}</Text>
-          <TextInput
+          <PlainTextInput
             value={name}
             onChangeText={(v) => setName(v.slice(0, 120))}
             placeholder={t('stockDay.itemNamePlaceholder')}
@@ -115,7 +116,7 @@ export function AddStockItemSheet({
           <Text style={[styles.label, { color: tk.textMuted }]}>
             {t('stockDay.itemQuantity', { unit })}
           </Text>
-          <TextInput
+          <PlainTextInput
             value={quantity}
             onChangeText={(v) => setQuantity(v.replace(/[^0-9.,]/g, ''))}
             keyboardType="decimal-pad"
@@ -127,7 +128,7 @@ export function AddStockItemSheet({
           <Text style={[styles.label, { color: tk.textMuted }]}>
             {t('stockDay.itemLowLevel', { unit })}
           </Text>
-          <TextInput
+          <PlainTextInput
             value={lowLevel}
             onChangeText={(v) => setLowLevel(v.replace(/[^0-9.,]/g, ''))}
             keyboardType="decimal-pad"
@@ -214,7 +215,7 @@ export function AdjustStockSection({
       <Text style={[styles.label, { color: tk.textMuted }]}>
         {t('stockDay.adjustTitle', { unit })}
       </Text>
-      <TextInput
+      <PlainTextInput
         value={amount}
         onChangeText={(v) => setAmount(v.replace(/[^0-9.,]/g, ''))}
         keyboardType="decimal-pad"

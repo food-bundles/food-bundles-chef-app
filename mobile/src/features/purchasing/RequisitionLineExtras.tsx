@@ -3,7 +3,8 @@
  * Bundles price (never required), and a note for a custom item.
  */
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { useTranslation } from 'react-i18next';
 import { AppPressable } from '@/components/ui/AppPressable';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -36,7 +37,7 @@ export function RequisitionLineExtras({ line }: { line: DraftReqLine }) {
   return (
     <View style={styles.root}>
       {line.custom ? (
-        <TextInput
+        <PlainTextInput
           value={line.note ?? ''}
           onChangeText={(v) => setNote(line.key, v)}
           placeholder={t('req.notePlaceholder')}
@@ -62,7 +63,7 @@ export function RequisitionLineExtras({ line }: { line: DraftReqLine }) {
       {fbPrice !== null && open ? (
         <View style={styles.compareRow}>
           <Text style={[styles.small, { color: tk.textMuted }]}>{t('req.marketPrice')}</Text>
-          <TextInput
+          <PlainTextInput
             value={text}
             onChangeText={onChange}
             keyboardType="decimal-pad"

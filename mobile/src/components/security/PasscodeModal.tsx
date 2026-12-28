@@ -175,7 +175,7 @@ export function PasscodeModal({ visible, mode, chefId, onDismiss, onSuccess }: P
             textAlign="center"
             editable={!loading}
             accessibilityLabel={getPlaceholder()}
-            style={[styles.input, error ? styles.inputError : null]}
+            style={[styles.input, getValue() ? null : styles.inputEmpty, error ? styles.inputError : null]}
           />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -262,6 +262,12 @@ const styles = StyleSheet.create({
     borderColor: authPalette.inputBorder,
     letterSpacing: 8,
     marginBottom: 16,
+  },
+  // The placeholder takes the input's font: keep it small and normally spaced until digits come.
+  inputEmpty: {
+    fontSize: 16,
+    fontWeight: '500',
+    letterSpacing: 0,
   },
   inputError: {
     borderColor: authPalette.error,

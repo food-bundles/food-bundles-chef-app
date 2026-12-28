@@ -5,6 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
+import type { TextInput } from 'react-native';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,9 +14,9 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import { PlainTextInput } from '@/components/ui/PlainTextInput';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -353,7 +354,7 @@ export default function DishRecipeScreen() {
                       {line.fbPrice ? priceText : `${priceText} · ${t('dish.ownPrice')}`}
                     </Text>
                   </View>
-                  <TextInput
+                  <PlainTextInput
                     ref={(r) => {
                       qtyRefs.current[line.key] = r;
                     }}
