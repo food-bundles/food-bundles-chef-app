@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     OTP_EXPIRY_SECONDS: int = 300
     OTP_MAX_ATTEMPTS: int = 5
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    # Codes one phone number may receive within the window (SMS cost and code guessing)
+    OTP_MAX_PER_PHONE: int = Field(default=5, ge=1)
+    OTP_PHONE_WINDOW_MINUTES: int = Field(default=15, ge=1)
 
     # Account deletion (security hardening S6): days between the request and the removal of the
     # personal data. Signing in again within them cancels the deletion.
@@ -295,6 +298,27 @@ class Settings(BaseSettings):
         if text and parse_app_version(text) is None:
             raise ValueError("an app version is numbers and dots, like 1.0.1")
         return text
+
+    @model_validator(mode="after")
+    def refuse_unsafe_production(self) -> Settings:
+        """A production server never starts with development sign-in settings.
+
+        The mock SMS provider writes every sign-in code to the log, and a short or example
+        SECRET_KEY lets anyone make a valid login.
+        """
+        if self.APP_ENV != "production":
+            return self
+        problems = []
+        secret = self.SECRET_KEY.get_secret_value()
+        if len(secret) < 32 or "change-me" in secret:
+            problems.append("SECRET_KEY must be random and at least 32 characters")
+        if self.OTP_PROVIDER == "mock":
+            problems.append("OTP_PROVIDER must be a real SMS provider, not mock")
+        if self.DEBUG:
+            problems.append("DEBUG must be false")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        return self
 
     @property
     def is_development(self) -> bool:
