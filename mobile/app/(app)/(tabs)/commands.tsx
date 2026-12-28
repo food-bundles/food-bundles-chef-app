@@ -24,7 +24,13 @@ import {
   type PendingAction,
 } from '@/features/commands/useCommands';
 import { allocatePortions, filterCounts } from '@/features/commands/command-list';
-import { CookingRow, NewCommandCard } from '@/features/commands/CommandCard';
+import {
+  CommandSummaryCard,
+  CookingRow,
+  NewCommandCard,
+} from '@/features/commands/CommandCard';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { EditCommandSheet } from '@/features/commands/EditCommandSheet';
 import { DeclineSheet } from '@/features/commands/DeclineSheet';
 import {
   doneStatus,
@@ -53,6 +59,12 @@ const VALID_STATUSES: readonly CommandStatus[] = [
   'cancelled',
 ];
 
+/** Whether a command's status is selected by the status filter ("Served" includes Handed). */
+function statusMatches(status: CommandStatus, selected: CommandStatus): boolean {
+  if (selected === 'served') return status === 'served' || status === 'handed';
+  return status === selected;
+}
+
 export default function CommandsScreen() {
   const { t, i18n } = useTranslation();
   const tk = useTheme();
@@ -65,6 +77,8 @@ export default function CommandsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [declining, setDeclining] = useState<CommandDto | null>(null);
+  const [editing, setEditing] = useState<CommandDto | null>(null);
+  const [cancelling, setCancelling] = useState<CommandDto | null>(null);
   const [pending, setPending] = useState<{ action: PendingAction; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -82,14 +96,20 @@ export default function CommandsScreen() {
   const pills = filterCounts(commands);
 
   // Apply both type and status filters
+  // "Served" also selects Handed (To go): both count as served (UI feedback, 28 Dec).
   const shown = commands.filter((c) => {
     const typeMatch = filter === 'all' || c.type === filter;
-    const statusMatch = statusFilter === 'all' || c.status === statusFilter;
+    const statusMatch = statusFilter === 'all' || statusMatches(c.status, statusFilter);
     return typeMatch && statusMatch;
   });
 
   const newOnes = shown.filter((c) => c.status === 'new').sort((a, b) => a.number - b.number);
   const cooking = shown.filter((c) => c.status === 'cooking').sort((a, b) => a.number - b.number);
+  // Served, handed, cancelled and declined commands stay visible (newest first) instead of
+  // vanishing from the list (UI feedback, 28 Dec: the list went back to zero).
+  const finished = shown
+    .filter((c) => c.status !== 'new' && c.status !== 'cooking')
+    .sort((a, b) => b.number - a.number);
   const counts = today.data?.counts;
 
   // Calculate report summary for served/handed commands
@@ -105,7 +125,7 @@ export default function CommandsScreen() {
   const statusSummary = useMemo(() => {
     if (statusFilter === 'all') return null;
 
-    const filtered = commands.filter((c) => c.status === statusFilter);
+    const filtered = commands.filter((c) => statusMatches(c.status, statusFilter));
     // Null when a dish has no selling price: no total rather than a wrong one.
     return { count: filtered.length, revenue: calculateCommandsRevenue(filtered) };
   }, [commands, statusFilter]);
@@ -150,6 +170,12 @@ export default function CommandsScreen() {
           qc,
         ),
       'commands.declinedSnack',
+    );
+  const cancel = (command: CommandDto) =>
+    void act(
+      command,
+      () => queueCommandAction(kitchenId, command.id, { action: 'cancel' }, 'cancelled', qc),
+      'commands.cancelledSnack',
     );
   const done = (command: CommandDto) => {
     const revenue = commandTotal(command, { accepted: true });
@@ -312,7 +338,7 @@ export default function CommandsScreen() {
           />
         )}
 
-        {newOnes.length === 0 && cooking.length === 0 && today.data ? (
+        {newOnes.length === 0 && cooking.length === 0 && finished.length === 0 && today.data ? (
           <EmptyState
             Icon={FileText}
             title={t('commands.emptyTitle')}
@@ -331,6 +357,7 @@ export default function CommandsScreen() {
                 command={c}
                 onAccept={() => accept(c)}
                 onDecline={() => setDeclining(c)}
+                onEdit={() => setEditing(c)}
               />
             ))}
           </>
@@ -348,12 +375,70 @@ export default function CommandsScreen() {
               ]}
             >
               {cooking.map((c) => (
-                <CookingRow key={c.id} command={c} onDone={() => done(c)} />
+                <CookingRow
+                  key={c.id}
+                  command={c}
+                  onDone={() => done(c)}
+                  onEdit={() => setEditing(c)}
+                />
               ))}
             </View>
           </>
         ) : null}
+
+        {finished.length > 0 ? (
+          <>
+            <Text style={[styles.section, { color: tk.textMuted }]}>
+              {t('commands.doneSection')}
+            </Text>
+            {finished.map((c) => (
+              <CommandSummaryCard
+                key={c.id}
+                command={c}
+                statusLabel={t(`commands.status.${c.status}`, { count: 1 })}
+              />
+            ))}
+          </>
+        ) : null}
       </ScrollView>
+
+      {editing ? (
+        <EditCommandSheet
+          key={editing.id}
+          command={editing}
+          kitchenId={kitchenId}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            void qc.invalidateQueries({ queryKey: ['commands'] });
+            void qc.invalidateQueries({ queryKey: ['inventory'] });
+          }}
+          onCancelCommand={
+            editing.status === 'cooking'
+              ? () => {
+                  setCancelling(editing);
+                  setEditing(null);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+
+      <ConfirmationDialog
+        visible={cancelling !== null}
+        title={t('commands.cancelTitle', {
+          no: cancelling ? formatCommandNo(cancelling.number) : '',
+        })}
+        message={t('commands.cancelBody')}
+        confirmLabel={t('commands.cancelConfirm')}
+        cancelLabel={t('commands.cancelKeep')}
+        destructive
+        onCancel={() => setCancelling(null)}
+        onConfirm={() => {
+          if (cancelling) cancel(cancelling);
+          setCancelling(null);
+        }}
+      />
 
       <DeclineSheet
         command={declining}

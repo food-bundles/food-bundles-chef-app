@@ -106,6 +106,15 @@ export interface CommandCreateBody {
   )[];
 }
 
+/** Corrections to an open command; omitted fields stay as they are. */
+export interface CommandUpdateBody {
+  number?: number;
+  type?: CommandType;
+  table_no?: string | null;
+  /** Quantity per line id; 0 removes the line. */
+  lines?: Record<string, number>;
+}
+
 export type CommandAction =
   | { action: 'accept'; portions?: Record<string, number> }
   | { action: 'decline'; add_to_requisition: boolean }
@@ -116,6 +125,18 @@ export type CommandAction =
 
 export function getCommandsToday(kitchenId: string): Promise<CommandsTodayDto> {
   return request<CommandsTodayDto>(`/kitchens/${kitchenId}/commands/today`);
+}
+
+/** Correct a New or Cooking command. 409: the number is used today, or it is finished. */
+export function updateCommand(
+  kitchenId: string,
+  commandId: string,
+  body: CommandUpdateBody,
+): Promise<CommandDto> {
+  return request<CommandDto>(`/kitchens/${kitchenId}/commands/${commandId}`, {
+    method: 'PATCH',
+    body,
+  });
 }
 
 export function listStaff(kitchenId: string): Promise<StaffDto[]> {

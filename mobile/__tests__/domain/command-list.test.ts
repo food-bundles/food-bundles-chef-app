@@ -1,4 +1,4 @@
-import { commandTotal, countCommands, filterCounts, mergeOverlay, newestOpen } from '@/features/commands/command-list';
+import { allocatePortions, commandTotal, countCommands, filterCounts, mergeOverlay, newestOpen } from '@/features/commands/command-list';
 import type { CommandDto, CommandsTodayDto } from '@/api/commands-api';
 
 const cmd = (number: number, over: Partial<CommandDto> = {}): CommandDto => ({
@@ -72,17 +72,48 @@ describe('commands list helpers', () => {
     expect(merged?.counts.cooking).toBe(2);
     expect(merged?.counts.new).toBe(0);
   });
+
+  // UI feedback, 28 Dec: two commands showed #001.
+  const empty = (over: Partial<CommandsTodayDto> = {}): CommandsTodayDto => ({
+    service_date: '2026-11-18',
+    opening_time: '11:00',
+    next_number: 1,
+    counts: countCommands([]),
+    commands: [],
+    dishes: [],
+    ...over,
+  });
+
+  it('a command saved while the last one is still on its way gets the next number', () => {
+    const merged = mergeOverlay(empty(), [cmd(1, { id: 'p1' })], {});
+    expect(merged?.next_number).toBe(2);
+  });
+
+  it('a pending command whose number the server gave away moves to the next free one', () => {
+    const data = empty({ next_number: 2, commands: [cmd(1, { id: 's1', type: 'to_go' })] });
+    const merged = mergeOverlay(data, [cmd(1, { id: 'p1' }), cmd(1, { id: 'p2' })], {});
+    expect(merged?.commands.map((c) => [c.id, c.number])).toEqual([
+      ['s1', 1],
+      ['p1', 2],
+      ['p2', 3],
+    ]);
+    expect(merged?.next_number).toBe(4);
+  });
+
+  it('leaves out pending commands from an earlier service day', () => {
+    const merged = mergeOverlay(empty(), [cmd(7, { id: 'old', service_date: '2026-11-17' })], {});
+    expect(merged?.commands).toEqual([]);
+    expect(merged?.next_number).toBe(1);
+  });
 });
 
 describe('accept X of Y', () => {
-  it('3 × Chicken Legs, accept 2 → 2 on that line', async () => {
-    const { allocatePortions } = await import('@/features/commands/command-list');
+  it('3 × Chicken Legs, accept 2 → 2 on that line', () => {
     const c = cmd(49, { lines: [{ id: 'l', menu_item_id: 'cl', dish_name: 'Chicken Legs', qty: 3, accepted_qty: null, unit_price: '5000', unit_price_currency: 'RWF' }] });
     expect(allocatePortions(c, 2)).toEqual({ l: 2 });
   });
 
-  it('fills lines in order', async () => {
-    const { allocatePortions } = await import('@/features/commands/command-list');
+  it('fills lines in order', () => {
     const c = cmd(50, {
       lines: [
         { id: 'a', menu_item_id: 'b', dish_name: 'Boilo', qty: 2, accepted_qty: null, unit_price: '7000', unit_price_currency: 'RWF' },

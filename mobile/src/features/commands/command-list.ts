@@ -12,7 +12,15 @@ export function countCommands(commands: readonly CommandDto[]): CommandCountsDto
   return counts;
 }
 
-/** Server list + this phone's pending changes. */
+/**
+ * Server list + this phone's pending changes.
+ *
+ * UI feedback (28 Dec): two commands showed #001. A command saved while the last one was still
+ * on its way took the server's next number again. Pending commands now count: each new one
+ * gets the next number after every command shown, and a pending command whose number the
+ * server has since given to another command moves to the next free number (the server sets
+ * the final number when it syncs). Pending commands from an earlier service day are left out.
+ */
 export function mergeOverlay(
   data: CommandsTodayDto | undefined,
   created: readonly CommandDto[],
@@ -20,10 +28,29 @@ export function mergeOverlay(
 ): CommandsTodayDto | undefined {
   if (!data) return undefined;
   const ids = new Set(data.commands.map((c) => c.id));
-  const commands = [...data.commands, ...created.filter((c) => !ids.has(c.id))].map((c) =>
+  const taken = new Set(data.commands.map((c) => c.number));
+  let next = Math.max(data.next_number, ...data.commands.map((c) => c.number + 1));
+  const pending = created
+    .filter((c) => !ids.has(c.id) && (!c.service_date || c.service_date === data.service_date))
+    .map((c) => {
+      if (!taken.has(c.number) && c.number >= next) {
+        taken.add(c.number);
+        next = c.number + 1;
+        return c;
+      }
+      if (!taken.has(c.number)) {
+        taken.add(c.number);
+        return c;
+      }
+      const moved = { ...c, number: next };
+      taken.add(next);
+      next += 1;
+      return moved;
+    });
+  const commands = [...data.commands, ...pending].map((c) =>
     status[c.id] ? { ...c, status: status[c.id] as CommandStatus } : c,
   );
-  return { ...data, commands, counts: countCommands(commands) };
+  return { ...data, commands, counts: countCommands(commands), next_number: next };
 }
 
 
