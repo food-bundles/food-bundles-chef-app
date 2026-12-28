@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Role = Literal["chef", "waiter", "cashier"]
 CommandType = Literal["dine_in", "to_go"]
@@ -72,6 +72,24 @@ class CommandCreateRequest(BaseModel):
     # A kitchen staff member, or none = the chef (the logged-in account).
     staff_id: uuid.UUID | None = None
     lines: list[CommandLineRequest] = Field(..., min_length=1, max_length=50)
+
+
+class CommandUpdateRequest(BaseModel):
+    """Correct an open command. Omitted fields stay as they are."""
+
+    type: CommandType | None = None
+    # Sent as null: no table.
+    table_no: str | None = Field(None, max_length=10)
+    number: int | None = Field(None, ge=1, le=9999)
+    # Quantity per line id; 0 removes the line. Lines left out stay as they are.
+    lines: dict[uuid.UUID, int] | None = None
+
+    @field_validator("lines")
+    @classmethod
+    def _quantities(cls, value: dict[uuid.UUID, int] | None) -> dict[uuid.UUID, int] | None:
+        if value is not None and any(qty < 0 or qty > 500 for qty in value.values()):
+            raise ValueError("A quantity must be between 0 and 500.")
+        return value
 
 
 class AcceptRequest(BaseModel):

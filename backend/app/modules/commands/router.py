@@ -13,6 +13,7 @@ from app.modules.commands.schemas import (
     CommandCreateRequest,
     CommandResponse,
     CommandsTodayResponse,
+    CommandUpdateRequest,
     DeclineRequest,
     StaffCreateRequest,
     StaffResponse,
@@ -100,6 +101,19 @@ async def get_command(
     db: AsyncSession = Depends(get_db),
 ) -> CommandResponse:
     return await CommandService(db).get(kitchen, command_id)
+
+
+@router.patch("/commands/{command_id}", response_model=CommandResponse)
+async def update_command(
+    command_id: uuid.UUID,
+    body: CommandUpdateRequest,
+    kitchen: Kitchen = Depends(_get_kitchen),
+    current_chef: Chef = Depends(get_current_chef),
+    db: AsyncSession = Depends(get_db),
+) -> CommandResponse:
+    """Correct a New or Cooking command: number, type, table and quantities. Stock already
+    taken is adjusted by the difference. 409 when the number is used today."""
+    return await CommandService(db).update(kitchen, current_chef, command_id, body)
 
 
 @router.post("/commands/{command_id}/accept", response_model=CommandResponse)
